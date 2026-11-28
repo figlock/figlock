@@ -650,6 +650,28 @@ impl Desk {
         })
     }
 
+    /// Restore every deleted item in one save, so "Recover all" is one write and one sync. Returns how many
+    /// came back. An item that is not deleted is left alone.
+    pub fn restore_all(&self) -> CmdRes<usize> {
+        self.with_session(|inner| {
+            let ids: Vec<ItemId> = Self::cache(inner)?
+                .deleted
+                .iter()
+                .map(|d| parse_id(&d.id))
+                .collect::<CmdRes<_>>()?;
+            if ids.is_empty() {
+                return Ok(0);
+            }
+            let now = now_ms();
+            Self::save(inner, |s| {
+                for id in &ids {
+                    s.vault.restore_item(id, now).map_err(Fail::from)?;
+                }
+                Ok(ids.len())
+            })
+        })
+    }
+
     fn change(
         &self,
         id: &str,

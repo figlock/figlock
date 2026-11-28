@@ -861,6 +861,12 @@ async fn restore_item(desk: State<'_, Desk>, id: String) -> CmdRes<()> {
     desk.restore_item(&id)
 }
 
+/// Restore every deleted item at once. Resolves how many came back.
+#[tauri::command]
+async fn restore_all(desk: State<'_, Desk>) -> CmdRes<usize> {
+    desk.restore_all()
+}
+
 /// The native file picker for a document's files; the chosen files are read here, not in the window.
 #[tauri::command]
 async fn choose_files(app: AppHandle, desk: State<'_, Desk>) -> CmdRes<Staged> {
@@ -1109,6 +1115,7 @@ pub fn run() {
             update_item,
             delete_item,
             restore_item,
+            restore_all,
             choose_files,
             stage_files,
             unstage_file,

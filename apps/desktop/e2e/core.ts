@@ -10,6 +10,8 @@ export type Seed = {
   fields: Record<string, string>;
   secrets?: Record<string, string>;
   ageDays?: number;
+  /** The item starts in Recently deleted, deleted `ageDays` ago. */
+  deleted?: boolean;
 };
 export type Options = {
   phase?: "none" | "locked" | "unlocked";

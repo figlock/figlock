@@ -194,6 +194,42 @@ fn login_lifecycle_inner() {
 }
 
 #[test]
+fn recover_all_restores_every_deleted_item_in_one_save() {
+    scenario("recover_all_inner");
+}
+
+#[test]
+#[ignore = "runs as a child of the test above"]
+fn recover_all_inner() {
+    let d = desk();
+    let (pw, key) = unlocked(&d);
+    let a = d.add_item("note", draft(&[("title", "Alpha")])).unwrap();
+    let b = d.add_item("note", draft(&[("title", "Bravo")])).unwrap();
+    let c = d.add_item("note", draft(&[("title", "Charlie")])).unwrap();
+    // Nothing deleted: nothing to do.
+    assert_eq!(d.restore_all().unwrap(), 0);
+    d.delete_item(&a).unwrap();
+    d.delete_item(&b).unwrap();
+    assert_eq!(d.list_deleted().unwrap().len(), 2);
+    assert_eq!(titles(&d, ""), ["Charlie"]);
+
+    assert_eq!(d.restore_all().unwrap(), 2);
+    assert!(d.list_deleted().unwrap().is_empty());
+    let mut back = titles(&d, "");
+    back.sort();
+    assert_eq!(back, ["Alpha", "Bravo", "Charlie"]);
+    assert!(!d.item_detail(&c).unwrap().deleted);
+
+    // It was written: a fresh unlock sees the same.
+    d.lock();
+    d.unlock(&pw, Some(&key)).unwrap();
+    let mut back = titles(&d, "");
+    back.sort();
+    assert_eq!(back, ["Alpha", "Bravo", "Charlie"]);
+    assert!(d.list_deleted().unwrap().is_empty());
+}
+
+#[test]
 fn every_item_type_can_be_added_and_is_described_in_the_list() {
     scenario("every_type_inner");
 }
