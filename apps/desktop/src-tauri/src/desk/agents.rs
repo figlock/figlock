@@ -125,7 +125,7 @@ fn scope_words(
 }
 
 /// The audit log's own `scope` text (`item:<hex>`, `tag:x`, `vault`) as words.
-fn audit_scope_words(label: &str, titles: &BTreeMap<String, String>) -> (String, Option<String>) {
+pub(super) fn audit_scope_words(label: &str, titles: &BTreeMap<String, String>) -> (String, Option<String>) {
     if let Some(id) = label.strip_prefix("item:") {
         let title = titles
             .get(id)
@@ -139,7 +139,10 @@ fn audit_scope_words(label: &str, titles: &BTreeMap<String, String>) -> (String,
             None,
         );
     }
-    ("Every item in the vault".to_owned(), None)
+    match label {
+        "vault" => ("Every item in the vault".to_owned(), None),
+        _ => ("An item chosen by name".to_owned(), None),
+    }
 }
 
 fn mode_of(s: &str) -> (&'static str, &'static str) {

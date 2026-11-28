@@ -50,6 +50,15 @@ fn draft(fields: &[(&str, &str)]) -> ItemDraft {
 }
 
 #[test]
+fn audit_scope_labels_read_as_what_they_allow() {
+    let none = BTreeMap::new();
+    let words = |l: &str| agents::audit_scope_words(l, &none).0;
+    assert_eq!(words("vault"), "Every item in the vault");
+    assert_eq!(words("title"), "An item chosen by name");
+    assert_eq!(words("tag:work"), "Every item tagged \"work\"");
+}
+
+#[test]
 fn grants_are_listed_by_title_revoked_at_once_and_the_audit_log_is_read_and_checked() {
     scenario("agents_inner");
 }
