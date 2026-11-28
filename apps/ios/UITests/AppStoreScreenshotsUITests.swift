@@ -8,7 +8,7 @@ final class AppStoreScreenshotsUITests: XCTestCase {
     private var app: XCUIApplication!
     private var directory: String!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         continueAfterFailure = false
         guard let directory = ProcessInfo.processInfo.environment["FIGLOCK_SCREENSHOT_DIR"], !directory.isEmpty else {
             throw XCTSkip("Set FIGLOCK_SCREENSHOT_DIR to capture App Store screenshots.")

@@ -10,7 +10,7 @@ final class ForgotPasswordUITests: XCTestCase {
         "FLR1-JJFG-G154-HB6Z-KSE5-PKAY-KN4R-F5F2-8DX4-9E41-5QA2-KVZX-GQAR-ZPM5-2PD0"
     private var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-figlock-fresh", "-figlock-seed-recovery", "-figlock-expose-new-key"]
@@ -66,6 +66,9 @@ final class ForgotPasswordUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(Self.oldPassword)
+        // A tap right after `typeText` can be swallowed while the keyboard and its suggestion bar settle (the iOS 27
+        // keyboard does it more often).
+        Thread.sleep(forTimeInterval: 1.5)
         app.buttons["Unlock"].tap()
         XCTAssertTrue(app.buttons["Forgot password?"].waitForNonExistence(timeout: 60))
     }

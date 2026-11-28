@@ -73,13 +73,13 @@ import Testing
     defer { phone.cleanup() }
     let store = try phone.vault.openStore()
     let records = try store.list(prefix: "devices/").map { try store.get(path: $0.path) }
-    let before = try phone.deviceKeys.deviceId()
+    let before = phone.deviceKeys.deviceId()
 
     try phone.keeper.removeForRemoval(vaultId: phone.vaultId)
     let fresh = try DeviceKeysHandle.generate()
     try phone.keeper.saveDeviceKeys(fresh, vaultId: phone.vaultId)
     let loaded = try #require(try phone.keeper.deviceKeys(vaultId: phone.vaultId))
-    #expect(try loaded.deviceId() != before, "new keys, not the old ones")
+    #expect(loaded.deviceId() != before, "new keys, not the old ones")
 
     // The unlock after the re-add writes a record that names the earlier id.
     let unlocked = try unlockVault(
@@ -88,10 +88,10 @@ import Testing
     let record = try #require(unlocked.newDeviceRecord)
     let body = try #require(try JSONSerialization.jsonObject(with: record) as? [String: Any])
     #expect(body["replaces"] as? String == before)
-    #expect(body["device_id"] as? String == (try loaded.deviceId()))
+    #expect(body["device_id"] as? String == loaded.deviceId())
     // Another device that reads the records lists the earlier entry as this phone's.
     let entries = try unlocked.session.devices()
-    #expect(entries.first { $0.id == before }?.replacedBy == (try loaded.deviceId()))
+    #expect(entries.first { $0.id == before }?.replacedBy == loaded.deviceId())
 }
 
 @Test func aFirstInstallWritesNoReplacesAndAnotherVaultIsNotAffected() throws {

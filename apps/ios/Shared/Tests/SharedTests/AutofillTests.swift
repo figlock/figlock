@@ -292,7 +292,7 @@ private func login(_ title: String, user: String, url: String, password: String)
         login("Example", user: "ada", url: "https://example.com", password: "generated-pass-1")
     ])
     defer { setup.phone.cleanup() }
-    var phone = setup.phone
+    let phone = setup.phone
     phone.boot.value = "boot-2"
     let access = setup.access
     guard case .needsApp(let reason)? = access.canUnlock() else {

@@ -168,13 +168,12 @@ private struct WebPage: UIViewRepresentable {
 
         func observe(_ view: WKWebView) {
             observations = [
+                // KVO delivers on the main thread for a WKWebView.
                 view.observe(\.estimatedProgress, options: [.new]) { [model] view, _ in
-                    let value = view.estimatedProgress
-                    Task { @MainActor in model.progress = value }
+                    MainActor.assumeIsolated { model.progress = view.estimatedProgress }
                 },
                 view.observe(\.title, options: [.new]) { [model] view, _ in
-                    let value = view.title ?? ""
-                    Task { @MainActor in model.title = value }
+                    MainActor.assumeIsolated { model.title = view.title ?? "" }
                 },
             ]
         }
