@@ -87,10 +87,8 @@ struct SceneCoverModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // What is covered is also hidden from VoiceOver and from taps, not only painted over.
+            // `SecretScreen` reads this and hides what is under the cover from VoiceOver and from taps.
             .environment(\.sceneIsCovered, cover.isCovering)
-            .accessibilityHidden(cover.isCovering)
-            .allowsHitTesting(!cover.isCovering)
             .background { ScenePrivacyProbe(model: privacy).frame(width: 0, height: 0) }
             .overlay {
                 if cover.isCovering { PrivacyCover(message: cover.message) }
