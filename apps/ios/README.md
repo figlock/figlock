@@ -126,7 +126,8 @@ ADR-0018: needs the password and the Secret Key, which the vault checks; the new
 records, `vault.json` last, then pushed when this phone is signed in to Drive), renders the Emergency Kit again from
 the kept Secret Key (`SecretKeyReveal`: Face ID or passcode first, the key masks after 10 s), and deletes the Drive
 copy only after the typed phrase of ADR-0035. Signing out of Google and removing the vault from this phone never
-delete the Drive copy. A device rename is a nickname shown on this iPhone only: renaming it for every device means
+delete the Drive copy. Settings > Delete vault everywhere (ADR-0051, typed phrase, `SettingsService`
+and the FFI `delete_vault_everywhere`) deletes every remote and this phone's copy. A device rename is a nickname shown on this iPhone only: renaming it for every device means
 re-signing its record outside a key rotation, which `sync.md` does not allow and needs an ADR first.
 
 Settings > Recovery Key (ADR-0029, the same rules as the desktop) shows whether the vault has one, turns it on or
