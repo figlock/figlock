@@ -60,6 +60,16 @@ final class SettingsContext {
     /// The Drive store while this iPhone is signed in to Google, otherwise nil.
     func remote() -> (any BlobStoreFfi)? { drive.isSignedIn ? try? drive.remote() : nil }
 
+    /// After the vault was removed from this iPhone or deleted everywhere: forget this phone's side of it (keys,
+    /// Face ID, the local copy, the sync records) and sign out of Google, then show the first screen again.
+    func finishRemoval() throws {
+        try onboarding.removeFromThisPhone()
+        drive.signOut()
+        settings.clear()
+        lock.lock()
+        lock.vaultDidChange()
+    }
+
     /// Whether the unlocked vault has a Recovery Key.
     var recoveryKeyIsOn: Bool { lock.session.map { service.hasRecoveryKey(session: $0) } ?? false }
 

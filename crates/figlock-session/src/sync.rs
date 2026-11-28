@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use figlock_sync::{Clock, SyncState as SyncStateStore};
 
 pub use figlock_sync::{
-    BACKOFF_SECS, DELETE_REMOTE_PHRASE, Deleted, INTERVAL, Opts, Report, SyncError, Warning,
-    backoff, delete_confirmed, mirror,
+    BACKOFF_SECS, DELETE_REMOTE_PHRASE, DELETE_VAULT_PHRASE, Deleted, DeletedEverywhere, INTERVAL,
+    Opts, Report, SyncError, Warning, backoff, delete_confirmed, delete_vault_confirmed, mirror,
 };
 
 use crate::config::{self, Config, Place, Remote};
@@ -393,6 +393,62 @@ pub fn delete_remote(cfg: &Config, typed: &str) -> Result<Deleted, SyncError> {
     }
     forget_state_of(&Remote::Drive);
     Ok(deleted)
+}
+
+/// What deleting the vault everywhere did on this device.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Everywhere {
+    /// Files removed from the local folder and every remote.
+    pub files: usize,
+    /// How Google's access ended (`NotSignedIn` when this device had no Google sign-in).
+    pub google: crate::drive::SignOut,
+}
+
+/// Delete the vault from every place it is stored and forget it on this device (FIG-310, ADR-0051): Google Drive,
+/// every sync folder, the local folder, then this device's config and keys, the Secret Key and quick unlock
+/// entries and the Google sign-in. Needs the typed phrase, checked here and not only by the window.
+///
+/// Nothing is deleted unless every remote can be reached and holds this vault (see
+/// `figlock_sync::delete_everywhere`), and the device is only forgotten after the stored copies are gone, so a
+/// run that fails half way can be repeated. The caller locks any open session first. Other devices find the
+/// vault missing on their next sync and ask before uploading it again (ADR-0035 decision 7).
+pub fn delete_everywhere(cfg: &Config, typed: &str) -> Result<Everywhere, SyncError> {
+    if !delete_vault_confirmed(typed) {
+        return Err(SyncError::NotConfirmed);
+    }
+    let vault = crate::session::peek_vault_id().ok();
+    let _lock = SyncLock::acquire_in(&config::home()?)?;
+    let local = crate::store::open(&cfg.place)?;
+    let mut remotes = Vec::new();
+    for remote in &cfg.place.remotes {
+        remotes.push(match remote {
+            Remote::Drive => crate::store::open_drive().map_err(|_| SyncError::SignIn)?,
+            other => crate::store::open_remote(other, &cfg.place.local)?,
+        });
+    }
+    let stores: Vec<&dyn figlock_store::BlobStore> = remotes.iter().map(|r| r.as_ref()).collect();
+    let done = figlock_sync::delete_everywhere(local.as_ref(), &stores, typed)?;
+    // The stored copies are gone: now this device. Each step is best effort except the config, which is what
+    // lets a failed run be repeated.
+    for remote in &cfg.place.remotes {
+        forget_state_of(remote);
+    }
+    if let Some(vault) = vault {
+        if let Ok(keys) = crate::secret_key_store::system() {
+            let _ = keys.forget(&vault);
+        }
+        if let Ok(q) = crate::quick::system() {
+            let _ = q.forget(&vault);
+        }
+    }
+    let google = crate::drive::sign_out().unwrap_or(crate::drive::SignOut::NotSignedIn);
+    config::remove_device()?;
+    // An empty folder is clutter; one that still holds something of the person's stays.
+    let _ = fs::remove_dir(&cfg.place.local);
+    Ok(Everywhere {
+        files: done.files,
+        google,
+    })
 }
 
 #[cfg(test)]

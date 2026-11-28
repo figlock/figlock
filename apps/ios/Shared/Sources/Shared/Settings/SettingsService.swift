@@ -211,6 +211,13 @@ public struct SettingsService: Sendable {
             secretKey: key, vaultName: Self.vaultName, storage: storage, created: date)
     }
 
+    // MARK: Delete everywhere (ADR-0051)
+
+    /// The phrase to type before the vault is deleted from this phone and every place it is stored.
+    public static var deleteEverywherePhrase: String { deleteVaultPhrase() }
+
+    public static func isDeleteEverywherePhrase(_ typed: String) -> Bool { deleteVaultConfirmed(typed: typed) }
+
     // MARK: Delete the Drive copy (ADR-0035)
 
     /// The phrase to type before the Drive copy of this vault is deleted.

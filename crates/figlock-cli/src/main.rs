@@ -44,6 +44,7 @@ If the vault folder is gone, moved or will not unlock:
   figlock locate <folder>                           Point this device at the folder you moved the vault to
   figlock restore-vault [--drive|--icloud]          Bring the vault back from Google Drive or iCloud Drive
   figlock forget                                    Remove the vault from this device (the folder and synced copies stay)
+  figlock delete-everywhere                         Delete the vault from this device, Google Drive and every sync folder
 
 Adding another device:
   figlock device add                                On a device that has the vault: show an invite code, approve
@@ -136,6 +137,8 @@ enum Command {
     RestoreVault(RestoreVaultArgs),
     /// Remove the vault from this device. The vault folder and synced copies are not touched.
     Forget(ForgetArgs),
+    /// Permanently delete the vault from this device, Google Drive and every sync folder. Cannot be undone.
+    DeleteEverywhere(DeleteEverywhereArgs),
     /// Replace, show or forget the Secret Key.
     SecretKey {
         #[command(subcommand)]
@@ -648,6 +651,13 @@ pub struct ForgetArgs {
 }
 
 #[derive(Args)]
+pub struct DeleteEverywhereArgs {
+    /// The confirmation phrase, for scripts. Without it the phrase is typed at the terminal.
+    #[arg(long)]
+    pub confirm: Option<String>,
+}
+
+#[derive(Args)]
 pub struct EditArgs {
     /// Item id, unique id prefix, or a search that finds one item.
     #[arg(required_unless_present = "restore_all")]
@@ -956,6 +966,7 @@ fn main() -> ExitCode {
         Command::Locate(a) => ok(folder::locate(&a.folder, json)),
         Command::RestoreVault(a) => ok(folder::restore(&a, json)),
         Command::Forget(a) => ok(folder::forget(a.yes, json)),
+        Command::DeleteEverywhere(a) => ok(sync_cmd::delete_everywhere(a.confirm, json)),
         Command::Add(a) => ok(commands::add(a, json)),
         Command::Edit(a) => ok(commands::edit(a, json)),
         Command::Find(a) => ok(commands::find(a, json)),

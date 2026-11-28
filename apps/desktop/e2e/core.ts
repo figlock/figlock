@@ -64,6 +64,8 @@ export type Options = {
   };
   /** Deleting the Drive copy fails with this error (code and words). */
   deleteFails?: { code: string; message: string };
+  /** Deleting the vault everywhere fails with this error (code and words). */
+  deleteEverywhereFails?: [string, string];
 };
 
 export type AgentGrant = {

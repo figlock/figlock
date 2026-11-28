@@ -222,6 +222,13 @@ final class SyncModel {
         await reload()
     }
 
+    /// Delete the vault from this phone and every remote (ADR-0051). The caller then forgets this phone's side of
+    /// it (`SettingsContext.finishRemoval`).
+    func deleteEverywhere(typed: String) async throws {
+        _ = try await coordinator.deleteEverywhere(typed: typed)
+        await vaultRemoved()
+    }
+
     func driveSignedOut() async {
         drive.signOut()
         list.reconcileDrive(signedIn: false)

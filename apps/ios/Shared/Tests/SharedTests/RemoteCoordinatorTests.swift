@@ -223,3 +223,62 @@ private func phase(_ rig: Rig, _ entry: RemoteEntry) async -> RemoteState.Phase 
     #expect(pulled >= 1)
     #expect(try rig.seeded.vault.openStore().get(path: "log/zz/00000001.op") == Data("from another device".utf8))
 }
+
+// MARK: Delete everywhere (ADR-0051)
+
+@Test func deletingEverywhereNeedsThePhraseAndEmptiesThePhoneAndEveryRemote() async throws {
+    let rig = try Rig.make()
+    defer { rig.cleanup() }
+    let (folder, url) = try rig.addFolder()
+    defer { try? FileManager.default.removeItem(at: url) }
+    rig.list.add(.drive)
+    await rig.coordinator.syncAll(force: true)
+    #expect(await phase(rig, folder) == .synced)
+    let drive = try FolderStore.open(path: rig.driveFolder.path)
+    let icloud = try CoordinatedFolderStore(root: url)
+    let local = try rig.seeded.vault.openStore()
+
+    for typed in ["", "yes", SettingsService.deleteFromDrivePhrase] {
+        await #expect(throws: RemoteSyncCoordinator.DeleteEverywhereFailure.notConfirmed) {
+            _ = try await rig.coordinator.deleteEverywhere(typed: typed)
+        }
+    }
+    #expect(try !local.list(prefix: "").isEmpty)
+    #expect(try !drive.list(prefix: "").isEmpty)
+    #expect(try !icloud.list(prefix: "").isEmpty)
+
+    let files = try await rig.coordinator.deleteEverywhere(typed: SettingsService.deleteEverywherePhrase)
+    #expect(files > 0)
+    #expect(try local.list(prefix: "").isEmpty)
+    #expect(try drive.list(prefix: "").isEmpty)
+    #expect(try icloud.list(prefix: "").isEmpty)
+}
+
+@Test func deletingEverywhereStopsBeforeAnyDeleteWhenAFolderCannotBeOpened() async throws {
+    let rig = try Rig.make()
+    defer { rig.cleanup() }
+    let (_, url) = try rig.addFolder()
+    rig.list.add(.drive)
+    await rig.coordinator.syncAll(force: true)
+    try FileManager.default.removeItem(at: url)  // the folder is gone
+
+    await #expect(throws: RemoteSyncCoordinator.DeleteEverywhereFailure.folderUnavailable) {
+        _ = try await rig.coordinator.deleteEverywhere(typed: SettingsService.deleteEverywherePhrase)
+    }
+    #expect(try !FolderStore.open(path: rig.driveFolder.path).list(prefix: "").isEmpty, "Drive is intact")
+    #expect(try !rig.seeded.vault.openStore().list(prefix: "").isEmpty, "the phone's copy is intact")
+}
+
+@Test func deletingEverywhereRefusesADifferentVaultInAPlace() async throws {
+    let rig = try Rig.make()
+    defer { rig.cleanup() }
+    rig.list.add(.drive)
+    try FolderStore.open(path: rig.driveFolder.path)
+        .putNew(path: "vault.json", bytes: Data(#"{"vault_id":"someone-else"}"#.utf8))
+
+    await #expect(throws: RemoteSyncCoordinator.DeleteEverywhereFailure.self) {
+        _ = try await rig.coordinator.deleteEverywhere(typed: SettingsService.deleteEverywherePhrase)
+    }
+    #expect(try !FolderStore.open(path: rig.driveFolder.path).list(prefix: "").isEmpty)
+    #expect(try !rig.seeded.vault.openStore().list(prefix: "").isEmpty)
+}

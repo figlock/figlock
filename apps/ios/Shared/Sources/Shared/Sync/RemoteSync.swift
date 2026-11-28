@@ -98,6 +98,86 @@ public actor RemoteSyncCoordinator {
         return try await work()
     }
 
+    /// Why deleting the vault everywhere did not happen or did not finish. Nothing is deleted unless every place
+    /// answers and holds this vault (ADR-0051), so all but `incomplete` mean nothing was removed.
+    public enum DeleteEverywhereFailure: Error, Equatable, Sendable {
+        case notConfirmed
+        /// Google Drive is in the list but this phone is signed out of it, or Google refused the sign-in.
+        case signIn
+        case offline
+        /// A place holds a different vault.
+        case foreignVault
+        /// A folder place cannot be opened (missing, moved, or its permission is stale).
+        case folderUnavailable
+        /// The deletion ran but some files were still there. Safe to run again.
+        case incomplete
+        case failed
+    }
+
+    /// Delete the vault from this phone's copy and every remote (Google Drive and each iCloud Drive or other
+    /// folder), after the typed phrase of `deleteVaultPhrase()` (ADR-0051). No sync runs meanwhile: one that
+    /// uploaded while the copies are deleted would put files back. The caller then forgets the keys, the sign-ins
+    /// and the sync records (`Onboarding.removeFromThisPhone`). Returns how many files went.
+    public func deleteEverywhere(typed: String) async throws -> Int {
+        guard deleteVaultConfirmed(typed: typed) else { throw DeleteEverywhereFailure.notConfirmed }
+        let entries = dependencies.list.entries()
+        while !running.isDisjoint(with: entries.map(\.id)) { try await Task.sleep(for: .milliseconds(200)) }
+        running.formUnion(entries.map(\.id))
+        defer { running.subtract(entries.map(\.id)) }
+        let dependencies = dependencies
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.deleteEverywhereNow(entries, typed: typed, dependencies)
+        }.value
+    }
+
+    private static func deleteEverywhereNow(
+        _ entries: [RemoteEntry], typed: String, _ deps: Dependencies
+    ) throws -> Int {
+        var stores: [any BlobStoreFfi] = []
+        var folders: [OpenedFolder] = []
+        defer { for folder in folders { folder.close() } }
+        for entry in entries {
+            switch open(entry, deps) {
+            case .failure(let outcome):
+                if case .signInNeeded = outcome.phase { throw DeleteEverywhereFailure.signIn }
+                throw DeleteEverywhereFailure.folderUnavailable
+            case .success(let opened):
+                stores.append(opened.0)
+                if let folder = opened.1 { folders.append(folder) }
+            }
+        }
+        let local: any BlobStoreFfi
+        do { local = try deps.vault.openStore() } catch { throw DeleteEverywhereFailure.failed }
+        do {
+            return Int(try deleteVaultEverywhere(local: local, remotes: stores, typed: typed))
+        } catch let failure as SyncFailure {
+            throw deleteFailure(for: failure)
+        } catch let failure as StoreFailure {
+            throw deleteFailure(for: failure)
+        } catch {
+            throw DeleteEverywhereFailure.failed
+        }
+    }
+
+    private static func deleteFailure(for failure: SyncFailure) -> DeleteEverywhereFailure {
+        switch failure {
+        case .SignIn: .signIn
+        case .Offline: .offline
+        case .ForeignVault: .foreignVault
+        case .NotConfirmed: .notConfirmed
+        case .Other, .Busy: .incomplete
+        default: .failed
+        }
+    }
+
+    private static func deleteFailure(for failure: StoreFailure) -> DeleteEverywhereFailure {
+        switch failure {
+        case .Unauthorized: .signIn
+        case .Unavailable, .NotYetAvailable: .offline
+        default: .failed
+        }
+    }
+
     /// Sync every remote that is due, all at once. `force` ignores the back-off (a person asked for it).
     /// Returns the number of remote files that changed the local vault.
     @discardableResult

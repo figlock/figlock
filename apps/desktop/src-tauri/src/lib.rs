@@ -363,6 +363,26 @@ async fn forget_locked_vault(desk: State<'_, Desk>, confirmed: bool) -> CmdRes<(
     desk.forget_locked(confirmed)
 }
 
+/// Settings, Remove this vault: this Mac stops using it, and every synced copy stays (FIG-310).
+#[tauri::command]
+async fn remove_vault_from_mac(desk: State<'_, Desk>, confirmed: bool) -> CmdRes<()> {
+    desk.remove_from_this_mac(confirmed)
+}
+
+/// Settings, Remove this vault: delete it from Google Drive, every sync folder and this Mac, after the typed phrase.
+/// Runs off the UI thread: it makes a request per file.
+#[tauri::command]
+async fn delete_vault_everywhere(app: AppHandle, confirmation: String) -> CmdRes<()> {
+    let result = tauri::async_runtime::spawn_blocking({
+        let app = app.clone();
+        move || tauri::Manager::state::<Desk>(&app).delete_vault_everywhere(&confirmation)
+    })
+    .await
+    .map_err(|_| CmdError::new("failed", "Deleting stopped unexpectedly. Try again."))?;
+    let _ = app.emit(SYNCED_EVENT, ());
+    result
+}
+
 /// The vault removed this Mac: stop using it here. Refused unless the vault says so.
 #[tauri::command]
 async fn leave_vault(desk: State<'_, Desk>) -> CmdRes<()> {
@@ -1064,6 +1084,8 @@ pub fn run() {
             save_emergency_kit,
             save_emergency_kit_again,
             leave_vault,
+            remove_vault_from_mac,
+            delete_vault_everywhere,
             check_kit_key,
             forgot_find,
             forgot_prepare,
