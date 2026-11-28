@@ -109,7 +109,7 @@ public struct Onboarding: Sendable {
 
         /// The Emergency Kit as a one page PDF; `date` is `YYYY-MM-DD`.
         public func emergencyKit(vaultName: String, date: String) throws -> Data {
-            try created.renderKit(vaultName: vaultName, storage: "On this iPhone", created: date)
+            try created.renderKit(vaultName: vaultName, storage: "On this \(DeviceNoun.current)", created: date)
         }
 
         /// The forced check that the kit was saved: the last two groups of the Secret Key (8 characters).

@@ -14,6 +14,12 @@ struct VaultRootView: View {
     @State private var navigation = VaultNavigation()
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    private var windowActions: VaultActions {
+        vaultActions(
+            navigation: navigation, browser: unlocked.browser, copier: unlocked.copier,
+            canEdit: unlocked.editor != nil)
+    }
+
     var body: some View {
         Group {
             if sizeClass == .regular {
@@ -27,6 +33,11 @@ struct VaultRootView: View {
         // item actions (edit, delete) only see the editor from here.
         .environment(unlocked.editor)
         .environment(navigation)
+        .modifier(
+            PublishesVaultActions(
+                actions: windowActions, window: ObjectIdentifier(navigation))
+        )
+        .background { WindowShortcuts(actions: windowActions) }
         .task { await unlocked.load() }
         // A sync finished: items it covered are no longer "not synced".
         .onChange(of: sync.rows) { unlocked.editor?.refreshUnsynced() }
@@ -52,10 +63,19 @@ private struct VaultCompactView: View {
             set: { navigation.selectedItemId = $0.last })
     }
 
+    private enum Tabs: Hashable { case vault, settings }
+
+    /// The tab is the window's "Settings is open" state, so Cmd+, and Cmd+F switch it from the keyboard.
+    private var tab: Binding<Tabs> {
+        Binding(
+            get: { navigation.showsSettings ? .settings : .vault },
+            set: { navigation.showsSettings = $0 == .settings })
+    }
+
     var body: some View {
         let browser = unlocked.browser
-        TabView {
-            Tab("Vault", systemImage: "lock") {
+        TabView(selection: tab) {
+            Tab("Vault", systemImage: "lock", value: Tabs.vault) {
                 NavigationStack(path: path) {
                     if let browser {
                         VaultListView(browser: browser, navigation: navigation, copier: unlocked.copier, sync: sync)
@@ -64,7 +84,7 @@ private struct VaultCompactView: View {
                     }
                 }
             }
-            Tab("Settings", systemImage: "gearshape") {
+            Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
                 NavigationStack { SettingsTab(browser: browser, copier: unlocked.copier) }
             }
         }

@@ -11,7 +11,7 @@ struct VaultListView: View {
 
     var body: some View {
         List {
-            VaultHeader(sync: sync, query: $navigation.query)
+            VaultHeader(sync: sync, query: $navigation.query, searchRequest: navigation.searchRequest)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -134,6 +134,35 @@ struct CopySecretButton: View {
     }
 }
 
+/// The context menu of a row (a long press, a secondary click or a two finger tap on a trackpad): copy the password
+/// or the username, edit. It copies; it never shows a secret.
+struct RowContextMenu: View {
+    let item: VaultItem
+    let browser: VaultBrowser
+    let navigation: VaultNavigation
+    let copier: ClipboardCopier
+    @Environment(VaultEditor.self) private var editor: VaultEditor?
+
+    var body: some View {
+        CopySecretButton(item: item, browser: browser, copier: copier)
+        if let name = item.copyableUsername {
+            Button {
+                copier.copy(name, key: item.id + "row0")
+            } label: {
+                Label("Copy username", systemImage: "person")
+            }
+        }
+        if !item.isDeleted, editor != nil {
+            Button {
+                navigation.selectedItemId = item.id
+                navigation.isEditing = true
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+        }
+    }
+}
+
 struct ItemRow: View {
     let item: VaultItem
     /// The row is the selected one of the iPad list: light text on the primary highlight.
@@ -218,6 +247,8 @@ struct EmptyState: View {
 private struct VaultHeader: View {
     let sync: SyncModel
     @Binding var query: String
+    /// Bumped by Cmd+F: the field takes the keyboard.
+    let searchRequest: Int
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -239,6 +270,7 @@ private struct VaultHeader: View {
                     .autocorrectionDisabled()
                     .submitLabel(.search)
                     .focused($searching)
+                    .onChange(of: searchRequest) { searching = true }
                     .accessibilityIdentifier("vault-search")
                 if !query.isEmpty {
                     Button {

@@ -53,19 +53,22 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             case .cancelled: finish(error: .userCanceled)
             case .noVault:
                 show(
-                    .message(.openApp(why: "FigLock has no vault on this iPhone.", then: "Open FigLock to set it up.")))
+                    .message(
+                        .openApp(
+                            why: "FigLock has no vault on this \(DeviceNoun.current).",
+                            then: "Open FigLock to set it up.")))
             case .needsApp(let reason?):
                 show(
                     .message(
                         .openApp(
-                            why: reason.endedText,
+                            why: reason.endedText(),
                             then: "Unlock FigLock with your password once, then try again.")))
             case .needsApp(nil):
                 show(
                     .message(
                         .openApp(
-                            why: "Face ID is off for FigLock.",
-                            then: "Open FigLock, then Settings, then Face ID to turn it on.")))
+                            why: "\(Biometry.current.name) is off for FigLock.",
+                            then: "Open FigLock, then Settings, then \(Biometry.current.name) to turn it on.")))
             case .notRecognised(let left): show(.message(.retry(left)))
             case .failed: show(.message(.failed))
             }

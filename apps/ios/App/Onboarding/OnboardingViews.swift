@@ -244,7 +244,7 @@ struct PairCodeView: View {
 
     var body: some View {
         Screen(
-            title: "Pair this iPhone", step: "Join an existing vault",
+            title: "Pair this \(DeviceNoun.current)", step: "Join an existing vault",
             subtitle:
                 "On your other device, choose Settings, Devices, Add device. Enter the code."
         ) {
@@ -274,7 +274,7 @@ struct PairWaitView: View {
         Screen(
             title: "Waiting for approval",
             subtitle:
-                "Approve this iPhone on your other device. Check the codes match."
+                "Approve this \(DeviceNoun.current) on your other device. Check the codes match."
         ) {
             ProgressView().frame(maxWidth: .infinity)
             Text(model.fingerprint).font(FLFont.mono(FLText.xl, weight: FLWeight.semibold)).foregroundStyle(
@@ -296,7 +296,7 @@ struct PairApprovedView: View {
 
     var body: some View {
         Screen(
-            title: "This iPhone is approved",
+            title: "This \(DeviceNoun.current) is approved",
             subtitle: "Enter your password."
         ) {
             LabeledField(label: "Password") {

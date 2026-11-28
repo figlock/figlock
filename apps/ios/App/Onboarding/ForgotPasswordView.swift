@@ -38,12 +38,12 @@ struct ForgotPasswordView: View {
         }
         .interactiveDismissDisabled(model.step == .kit || model.step == .verify)
         .onDisappear { model.cancel() }
-        .alert("Remove this vault from this iPhone?", isPresented: $confirmingRemoval) {
+        .alert("Remove this vault from this \(DeviceNoun.current)?", isPresented: $confirmingRemoval) {
             Button("Cancel", role: .cancel) {}
             Button("Remove vault", role: .destructive) { removeVault() }
         } message: {
             Text(
-                "This removes the vault, its keys and Face ID from this iPhone. Your synced copies are not deleted. To add it again you need your Secret Key and password."
+                "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To add it again you need your Secret Key and password."
             )
         }
         .alert("Could not remove the vault", isPresented: $removalFailed) {
@@ -92,11 +92,11 @@ struct ForgotPasswordView: View {
                     .font(FLFont.ui(FLText.base, weight: FLWeight.semibold, relativeTo: .callout))
                     .foregroundStyle(FLColor.text)
                 Text(
-                    "No Recovery Key? You can remove this vault from this iPhone and set up again."
+                    "No Recovery Key? You can remove this vault from this \(DeviceNoun.current) and set up again."
                 )
                 .font(FLFont.ui(FLText.sm, relativeTo: .footnote)).foregroundStyle(FLColor.textSecondary)
                 .multilineTextAlignment(.center)
-                Button("Remove this vault from this iPhone") { confirmingRemoval = true }
+                Button("Remove this vault from this \(DeviceNoun.current)") { confirmingRemoval = true }
                     .buttonStyle(PlainActionStyle()).foregroundStyle(FLColor.danger).disabled(model.busy)
             }
             .padding(.top, FLSpace.s4)

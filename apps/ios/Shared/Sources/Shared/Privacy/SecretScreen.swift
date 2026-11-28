@@ -1,17 +1,24 @@
 import SwiftUI
 import UIKit
 
+extension EnvironmentValues {
+    /// Set by the window's privacy cover while it is covering (`SceneCover`), read by `SecretScreen`.
+    @Entry public var sceneIsCovered = false
+}
+
 /// Keeps what is on screen out of screenshots, screen recordings and the app switcher (`DESIGN.md` 8: secret screens
 /// are blanked in the task switcher and screenshots are blocked where the platform allows).
 ///
 /// iOS has no switch for "do not capture this". The system does leave content of a secure text field out of
 /// captures, so a view hosted inside the layer of one is blank in a screenshot or recording. That layer is private
 /// UIKit structure: if a future iOS changes it and the layer is not found, the content is shown normally and
-/// `CaptureCover` (below) still covers the screen while it is being recorded or mirrored, so a change in iOS can
+/// the scene cover (`SceneCover`) still covers the screen while it is being recorded or mirrored, so a change in iOS can
 /// not blank the app, it can only make screenshots possible again.
 public struct SecretScreen<Content: View>: UIViewRepresentable {
     public typealias Host = SecretHostView<Content>
     private let content: Content
+    /// The window is under its privacy cover: what is inside is hidden from VoiceOver and the UI tree too.
+    @Environment(\.sceneIsCovered) private var covered
 
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -23,6 +30,9 @@ public struct SecretScreen<Content: View>: UIViewRepresentable {
 
     public func updateUIView(_ view: SecretHostView<Content>, context: Context) {
         view.host.rootView = content
+        view.accessibilityElementsHidden = covered
+        view.host.view.accessibilityElementsHidden = covered
+        view.isUserInteractionEnabled = !covered
     }
 
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: Host, context: Context) -> CGSize? {
@@ -82,42 +92,32 @@ final class CaptureLayerField: UITextField {
     override func selectionRects(for range: UITextRange) -> [UITextSelectionRect] { [] }
 }
 
-/// True while the screen is being recorded, mirrored or AirPlayed.
-@MainActor
-@Observable
-public final class CaptureMonitor {
-    public private(set) var isCaptured: Bool
-
-    @ObservationIgnored private nonisolated(unsafe) var observer: (any NSObjectProtocol)?
-
-    public init() {
-        isCaptured = UIScreen.main.isCaptured
-        observer = NotificationCenter.default.addObserver(
-            forName: UIScreen.capturedDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isCaptured = UIScreen.main.isCaptured }
-        }
-    }
-
-    deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-    }
-}
-
 /// A cover with the FigLock logo that replaces the app's content in the app switcher and while the screen is captured.
 public struct PrivacyCover: View {
-    public init() {}
+    private let message: String?
+
+    public init(message: String? = nil) { self.message = message }
 
     public var body: some View {
         ZStack {
             FLColor.bg.ignoresSafeArea()
-            // The FigLock logo from the app's asset catalog (the main bundle); only the app shows this cover.
-            Image("FigLockLogo", bundle: .main)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 88, height: 88)
-                .clipShape(RoundedRectangle(cornerRadius: 88 * 228 / 1024, style: .continuous))
-                .accessibilityHidden(true)
+            VStack(spacing: FLSpace.s4) {
+                // The FigLock logo from the app's asset catalog (the main bundle); only the app shows this cover.
+                Image("FigLockLogo", bundle: .main)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 88, height: 88)
+                    .clipShape(RoundedRectangle(cornerRadius: 88 * 228 / 1024, style: .continuous))
+                    .accessibilityHidden(true)
+                if let message {
+                    Text(message)
+                        .font(FLFont.ui(FLText.base, relativeTo: .callout))
+                        .foregroundStyle(FLColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, FLSpace.s6)
+                        .accessibilityIdentifier("privacy-cover-message")
+                }
+            }
         }
     }
 }

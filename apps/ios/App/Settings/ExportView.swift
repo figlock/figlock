@@ -42,7 +42,7 @@ struct ExportView: View {
             } footer: {
                 Text(
                     includeSecrets
-                        ? "Secrets are written in plain text. Anyone who gets the file can read them. Face ID or your passcode is asked every time."
+                        ? "Secrets are written in plain text. Anyone who gets the file can read them. \(Biometry.current.orPasscode) is asked every time."
                         : "Names, usernames, websites and notes. Passwords and other secrets are left out."
                 )
             }
@@ -99,7 +99,7 @@ struct ExportView: View {
         switch outcome {
         case .ready: sharing = true
         case .notConfirmed:
-            message = Message(text: "Nothing was exported because Face ID or your passcode was not confirmed.")
+            message = Message(text: "Nothing was exported because \(Biometry.current.orPasscode) was not confirmed.")
         case .failed: message = Message(text: "The export could not be made. Try again.")
         }
     }

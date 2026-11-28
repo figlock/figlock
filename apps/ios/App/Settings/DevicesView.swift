@@ -51,7 +51,7 @@ final class DevicesModel {
             revokedNotice =
                 pushed
                 ? "\(name) is revoked."
-                : "\(name) is revoked on this iPhone. It loses access everywhere once this iPhone syncs."
+                : "\(name) is revoked on this \(DeviceNoun.current). It loses access everywhere once this \(DeviceNoun.current) syncs."
             return nil
         } catch let failure as SettingsService.Failure {
             switch failure {
@@ -114,7 +114,7 @@ private struct DeviceRowView: View {
 
     var body: some View {
         HStack(spacing: FLSpace.s3) {
-            FLIconTile(symbol: "iphone", color: row.isRevoked ? FLColor.textTertiary : FLColor.primary)
+            FLIconTile(symbol: DeviceNoun.symbol, color: row.isRevoked ? FLColor.textTertiary : FLColor.primary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.displayName)
                     .font(FLFont.ui(FLRowText.title))
@@ -128,7 +128,7 @@ private struct DeviceRowView: View {
             }
             Spacer(minLength: FLSpace.s2)
             if row.isThisDevice {
-                Text("This iPhone")
+                Text("This \(DeviceNoun.current)")
                     .font(FLFont.ui(FLRowText.subtitle, weight: FLWeight.medium, relativeTo: .subheadline))
                     .foregroundStyle(FLColor.success)
             }
@@ -172,7 +172,7 @@ struct DeviceDetailView: View {
                     if row.isThisDevice {
                         Section {
                             Label(
-                                "This is the iPhone you are holding. To take it off your vault, use Remove this vault from this iPhone in Settings.",
+                                "This is the \(DeviceNoun.current) you are holding. To take it off your vault, use Remove this vault from this \(DeviceNoun.current) in Settings.",
                                 systemImage: "info.circle"
                             )
                             .font(FLFont.ui(FLText.base, relativeTo: .callout))
@@ -199,7 +199,7 @@ struct DeviceDetailView: View {
                             .tint(FLColor.danger)
                         }
                     } footer: {
-                        Text("The new name shows on this iPhone only.")
+                        Text("The new name shows on this \(DeviceNoun.current) only.")
                     }
                     .flTileRows()
                 }

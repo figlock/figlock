@@ -10,12 +10,14 @@ struct ItemDetailView: View {
 
     @State private var reveal: SecretReveal
     @Environment(\.scenePhase) private var scenePhase
+    private var screens: ScreenExposureMonitor { .shared }
 
     init(item: VaultItem, session: VaultSession, copier: ClipboardCopier) {
         self.item = item
         self.session = session
         self.copier = copier
-        _reveal = State(initialValue: SecretReveal(session: session, itemId: item.id))
+        _reveal = State(
+            initialValue: SecretReveal(session: session, itemId: item.id, visibility: .shared))
     }
 
     var body: some View {
@@ -24,6 +26,11 @@ struct ItemDetailView: View {
                 RestoreBar(item: item).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             UnsyncedNote(itemId: item.id).listRowBackground(Color.clear)
+            if let reason = reveal.blockedReason {
+                Notice(text: reason, isError: false)
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("secret-hidden-reason")
+            }
             if !item.detailRows.isEmpty || !item.textSecretFields.isEmpty {
                 Section {
                     ForEach(Array(item.detailRows.enumerated()), id: \.offset) { index, row in
@@ -57,6 +64,9 @@ struct ItemDetailView: View {
         .modifier(ItemActions(item: item, copier: copier))
         // A shown secret hides when the person leaves the screen or the app, not only after 10 seconds.
         .onDisappear { reveal.hideAll() }
+        // A recording, a mirror or a second display starts: what is shown goes back to dots, with the reason.
+        .onChange(of: screens.exposure) { reveal.exposureChanged() }
+        .onAppear { reveal.exposureChanged() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { reveal.hideForScenePhase(isBackground: phase == .background) }
         }

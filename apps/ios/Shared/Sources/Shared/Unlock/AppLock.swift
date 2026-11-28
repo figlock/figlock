@@ -50,6 +50,9 @@ public final class AppLock {
     private let deviceName: String
     private let now: @Sendable () -> Date
     private var backgroundedAt: Date?
+    /// A quick unlock prompt is up. Every window of the app shows the lock screen, and only one prompt may be up at a
+    /// time (ADR-0048 decision 4): a second call while one is waiting does nothing.
+    private var quickUnlockPrompting = false
 
     public init(
         vault: LocalVault,
@@ -217,6 +220,9 @@ public final class AppLock {
     /// Unlock with Face ID. The system asks the person; nothing is typed.
     @discardableResult
     public func unlockWithFaceID() async -> Outcome {
+        if quickUnlockPrompting { return lastOutcome ?? .faceIDCancelled }
+        quickUnlockPrompting = true
+        defer { quickUnlockPrompting = false }
         do {
             guard let stored = try readStored() else { return record(.notSetUp) }
             let deviceId = stored.deviceKeys.deviceId()

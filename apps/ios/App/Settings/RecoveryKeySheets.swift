@@ -57,12 +57,18 @@ struct SetUpRecoveryKeySheet: View {
                     : "Your Recovery Key. It opens your vault if you forget your password."
             )
             .font(FLFont.ui(FLText.base, relativeTo: .callout))
-            Text(model.code)
-                .font(FLFont.mono(FLText.base))
-                .foregroundStyle(FLColor.text)
-                .textSelection(.disabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel("Recovery Key")
+            // The new code is a secret too: while the screen is recorded, mirrored or on an external display it is
+            // not drawn, and the page and the continue button wait for the screen to be private again.
+            if let reason = ScreenExposureMonitor.shared.exposure.reason {
+                Notice(text: reason, isError: false).accessibilityIdentifier("secret-hidden-reason")
+            } else {
+                Text(model.code)
+                    .font(FLFont.mono(FLText.base))
+                    .foregroundStyle(FLColor.text)
+                    .textSelection(.disabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Recovery Key")
+            }
         } header: {
             Text("Step 1 of 2: save it").textCase(nil)
         } footer: {

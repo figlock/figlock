@@ -102,8 +102,15 @@ that runs iPadOS 18 has a Secure Enclave, and has Touch ID, Face ID or only a pa
 - Capture is read per scene (`UITraitCollection.sceneCaptureState`, with `UIScreen.isCaptured` kept as a second
   signal), not from `UIScreen.main`. A scene that is mirrored, AirPlayed or recorded shows the cover (as the iPhone
   does today), whatever other windows do.
-- A window that the person moved to an **extended** external display is shown normally: it is the person's own
-  second monitor, not a capture. A screen recording of that display is a capture and is covered.
+- **Amended by FIG-270:** a window on an external display is covered too, not shown normally. The task's exit
+  criteria ("the app does not render vault content on the external display") are stricter than the first draft of
+  this ADR, and a second monitor is where a screen is most often shared by accident. While any scene is captured or an
+  external display is attached, revealed secrets, the Secret Key, the Emergency Kit and a new Recovery Key stay masked
+  with a one line reason. Capture is read from the scene's `sceneCaptureState` trait only (`UIScreen.isCaptured` is
+  deprecated for it); the external display is a scene whose screen is not the device's own.
+- Keyboard note (FIG-268): the system holds Cmd+F and Cmd+E in the menu, so Find and Edit are shortcuts of the window
+  (a hidden button in the vault view) and the menu items carry no key; the menu bar reads the actions of the key
+  window from a registry because SwiftUI focused values do not cross the hosting controller of `SecretScreen`.
 - FIG-270 tests mirroring, an extended display and recording on a device and fixes the detail.
 
 **6. Keyboard and pointer are first class.**

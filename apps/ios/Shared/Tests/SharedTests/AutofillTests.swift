@@ -377,7 +377,7 @@ enum Memory {
         .phoneRestarted, .idleTooLong, .fullUnlockTooOld, .tooManyFailures, .biometricsChanged, .lockedByUser,
         .passwordChanged,
     ]
-    let sentences = reasons.map(\.endedText)
+    let sentences = reasons.map { $0.endedText() }
     #expect(sentences.allSatisfy { !$0.isEmpty })
     #expect(Set(sentences).count == reasons.count)
 }

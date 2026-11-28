@@ -9,12 +9,11 @@ struct VaultSplitView: View {
     let sync: SyncModel
 
     @State private var columns = NavigationSplitViewVisibility.automatic
-    @State private var showSettings = false
 
     var body: some View {
         if let browser = unlocked.browser {
             NavigationSplitView(columnVisibility: $columns) {
-                SidebarColumn(browser: browser, navigation: navigation, sync: sync, showSettings: $showSettings)
+                SidebarColumn(browser: browser, navigation: navigation, sync: sync)
             } content: {
                 ItemListColumn(
                     browser: browser, navigation: navigation, copier: unlocked.copier,
@@ -30,11 +29,13 @@ struct VaultSplitView: View {
             } action: { landscape in
                 columns = landscape ? .all : .doubleColumn
             }
-            .sheet(isPresented: $showSettings) {
+            .sheet(isPresented: $navigation.showsSettings) {
                 NavigationStack {
                     SettingsTab(browser: browser, copier: unlocked.copier)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { navigation.showsSettings = false }
+                            }
                         }
                 }
                 .presentationSizing(.page)
@@ -51,7 +52,6 @@ private struct SidebarColumn: View {
     let browser: VaultBrowser
     @Bindable var navigation: VaultNavigation
     let sync: SyncModel
-    @Binding var showSettings: Bool
 
     private var selection: Binding<VaultScope?> {
         Binding(get: { navigation.scope }, set: { if let scope = $0 { navigation.scope = scope } })
@@ -87,7 +87,7 @@ private struct SidebarColumn: View {
             VStack(alignment: .leading, spacing: FLSpace.s2) {
                 SyncStatusText(sync: sync)
                 Button {
-                    showSettings = true
+                    navigation.showsSettings = true
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                         .font(FLFont.ui(FLText.md))
@@ -136,6 +136,7 @@ private struct ItemListColumn: View {
     let showsChips: Bool
 
     @Environment(VaultEditor.self) private var editor: VaultEditor?
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         Group {
@@ -179,7 +180,10 @@ private struct ItemListColumn: View {
                     .listRowBackground(
                         RoundedRectangle(cornerRadius: FLRadius.lg).fill(selected ? FLColor.primary : FLColor.surface)
                     )
-                    .contextMenu { CopySecretButton(item: item, browser: browser, copier: copier) }
+                    .hoverEffect(.highlight)
+                    .contextMenu {
+                        RowContextMenu(item: item, browser: browser, navigation: navigation, copier: copier)
+                    }
             }
         }
         .listStyle(.plain)
@@ -187,6 +191,12 @@ private struct ItemListColumn: View {
         .background(FLColor.bg)
         .scrollPosition(id: $navigation.scrollAnchor, anchor: .top)
         .searchable(text: $navigation.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
+        .searchFocused($searchFocused)
+        // Cmd+F: the search field takes the keyboard.
+        .onChange(of: navigation.searchRequest) {
+            // The next turn of the run loop: a key press that arrives while a control holds focus loses it otherwise.
+            Task { @MainActor in searchFocused = true }
+        }
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .modifier(ItemManagementToolbar(browser: browser, copier: copier, listsDeleted: false))

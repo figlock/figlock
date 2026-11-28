@@ -40,7 +40,9 @@ struct SettingsView: View {
                 NavigationLink {
                     FaceIDView(context: context)
                 } label: {
-                    SettingsRow(symbol: "faceid", title: "Face ID", value: FaceIDView.summary(context.lock))
+                    SettingsRow(
+                        symbol: Biometry.current.symbol, title: Biometry.current.name,
+                        value: FaceIDView.summary(context.lock))
                 }
                 .accessibilityIdentifier("settings-face-id")
                 if let browser {
@@ -139,10 +141,13 @@ struct SettingsView: View {
                 Button(role: .destructive) {
                     confirmingRemoval = true
                 } label: {
-                    Label("Remove this vault from this iPhone", systemImage: "rectangle.portrait.and.arrow.right")
-                        .rowLabel(destructive: true)
-                        .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
-                        .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
+                    Label(
+                        "Remove this vault from this \(DeviceNoun.current)",
+                        systemImage: "rectangle.portrait.and.arrow.right"
+                    )
+                    .rowLabel(destructive: true)
+                    .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
+                    .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
                 }
                 .tint(FLColor.danger)
             } footer: {
@@ -175,7 +180,7 @@ struct SettingsView: View {
             Button("Remove from this iPhone", role: .destructive) { remove() }
         } message: {
             Text(
-                "This removes the vault, its keys and Face ID from this iPhone. Your synced copies are not deleted. To add it again you need your Secret Key and password."
+                "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To add it again you need your Secret Key and password."
             )
         }
         .sheet(isPresented: $deletingEverywhere) {
@@ -189,7 +194,7 @@ struct SettingsView: View {
     }
 
     private var removalTitle: String {
-        "Remove \u{201C}\(SettingsService.vaultName)\u{201D} from this iPhone?"
+        "Remove \u{201C}\(SettingsService.vaultName)\u{201D} from this \(DeviceNoun.current)?"
     }
 
     private func remove() {
@@ -313,7 +318,7 @@ struct AppearanceView: View {
                     .accessibilityAddTraits(option == context.appearance.option ? .isSelected : [])
                 }
             } footer: {
-                Text("System follows the light or dark setting of this iPhone.")
+                Text("System follows the light or dark setting of this \(DeviceNoun.current).")
             }
             .flTileRows()
             if failed {

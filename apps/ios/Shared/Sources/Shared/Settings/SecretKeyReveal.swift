@@ -12,9 +12,13 @@ public final class SecretKeyReveal {
     public private(set) var shown: String?
     /// The kit PDF made for sharing, until it is cleaned up.
     public private(set) var kitFile: URL?
+    /// Why the key is not shown right now: the screen is recorded, mirrored or on an external display.
+    public private(set) var blockedReason: String?
 
     private let service: SettingsService
     private let authenticator: any Authenticating
+    private let screens: any ExposureProviding
+    private let visibility: SecretVisibility
     private let sleep: @Sendable (TimeInterval) async -> Void
     private let kitFolder: URL
     private var timer: Task<Void, Never>?
@@ -23,6 +27,8 @@ public final class SecretKeyReveal {
 
     public init(
         service: SettingsService, authenticator: any Authenticating = DeviceAuthenticator(),
+        screens: any ExposureProviding = ScreenExposureMonitor.shared,
+        visibility: SecretVisibility = SecretVisibility(),
         kitFolder: URL = FileManager.default.temporaryDirectory,
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { seconds in
             try? await Task.sleep(for: .seconds(seconds))
@@ -31,7 +37,10 @@ public final class SecretKeyReveal {
         self.service = service
         self.authenticator = authenticator
         self.kitFolder = kitFolder
+        self.screens = screens
+        self.visibility = visibility
         self.sleep = sleep
+        visibility.register(self) { [weak self] in self?.hide() }
     }
 
     /// Whether this phone keeps a Secret Key at all.
@@ -40,12 +49,19 @@ public final class SecretKeyReveal {
     /// Show the key after the person proves it is them. Returns whether it is shown now.
     @discardableResult
     public func show() async -> Bool {
+        if let reason = screens.exposure.reason {
+            blockedReason = reason
+            return false
+        }
+        blockedReason = nil
         let started = generation
         guard await authenticate(reason: "Show your Secret Key in FigLock"),
             started == generation, !Task.isCancelled,
+            screens.exposure == .clear,
             let key = service.keptSecretKey()
         else { return false }
         shown = key
+        visibility.didReveal(self)
         timer?.cancel()
         let wait = sleep
         timer = Task { [weak self] in
@@ -65,9 +81,14 @@ public final class SecretKeyReveal {
     /// Make the kit PDF for sharing, after the person proves it is them. The file holds the Secret Key, so it is
     /// removed by `cleanUp` as soon as the share sheet is done, and when this screen goes away.
     public func prepareKit(storage: String) async -> URL? {
+        // The kit holds the Secret Key in readable form: it is not made while the screen is shared either.
+        if let reason = screens.exposure.reason {
+            blockedReason = reason
+            return nil
+        }
         let started = generation
         guard await authenticate(reason: "Save your Emergency Kit"), started == generation,
-            !Task.isCancelled, let pdf = try? service.emergencyKit(storage: storage)
+            !Task.isCancelled, screens.exposure == .clear, let pdf = try? service.emergencyKit(storage: storage)
         else { return nil }
         let url = kitFolder.appendingPathComponent("FigLock Emergency Kit.pdf")
         do {
@@ -91,6 +112,16 @@ public final class SecretKeyReveal {
     public func cleanUpForScenePhase(isBackground: Bool) {
         if authenticating && !isBackground { return }
         cleanUp()
+    }
+
+    /// The screen became exposed (or clear again): hide the key and drop a kit made before, and say why.
+    public func exposureChanged() {
+        if let reason = screens.exposure.reason {
+            cleanUp()
+            blockedReason = reason
+        } else {
+            blockedReason = nil
+        }
     }
 
     public func cleanUp() {

@@ -48,7 +48,7 @@ struct PasswordHealthView: View {
                 FLSectionHeader("Known breaches")
             } footer: {
                 Text(
-                    "FigLock sends only the first 5 characters of a scrambled (SHA-1) fingerprint of each password to Have I Been Pwned, which replies with every match for that start. The match is made on this iPhone, so neither your passwords nor their full fingerprints are sent."
+                    "FigLock sends only the first 5 characters of a scrambled (SHA-1) fingerprint of each password to Have I Been Pwned, which replies with every match for that start. The match is made on this \(DeviceNoun.current), so neither your passwords nor their full fingerprints are sent."
                 )
             }
             .flTileRows()

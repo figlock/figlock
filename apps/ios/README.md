@@ -208,3 +208,14 @@ The `ios` job in `.github/workflows/ci.yml` runs on a macOS runner only when `ap
 `figlock-ffi` or `figlock-sync` change (the other paths that matter are the lockfile, `mise.toml`, `justfile` and the
 workflow). It runs `just ios-lint`, `just ios-test`, `just ios-build` and `just ios-uitest`. The required check in the main ruleset is
 the aggregate `ci` job, which counts a skipped `ios` job as passing, so no ruleset change is needed.
+
+## Keyboard, windows and screen sharing (iPad)
+
+Menu bar commands and shortcuts (`App/Vault/VaultCommands.swift`): New Item Cmd+N, Find Cmd+F, Edit Item Cmd+E,
+Copy Password Shift+Cmd+C, Copy Username Shift+Cmd+U, Settings Cmd+, and Lock Cmd+L. They only copy, never show a
+secret. Each window publishes its actions and the key window's are used. Several windows share one `AppLock`; a quick
+unlock prompt is never shown twice at once, a secret shown in one window hides when another shows one or takes focus,
+and every window covers itself (`SceneCover`) when it is inactive, captured, or on an external display.
+`ScreenExposureMonitor` masks revealed secrets, the Secret Key, the Emergency Kit and a new Recovery Key while the
+screen is recorded, mirrored or an external display is attached. Debug builds take `-figlock-simulate-capture` and
+`-figlock-simulate-external-display` for the UI tests. Biometric words come from `Biometry` (Face ID, Touch ID).

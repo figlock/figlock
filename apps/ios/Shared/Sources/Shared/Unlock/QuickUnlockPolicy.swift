@@ -127,14 +127,15 @@ extension Date {
 }
 
 extension QuickUnlockPolicy.Reason {
-    /// Why Face ID ended, in a sentence, for the AutoFill screen that cannot ask for the password.
-    public var endedText: String {
+    /// Why quick unlock ended, in a sentence, for the AutoFill screen that cannot ask for the password. The names
+    /// follow the device (Face ID or Touch ID, iPhone or iPad).
+    public func endedText(biometry: Biometry = .current, device: String = DeviceNoun.current) -> String {
         switch self {
-        case .phoneRestarted: "This iPhone restarted since you last used the password."
+        case .phoneRestarted: "This \(device) restarted since you last used the password."
         case .idleTooLong: "FigLock has not been unlocked for several hours."
         case .fullUnlockTooOld: "It has been a week since you last used the password."
-        case .tooManyFailures: "Face ID did not recognise you too often."
-        case .biometricsChanged: "Face ID on this iPhone changed."
+        case .tooManyFailures: "\(biometry.name) did not recognise you too often."
+        case .biometricsChanged: "\(biometry.name) on this \(device) changed."
         case .lockedByUser: "FigLock was locked by you."
         case .passwordChanged: "Your password changed."
         }
