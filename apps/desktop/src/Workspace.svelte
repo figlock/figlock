@@ -5,6 +5,7 @@
   import GeneratorPage from "./GeneratorPage.svelte";
   import HealthPage from "./HealthPage.svelte";
   import AgentRequests from "./AgentRequests.svelte";
+  import AgentsPage from "./AgentsPage.svelte";
   import BrokerBanner from "./BrokerBanner.svelte";
   import RemovedBanner from "./RemovedBanner.svelte";
   import SecretKeyBanner from "./SecretKeyBanner.svelte";
@@ -57,7 +58,10 @@
   const section = $derived<Filter | null>(
     route.p === "list"
       ? route.f
-      : route.p === "generator" || route.p === "health" || route.p === "settings"
+      : route.p === "generator" ||
+          route.p === "health" ||
+          route.p === "agents" ||
+          route.p === "settings"
         ? null
         : route.from,
   );
@@ -79,13 +83,15 @@
       ? "Generator"
       : route.p === "health"
         ? "Password health"
-        : route.p === "settings"
-          ? (SETTINGS_TITLES[route.page ?? ""] ?? "Settings")
-          : route.p === "pick" || (route.p === "edit" && !route.id)
-            ? "New item"
-            : route.p === "edit"
-              ? "Edit item"
-              : nameOf(section ?? "all"),
+        : route.p === "agents"
+          ? "Agents"
+          : route.p === "settings"
+            ? (SETTINGS_TITLES[route.page ?? ""] ?? "Settings")
+            : route.p === "pick" || (route.p === "edit" && !route.id)
+              ? "New item"
+              : route.p === "edit"
+                ? "Edit item"
+                : nameOf(section ?? "all"),
   );
 
   const count = (f: Filter) =>
@@ -270,6 +276,19 @@
       </button>
       <button
         type="button"
+        onclick={() => nav.go({ p: "agents" })}
+        aria-current={route.p === "agents" ? "page" : undefined}
+        title="Agents"
+        class="flex h-8 w-full items-center gap-2 rounded-(--radius-sm) px-2 text-left font-medium max-[860px]:justify-center max-[860px]:px-0 {route.p ===
+        'agents'
+          ? 'bg-primary-subtle text-primary'
+          : 'text-text hover:bg-border'}"
+      >
+        <Icon name="bot" />
+        <span class="min-w-0 flex-1 truncate max-[860px]:sr-only">Agents</span>
+      </button>
+      <button
+        type="button"
         onclick={() => nav.go({ p: "settings" })}
         aria-current={route.p === "settings" ? "page" : undefined}
         title="Settings"
@@ -419,6 +438,8 @@
               <GeneratorPage />
             {:else if route.p === "health"}
               <HealthPage />
+            {:else if route.p === "agents"}
+              <AgentsPage />
             {:else if route.p === "settings"}
               <Settings />
             {:else if route.p === "pick"}

@@ -364,6 +364,21 @@ impl Broker {
         })
     }
 
+    /// The grants in force, as `grant.list` answers them. Never a token. For a host that shows them to the person.
+    pub fn grants(&self) -> Value {
+        self.grant_list()
+    }
+
+    /// End one grant now, recording it. `Code::NoGrant` when it had already ended.
+    pub fn revoke_grant(&self, id: &str) -> Result<(), Code> {
+        self.revoke(id)
+    }
+
+    /// The person locked the broker: every grant ends and agents are told `locked` until the next unlock.
+    pub fn lock_by_person(&self) {
+        self.lock();
+    }
+
     /// Remove ended grants, recording each. A record that cannot be written does not keep a grant alive.
     fn sweep(&self, st: &mut State) {
         let t = self.env.unix_ms();

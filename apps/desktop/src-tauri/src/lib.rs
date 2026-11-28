@@ -703,6 +703,30 @@ async fn broker_status(desk: State<'_, Desk>) -> CmdRes<desk::broker_host::Mode>
     Ok(desk.broker_mode())
 }
 
+/// Who answers agents, and the approvals still in force (never a token).
+#[tauri::command]
+async fn agents(desk: State<'_, Desk>) -> CmdRes<desk::agents::AgentsView> {
+    desk.agents()
+}
+
+/// End one approval now. `false` when it had already ended.
+#[tauri::command]
+async fn agent_revoke(desk: State<'_, Desk>, id: String) -> CmdRes<bool> {
+    desk.agent_revoke(&id)
+}
+
+/// End every approval and tell agents `locked` until the next unlock.
+#[tauri::command]
+async fn agent_lock_broker(desk: State<'_, Desk>) -> CmdRes<()> {
+    desk.agent_lock_broker()
+}
+
+/// This device's audit log, verified, newest first.
+#[tauri::command]
+async fn agent_audit(desk: State<'_, Desk>) -> CmdRes<desk::agents::AuditView> {
+    desk.agent_audit()
+}
+
 /// Stop the broker running in a terminal and host here instead. Its grants end.
 #[tauri::command(async)]
 fn broker_take_over(desk: State<'_, Desk>) -> CmdRes<desk::broker_host::Mode> {
@@ -1087,6 +1111,10 @@ pub fn run() {
             broker_status,
             agent_requests,
             agent_decide,
+            agents,
+            agent_revoke,
+            agent_lock_broker,
+            agent_audit,
             broker_take_over,
             activity,
             update_check,

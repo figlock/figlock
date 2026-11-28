@@ -54,8 +54,33 @@ export type Options = {
   importFile?: { preview?: object; error?: { code: string; message: string }; cancelled?: boolean };
   /** Touch ID is not confirmed when a secrets export asks for it. */
   touchDeclined?: boolean;
+  /** Agent approvals in force (FIG-289), who answers agents, and the audit log the Agents page shows. */
+  agents?: {
+    mode?: "off" | "hosting" | "cli";
+    grants?: AgentGrant[];
+    audit?: AgentAudit[];
+    /** The audit log fails verification at this record. */
+    auditBrokenAt?: number;
+  };
   /** Deleting the Drive copy fails with this error (code and words). */
   deleteFails?: { code: string; message: string };
+};
+
+export type AgentGrant = {
+  id: string;
+  program: string;
+  what: string;
+  scope?: "item" | "tag" | "vault";
+  mode?: "http" | "run" | "reveal";
+  secondsLeft?: number | null;
+};
+export type AgentAudit = {
+  event: string;
+  program?: string;
+  what?: string;
+  item?: string;
+  host?: string;
+  code?: string;
 };
 
 /** The Secret Key another device made, in the fake app core's stale-key scenarios. */
