@@ -76,6 +76,11 @@ export const syncNow = (reupload = false, remote?: string) =>
 export const syncEnable = () => invoke<SyncView>("sync_enable");
 /** Turns iCloud Drive sync on: no sign-in; makes `iCloud Drive/FigLock` when it is not there. */
 export const syncEnableIcloud = () => invoke<SyncView>("sync_enable_icloud");
+/**
+ * Syncs to a folder the person chose (Dropbox, Syncthing, a mounted NAS). Refused, with words, when it is the vault
+ * folder or inside it, or holds other files; a refused folder is left as it was.
+ */
+export const syncAddFolder = (path: string) => invoke<SyncView>("sync_add_folder", { path });
 /** Stops syncing to one place (its id), leaving the others. Nothing already stored there is touched. */
 export const syncDisableRemote = (remote: string) =>
   invoke<SyncView>("sync_disable_remote", { remote });

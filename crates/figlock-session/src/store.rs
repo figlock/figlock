@@ -88,6 +88,38 @@ pub fn check_remote_folder(local: &std::path::Path, folder: &std::path::Path) ->
     Ok(())
 }
 
+/// What a folder the person picks to sync an existing vault to must be: a different place from the local vault
+/// folder (see [`check_remote_folder`]), there, and either empty or already holding a vault (`vault.json`; whether
+/// it is *this* vault is for the first sync to decide, and it refuses another one before writing anything).
+/// Anything else is refused and left untouched: FigLock never adds its files to a folder that holds other
+/// things. Hidden entries (`.DS_Store`, Syncthing's `.stfolder`, a Dropbox marker) are not "other things".
+pub fn check_new_sync_folder(local: &std::path::Path, folder: &std::path::Path) -> Res<()> {
+    check_remote_folder(local, folder)?;
+    let entries = std::fs::read_dir(folder).map_err(|_| {
+        Fail::new(format!(
+            "{} is not a folder FigLock can read. Nothing was changed",
+            folder.display()
+        ))
+    })?;
+    let (mut has_vault, mut other) = (false, false);
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        match name.as_str() {
+            "vault.json" | ".vault.json.icloud" => has_vault = true,
+            n if n.starts_with('.') => {}
+            _ => other = true,
+        }
+    }
+    if other && !has_vault {
+        return Err(Fail::new(format!(
+            "{} already holds other files, so FigLock will not put a vault in it. Pick an empty folder, or the \
+             folder that already holds this vault. Nothing was changed",
+            folder.display()
+        )));
+    }
+    Ok(())
+}
+
 /// Whether a vault is already stored at `place`, in the local folder or its remote. Only a definite "not
 /// there" counts as no: an unreachable or signed-out store must not look empty, or a second vault could be
 /// created next to the first.
@@ -125,6 +157,54 @@ pub fn open_drive() -> Res<Box<dyn BlobStore>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_sync_folder_must_be_empty_or_hold_a_vault_and_is_never_touched() {
+        let dir = tempfile::tempdir().unwrap();
+        let local = dir.path().join("vault");
+        std::fs::create_dir(&local).unwrap();
+        let before = |p: &std::path::Path| {
+            let mut v: Vec<_> = std::fs::read_dir(p)
+                .unwrap()
+                .map(|e| e.unwrap().file_name())
+                .collect();
+            v.sort();
+            v
+        };
+
+        // Empty, with only the markers a sync tool leaves: fine.
+        let empty = dir.path().join("empty");
+        std::fs::create_dir_all(empty.join(".stfolder")).unwrap();
+        std::fs::write(empty.join(".DS_Store"), b"x").unwrap();
+        check_new_sync_folder(&local, &empty).unwrap();
+
+        // Other files and no vault: refused, and exactly as it was.
+        let full = dir.path().join("photos");
+        std::fs::create_dir(&full).unwrap();
+        std::fs::write(full.join("holiday.jpg"), b"x").unwrap();
+        let was = before(&full);
+        let Err(Fail(message, _)) = check_new_sync_folder(&local, &full) else {
+            panic!("a folder of other files must be refused");
+        };
+        assert!(message.contains("already holds other files"), "{message}");
+        assert_eq!(before(&full), was);
+
+        // Already holds a vault: allowed (the first sync decides if it is this one).
+        let has = dir.path().join("has");
+        std::fs::create_dir(&has).unwrap();
+        std::fs::write(has.join("vault.json"), b"{}").unwrap();
+        std::fs::write(has.join("notes.txt"), b"x").unwrap();
+        check_new_sync_folder(&local, &has).unwrap();
+
+        // The vault folder itself, one inside it, one containing it, and a missing folder: refused.
+        assert!(check_new_sync_folder(&local, &local).is_err());
+        let inside = local.join("sub");
+        std::fs::create_dir(&inside).unwrap();
+        assert!(check_new_sync_folder(&local, &inside).is_err());
+        assert!(check_new_sync_folder(&local, dir.path()).is_err());
+        assert!(check_new_sync_folder(&local, &dir.path().join("gone")).is_err());
+        assert!(!dir.path().join("gone").exists());
+    }
 
     #[test]
     fn a_missing_folder_names_itself_and_the_ways_forward() {

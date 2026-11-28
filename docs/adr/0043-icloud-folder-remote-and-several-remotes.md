@@ -28,6 +28,9 @@ when the owning app is uninstalled, the CLI cannot carry the entitlement, and pu
   is rejected again. It may return later as an opt-in Apple-only adapter behind the same `BlobStore` trait.
 - **A folder remote may not be, contain or sit inside the local vault folder**, compared by real path, when it is
   added and every time it is opened.
+- **An existing vault goes only to an empty folder or one that already holds a `vault.json`.** A folder with other
+  non-hidden files is refused and left untouched (hidden entries such as `.stfolder` and `.DS_Store` are ignored).
+  The desktop Settings "Add a sync folder" button applies this (`check_new_sync_folder`, FIG-301); the CLI does not yet.
 - **iCloud is Apple-only.** Headless Linux servers and CI use Drive, and later Git or S3.
 - **Dataless files (macOS 14+).** A file with `SF_DATALESS` is listed as "not downloaded yet", never missing and
   never a gap. The adapter asks the OS to download it (Foundation `startDownloadingUbiquitousItem`, which works
