@@ -155,7 +155,10 @@
     });
     return id;
   };
-  for (const s of opts.items ?? []) seed(s.kind, s.fields, s.secrets ?? {}, s.ageDays);
+  for (const s of opts.items ?? []) {
+    const id = seed(s.kind, s.fields, s.secrets ?? {}, s.ageDays);
+    if (s.deleted) core.deleted.add(id);
+  }
 
   const state = () => ({
     phase: core.phase,
@@ -402,6 +405,11 @@
     },
     restore_item: ({ id }) => {
       core.deleted.delete(id);
+    },
+    restore_all: () => {
+      const n = core.deleted.size;
+      core.deleted.clear();
+      return n;
     },
     clear_staged: () => {},
     generate_password: ({ spec }) => {

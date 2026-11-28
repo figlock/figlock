@@ -99,6 +99,42 @@ test.describe("items", () => {
     expect((await core(page)).deleted).toEqual([]);
   });
 
+  test("Recently deleted shows how long ago each item was deleted and Recover all brings them back", async ({
+    page,
+  }) => {
+    await openApp(page, {
+      items: [
+        { ...GITHUB, deleted: true, ageDays: 2 },
+        { ...STRIPE, deleted: true, ageDays: 0 },
+        { ...NOTE, deleted: true, ageDays: 9 },
+        { kind: "note", fields: { title: "Kept note" }, secrets: {} },
+      ],
+    });
+    await page.getByRole("button", { name: "Recently deleted" }).click();
+    const github = page.getByRole("button", { name: /^GitHub/ });
+    await expect(github).toContainText("Deleted 2 days ago");
+    await expect(page.getByRole("button", { name: /^Stripe key/ })).toContainText("Deleted today");
+    await expect(page.getByRole("button", { name: /^Wifi at home/ })).toContainText(
+      "Deleted 9 days ago",
+    );
+
+    // The confirmation says how many, and Cancel changes nothing.
+    await page.getByRole("button", { name: "Recover all" }).click();
+    const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+    await expect(dialog).toContainText("Recover 3 items?");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    expect((await core(page)).deleted).toHaveLength(3);
+
+    await page.getByRole("button", { name: "Recover all" }).click();
+    await dialog.getByRole("button", { name: "Recover all" }).click();
+    await expect(page.getByText("Recovered 3 items")).toBeVisible();
+    expect((await core(page)).deleted).toEqual([]);
+    // The empty state is the one it always was.
+    await expect(page.getByRole("heading", { name: "Nothing was deleted" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Recover all" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "All items" })).toContainText("4");
+  });
+
   test("the sidebar filters by type and counts follow", async ({ page }) => {
     await openApp(page, { items: [GITHUB, STRIPE, NOTE] });
     await expect(page.getByRole("button", { name: "All items" })).toContainText("3");

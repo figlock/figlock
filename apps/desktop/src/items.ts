@@ -138,3 +138,5 @@ export const onFileDrag = (handler: (over: boolean, paths?: string[]) => void) =
     if (t === "drop") handler(false, e.payload.paths);
     else handler(t === "enter" || t === "over");
   });
+/** Restores every deleted item in one save. Resolves how many came back. */
+export const restoreAll = () => invoke<number>("restore_all");

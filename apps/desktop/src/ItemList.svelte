@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { Button, Icon } from "@figlock/ui";
+  import { Alert, Button, ConfirmDialog, Icon } from "@figlock/ui";
   import { tick } from "svelte";
 
-  import { kindInfo, type ItemSummary } from "./items";
+  import { kindInfo, restoreAll, type ItemSummary } from "./items";
   import type { Filter } from "./nav.svelte";
-  import { plural } from "./util";
-  import { getWorkspace } from "./workspace";
+  import { toast } from "./toast.svelte";
+  import { ageText, plural } from "./util";
+  import { failure, getWorkspace } from "./workspace";
 
   type Props = {
     filter: Filter;
@@ -16,7 +17,8 @@
   };
   let { filter, split = false, selected }: Props = $props();
 
-  const { nav, library } = getWorkspace();
+  const ws = getWorkspace();
+  const { nav, library } = ws;
 
   const searching = $derived(library.query.trim() !== "");
   const source = $derived(filter === "deleted" ? library.deleted : library.hits);
@@ -109,6 +111,21 @@
     await tick();
     document.getElementById(`row-${next.id}`)?.focus();
   }
+  let recovering = $state(false);
+  let recoverError = $state("");
+
+  async function recoverEverything() {
+    recovering = false;
+    recoverError = "";
+    try {
+      const n = await restoreAll();
+      await library.refresh();
+      toast.show(`Recovered ${plural(n, "item", "items")}`);
+    } catch (e) {
+      recoverError = failure(ws, e);
+    }
+  }
+
   const add = () =>
     nav.go(
       filter !== "all" && filter !== "deleted"
@@ -167,18 +184,22 @@
     {/if}
   </div>
 {:else}
-  <p
-    id="page-title"
-    tabindex="-1"
-    class="mx-2 text-(length:--text-xs) leading-4 text-text-tertiary"
-  >
-    {#if searching}
-      {plural(rows.length, "item", "items")} for "{library.query.trim()}". Search matches titles,
-      tags, domains and usernames, and never shows secret values.
-    {:else}
-      {plural(rows.length, "item", "items")}
+  <div class="mx-2 flex items-center justify-between gap-3">
+    <p id="page-title" tabindex="-1" class="text-(length:--text-xs) leading-4 text-text-tertiary">
+      {#if searching}
+        {plural(rows.length, "item", "items")} for "{library.query.trim()}". Search matches titles,
+        tags, domains and usernames, and never shows secret values.
+      {:else}
+        {plural(rows.length, "item", "items")}
+      {/if}
+    </p>
+    {#if filter === "deleted" && !searching}
+      <span class="shrink-0 whitespace-nowrap">
+        <Button onclick={() => (recovering = true)}>Recover all</Button>
+      </span>
     {/if}
-  </p>
+  </div>
+  {#if recoverError}<Alert tone="danger">{recoverError}</Alert>{/if}
   <ul
     bind:this={box}
     style:padding-top={windowed ? `${first * ROW}px` : undefined}
@@ -213,9 +234,26 @@
               {item.subtitle || info.label}
             </span>
           </span>
-          <Icon name="chevron-right" class="text-text-tertiary" />
+          <span class="flex items-center gap-2">
+            {#if filter === "deleted"}
+              <span class="text-(length:--text-xs) text-text-tertiary" data-testid="deleted-age">
+                Deleted {ageText(item.updatedMs)}
+              </span>
+            {/if}
+            <Icon name="chevron-right" class="text-text-tertiary" />
+          </span>
         </button>
       </li>
     {/each}
   </ul>
+{/if}
+
+{#if recovering}
+  <ConfirmDialog
+    title="Recover {plural(library.deleted.length, 'item', 'items')}?"
+    body="Every deleted item goes back to your vault."
+    confirm="Recover all"
+    onconfirm={recoverEverything}
+    oncancel={() => (recovering = false)}
+  />
 {/if}
