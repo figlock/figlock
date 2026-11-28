@@ -486,6 +486,19 @@ async fn sync_enable_icloud(app: AppHandle) -> CmdRes<SyncView> {
     Ok(view)
 }
 
+/// Sync to a folder the person picked (Dropbox, Syncthing, a mounted NAS), after the checks in `sync_add_folder`.
+#[tauri::command]
+async fn sync_add_folder(app: AppHandle, path: String) -> CmdRes<SyncView> {
+    let view = tauri::async_runtime::spawn_blocking({
+        let app = app.clone();
+        move || tauri::Manager::state::<Desk>(&app).sync_add_folder(&path)
+    })
+    .await
+    .map_err(|_| CmdError::new("failed", "Sync stopped unexpectedly. Try again."))??;
+    let _ = app.emit(SYNCED_EVENT, ());
+    Ok(view)
+}
+
 #[tauri::command]
 async fn sync_disable(desk: State<'_, Desk>) -> CmdRes<SyncView> {
     desk.sync_disable()
@@ -1083,6 +1096,7 @@ pub fn run() {
             sync_now,
             sync_enable,
             sync_enable_icloud,
+            sync_add_folder,
             sync_delete_remote,
             sync_sign_out,
             sync_disable,

@@ -1,6 +1,7 @@
-import { driveCancelSignIn, driveSignIn, errorOf } from "./vault";
+import { chooseFolder, driveCancelSignIn, driveSignIn, errorOf } from "./vault";
 import {
   onSynced,
+  syncAddFolder,
   syncDeleteRemote,
   syncDisable,
   syncDisableRemote,
@@ -22,6 +23,8 @@ export class SyncStatus {
   step = $state<"" | "google" | "enabling">("");
   /** The last action's failure, in words for the person. */
   error = $state("");
+  /** Why the last folder was not added, in words for the person. */
+  folderError = $state("");
   /** What the last sign-out could not do, in words (Google could not be reached to revoke the access). */
   notice = $state("");
 
@@ -84,6 +87,22 @@ export class SyncStatus {
   /** Turn iCloud Drive sync on. Fails with words that say what to switch on when iCloud Drive is off. */
   enableIcloud() {
     return this.#act(syncEnableIcloud);
+  }
+  /** Ask for a folder, then sync to it. Nothing happens when the person cancels the dialog. */
+  async addFolder() {
+    this.folderError = "";
+    try {
+      const path = await chooseFolder();
+      if (!path) return;
+      this.busy = true;
+      this.view = await syncAddFolder(path);
+      this.onsynced();
+    } catch (e) {
+      this.folderError = errorOf(e).message;
+      await this.refresh();
+    } finally {
+      this.busy = false;
+    }
   }
   /** Turn one place off (its id), leaving the others. */
   disableRemote(id: string) {

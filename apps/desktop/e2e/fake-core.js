@@ -72,6 +72,9 @@
       auditBrokenAt: opts.agents?.auditBrokenAt ?? null,
       revoked: [],
     },
+    /** Folders the vault syncs to (Dropbox, Syncthing, a NAS), and the ones the fake refused, with no change made. */
+    folders: [],
+    refusedFolders: [],
     // The Google sign-in waits for the browser until Cancel; restore from Drive fails with this error.
     signInHangs: opts.signInHangs ?? false,
     restoreFails: opts.restoreFails ?? null,
@@ -140,6 +143,16 @@
         state: core.icloudState,
         lastSyncSecsAgo: core.icloudLast,
         message: core.icloudMessage,
+      });
+    for (const f of core.folders)
+      remotes.push({
+        id: `folder:${f.path}`,
+        kind: "folder",
+        name: f.path.split("/").pop(),
+        path: f.path,
+        state: f.state ?? "idle",
+        lastSyncSecsAgo: 0,
+        message: null,
       });
     const worst = remotes
       .map((r) => r.state)
@@ -556,8 +569,26 @@
       const rows = at === null ? all : all.filter((r) => r.seq < at);
       return { verified: at === null, brokenAt: at, damagedTail: false, total: rows.length, rows };
     },
+    sync_add_folder: ({ path }) => {
+      const refuse = (message) => {
+        core.refusedFolders.push(path);
+        return fail("failed", message);
+      };
+      if (path === core.sync.localFolder || path.startsWith(`${core.sync.localFolder}/`))
+        return refuse(
+          `${path} and the vault folder ${core.sync.localFolder} contain one another, so it cannot be a sync folder`,
+        );
+      if (path.includes("photos"))
+        return refuse(
+          `${path} already holds other files, so FigLock will not put a vault in it. Pick an empty folder, or the folder that already holds this vault. Nothing was changed`,
+        );
+      if (!core.folders.some((f) => f.path === path)) core.folders.push({ path });
+      return syncView();
+    },
     sync_disable_remote: ({ remote }) => {
-      if (remote === "drive")
+      if (remote.startsWith("folder:") && !remote.includes("com~apple~CloudDocs"))
+        core.folders = core.folders.filter((f) => `folder:${f.path}` !== remote);
+      else if (remote === "drive")
         core.sync = { ...core.sync, enabled: false, state: "off", lastSyncSecsAgo: null };
       else core.icloudOn = false;
       return syncView();

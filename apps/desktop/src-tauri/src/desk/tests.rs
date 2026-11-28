@@ -848,3 +848,95 @@ fn a_window_can_ask_for_icloud_as_where_a_vault_lives() {
         serde_json::from_str(r#"{"path":"/tmp/v","drive":true,"icloud":true}"#).unwrap();
     assert!(both.drive && both.icloud);
 }
+
+#[test]
+fn a_sync_folder_is_added_checked_and_turned_off() {
+    scenario("sync_folder_inner");
+}
+
+#[test]
+#[ignore = "runs as a child of the test above"]
+fn sync_folder_inner() {
+    let d = desk();
+    let pw = password();
+    let key = created_key(&d, &pw);
+    let groups: Vec<&str> = key.split('-').collect();
+    d.check_kit_key(&groups[groups.len() - 2..].join("-"))
+        .unwrap();
+    d.recovery_skip(true).unwrap();
+    d.finish_create(false).unwrap();
+    let base = std::path::PathBuf::from(std::env::var("FIGLOCK_TEST_DIR").unwrap());
+    let listing = |p: &std::path::Path| {
+        let mut v: Vec<_> = std::fs::read_dir(p)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        v.sort();
+        v
+    };
+
+    // The vault folder itself, and one inside it, are refused.
+    let local = config::load().unwrap().place.local;
+    let inside = local.join("sub");
+    std::fs::create_dir_all(&inside).unwrap();
+    for bad in [&local, &inside] {
+        let e = d.sync_add_folder(&bad.display().to_string()).unwrap_err();
+        assert_eq!(e.code, "failed");
+        assert!(!config::load().unwrap().place.syncs());
+    }
+    // A missing folder is refused and not created.
+    let gone = base.join("not-there");
+    assert!(d.sync_add_folder(&gone.display().to_string()).is_err());
+    assert!(!gone.exists());
+
+    // A folder of other files is refused and left exactly as it was.
+    let photos = base.join("photos");
+    std::fs::create_dir(&photos).unwrap();
+    std::fs::write(photos.join("holiday.jpg"), b"not a vault").unwrap();
+    let before = listing(&photos);
+    let e = d
+        .sync_add_folder(&photos.display().to_string())
+        .unwrap_err();
+    assert!(
+        e.message.contains("already holds other files"),
+        "{}",
+        e.message
+    );
+    assert_eq!(listing(&photos), before);
+    assert_eq!(
+        std::fs::read(photos.join("holiday.jpg")).unwrap(),
+        b"not a vault"
+    );
+    assert!(!config::load().unwrap().place.syncs());
+
+    // An empty folder (with only a sync tool's marker) takes the vault, and shows as a row.
+    let nas = base.join("nas");
+    std::fs::create_dir_all(nas.join(".stfolder")).unwrap();
+    let v = d.sync_add_folder(&nas.display().to_string()).unwrap();
+    assert!(v.enabled);
+    assert_eq!(v.remotes.len(), 1);
+    assert_eq!(v.remotes[0].kind, "folder");
+    assert_eq!(v.remotes[0].state, "idle");
+    assert!(nas.join("vault.json").is_file());
+    // Adding it again changes nothing.
+    assert_eq!(
+        d.sync_add_folder(&nas.display().to_string())
+            .unwrap()
+            .remotes
+            .len(),
+        1
+    );
+
+    // A different vault's folder is refused by the first sync, and nothing stays on.
+    let other = base.join("other-vault");
+    std::fs::create_dir(&other).unwrap();
+    std::fs::write(other.join("vault.json"), b"{\"vault_id\":\"x\"}").unwrap();
+    assert!(d.sync_add_folder(&other.display().to_string()).is_err());
+    assert_eq!(d.sync_status().unwrap().remotes.len(), 1);
+
+    // Turn it off: the copy is left alone.
+    let id = d.sync_status().unwrap().remotes[0].id.clone();
+    let v = d.sync_disable_remote(&id).unwrap();
+    assert!(v.remotes.is_empty() && !v.enabled);
+    assert!(nas.join("vault.json").is_file());
+}

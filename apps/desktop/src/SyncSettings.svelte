@@ -286,9 +286,9 @@
     {@render icloudSection(view)}
   {/if}
 
-  {#if view && folders.length > 0}
-    <section aria-labelledby="folders-title" class="grid gap-3">
-      <h3 id="folders-title" class="font-semibold">Folders</h3>
+  {#if view}
+    <section aria-labelledby="folders-title" class="grid gap-3" data-testid="folders-section">
+      <h3 id="folders-title" class="font-semibold">Other sync folders</h3>
       {#each folders as f (f.id)}
         <div
           class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
@@ -298,14 +298,31 @@
           <div class="min-w-0 flex-1">
             <p class="font-medium">{f.name}</p>
             <p class="text-(length:--text-xs) break-all text-text-secondary">{f.path}</p>
-            <p class="text-(length:--text-sm) text-text-secondary">{statusLine(f)}</p>
+            <p class="text-(length:--text-sm) text-text-secondary" data-testid="folder-status">
+              {statusLine(f)}
+            </p>
           </div>
           <Button onclick={() => sync.now(false, f.id)} disabled={sync.busy}>
             <Icon name="refresh" />Sync now
           </Button>
           <Button onclick={() => sync.disableRemote(f.id)} disabled={sync.busy}>Turn off</Button>
         </div>
+        {#if f.message && f.state !== "idle" && f.state !== "syncing"}
+          <Alert tone={f.state === "offline" ? "info" : "warning"}>{f.message}</Alert>
+        {/if}
       {/each}
+      {#if folders.length === 0}
+        <p class="text-(length:--text-sm) text-text-secondary">
+          Keep an encrypted copy in a folder that Dropbox, Syncthing or a network drive already
+          syncs. Pick an empty folder, or the folder that already holds this vault.
+        </p>
+      {/if}
+      {#if sync.folderError}<Alert>{sync.folderError}</Alert>{/if}
+      <div>
+        <Button onclick={() => sync.addFolder()} disabled={sync.busy}
+          ><Icon name="plus" />Add a sync folder</Button
+        >
+      </div>
     </section>
   {/if}
 

@@ -581,6 +581,17 @@ impl Desk {
         self.enable_remote(Remote::Folder(folder))
     }
 
+    /// Sync to a folder the person chose (Dropbox, Syncthing, a mounted NAS). The same checks as the CLI's
+    /// `sync on --sync-folder`, plus: an existing vault goes only to an empty folder or one that already holds a
+    /// vault, and a folder of other files is refused and left exactly as it was. Like every place, it stays on
+    /// only if its first sync works.
+    pub fn sync_add_folder(&self, path: &str) -> CmdRes<SyncView> {
+        let folder = std::path::PathBuf::from(path);
+        let cfg = config::load()?;
+        figlock_session::store::check_new_sync_folder(&cfg.place.local, &folder)?;
+        self.enable_remote(Remote::Folder(folder))
+    }
+
     fn enable_remote(&self, remote: Remote) -> CmdRes<SyncView> {
         let cfg = config::load()?;
         if cfg.place.remotes.contains(&remote) {
