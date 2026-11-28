@@ -56,6 +56,22 @@
     folderMissing: opts.folderMissing ?? null,
     // What the person picks in the folder dialog.
     pickedFolder: opts.pickedFolder ?? null,
+    // What the Agents page shows (FIG-289), and the ends of approvals the person asked for.
+    agents: {
+      mode: opts.agents?.mode ?? "hosting",
+      locked: false,
+      grants: (opts.agents?.grants ?? []).map((g) => ({
+        programPath: `/opt/agent/bin/${g.program}`,
+        says: null,
+        scope: "item",
+        mode: "run",
+        secondsLeft: null,
+        ...g,
+      })),
+      audit: opts.agents?.audit ?? [],
+      auditBrokenAt: opts.agents?.auditBrokenAt ?? null,
+      revoked: [],
+    },
     // The Google sign-in waits for the browser until Cancel; restore from Drive fails with this error.
     signInHangs: opts.signInHangs ?? false,
     restoreFails: opts.restoreFails ?? null,
@@ -483,6 +499,54 @@
       core.icloudLast = 0;
       core.icloudMessage = null;
       return syncView();
+    },
+    agents: () => ({
+      mode: core.agents.mode,
+      locked: core.agents.locked,
+      grants: core.agents.grants.map((g) => ({
+        ...g,
+        how:
+          g.mode === "http"
+            ? "http: figlock makes the request and adds the secret; the program never sees it"
+            : g.mode === "reveal"
+              ? "reveal: the program is given the secret value itself"
+              : "run: the secret is put in the environment of a program figlock starts",
+        duration: g.secondsLeft === null ? "until the broker is locked" : "15 minutes",
+      })),
+    }),
+    agent_revoke: ({ id }) => {
+      const had = core.agents.grants.some((g) => g.id === id);
+      core.agents.grants = core.agents.grants.filter((g) => g.id !== id);
+      core.agents.revoked.push(id);
+      if (had)
+        core.agents.audit = [
+          { event: "grant.revoked", what: "revoked by you" },
+          ...core.agents.audit,
+        ];
+      return had;
+    },
+    agent_lock_broker: () => {
+      core.agents.grants = [];
+      core.agents.locked = true;
+    },
+    agent_audit: () => {
+      const all = core.agents.audit.map((r, i, a) => ({
+        seq: a.length - i,
+        atMs: Date.UTC(2026, 10, 29, 12, 0, 0) - i * 60_000,
+        program: null,
+        programPath: null,
+        what: null,
+        item: null,
+        host: null,
+        field: null,
+        mode: null,
+        reason: null,
+        code: null,
+        ...r,
+      }));
+      const at = core.agents.auditBrokenAt;
+      const rows = at === null ? all : all.filter((r) => r.seq < at);
+      return { verified: at === null, brokenAt: at, damagedTail: false, total: rows.length, rows };
     },
     sync_disable_remote: ({ remote }) => {
       if (remote === "drive")

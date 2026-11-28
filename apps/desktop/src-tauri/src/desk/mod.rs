@@ -1055,6 +1055,7 @@ fn folder_path(folder: &str, create: bool) -> CmdRes<PathBuf> {
 }
 
 pub mod agent_requests;
+pub mod agents;
 pub mod broker_host;
 pub mod cli_tool;
 pub mod credentials;
@@ -1078,6 +1079,8 @@ mod wake;
 
 #[cfg(test)]
 mod agent_request_tests;
+#[cfg(test)]
+mod agents_tests;
 #[cfg(test)]
 mod broker_host_tests;
 #[cfg(test)]

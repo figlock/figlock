@@ -13,6 +13,7 @@ export type Route =
   | { p: "pick"; from: Filter }
   | { p: "generator" }
   | { p: "health" }
+  | { p: "agents" }
   | { p: "settings"; page?: SettingsPage }
   | { p: "edit"; id?: string; kind?: Kind; from: Filter };
 

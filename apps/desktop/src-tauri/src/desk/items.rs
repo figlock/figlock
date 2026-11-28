@@ -298,6 +298,18 @@ impl Desk {
         })
     }
 
+    /// Every item's title by id (deleted ones too), for screens that name an item the vault holds by id.
+    pub(super) fn titles(&self) -> CmdRes<BTreeMap<String, String>> {
+        self.with_session(|inner| {
+            let c = Self::cache(inner)?;
+            Ok(c.live
+                .iter()
+                .chain(c.deleted.iter())
+                .map(|i| (i.id.clone(), i.title.clone()))
+                .collect())
+        })
+    }
+
     /// Deleted items, most recently deleted first, for the Recently deleted list.
     pub fn list_deleted(&self) -> CmdRes<Vec<ItemSummary>> {
         self.with_session(|inner| Ok(Self::cache(inner)?.deleted.clone()))

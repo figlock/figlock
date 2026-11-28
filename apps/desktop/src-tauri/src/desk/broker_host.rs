@@ -170,6 +170,11 @@ impl Desk {
         self.hosting.approvals.clone()
     }
 
+    /// The broker serving the current unlock, when this window hosts one.
+    pub(super) fn broker(&self) -> Option<Arc<Broker>> {
+        self.hosting.hub().and_then(|h| h.current())
+    }
+
     pub fn broker_mode(&self) -> Mode {
         self.hosting.mode()
     }
