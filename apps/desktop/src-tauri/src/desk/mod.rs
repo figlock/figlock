@@ -1070,6 +1070,7 @@ pub mod import;
 pub mod items;
 pub mod pairing;
 pub mod recovery;
+pub mod remove_vault;
 pub mod removed;
 pub mod secret_key;
 pub mod sync;
@@ -1107,6 +1108,8 @@ mod lock_tests;
 mod pairing_tests;
 #[cfg(test)]
 mod recovery_tests;
+#[cfg(test)]
+mod remove_vault_tests;
 #[cfg(test)]
 mod removed_tests;
 #[cfg(test)]

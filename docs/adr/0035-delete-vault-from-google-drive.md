@@ -62,4 +62,4 @@ this is a separate, explicit operation.
   presence record), so a refusal would be a guess; the documented outcome in 7 is the right one either way.
 - **Delete in one request:** Drive has no "delete folder contents" for the app folder, only per file; the passes
   and the final listing cover it.
-- **Also delete the local vault:** never; the person keeps their data, and deleting it is a separate decision.
+- **Also delete the local vault:** not here (ADR-0051 later added a separate typed action that does); the person keeps their data, and deleting it is a separate decision.

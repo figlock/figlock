@@ -365,6 +365,60 @@ pub fn delete_remote(confirm: Option<String>, json: bool) -> Res<()> {
     }
 }
 
+/// `figlock delete-everywhere`: permanently delete the vault from this device, Google Drive and every sync
+/// folder, and sign out of Google (FIG-310, ADR-0051). Says exactly what goes, then asks for the phrase to be
+/// typed (or given with `--confirm`). Nothing is deleted without it, when a store cannot be reached, or when a
+/// store holds a different vault.
+pub fn delete_everywhere(confirm: Option<String>, json: bool) -> Res<()> {
+    let cfg = config::load()?;
+    let phrase = sync::DELETE_VAULT_PHRASE;
+    let typed = match confirm {
+        Some(t) => t,
+        None => {
+            eprintln!(
+                "This permanently deletes the vault from everywhere it is stored: this device ({}){}. \
+                 Every item in it is lost unless another copy exists. It cannot be undone.\n\
+                 This device also forgets its keys, the Secret Key and Touch ID entries, and signs out of Google. \
+                 Other devices will find the vault missing and ask before uploading it again.\n\
+                 To stop using the vault here and keep the stored copies, run `figlock forget` instead.\n",
+                cfg.place.local.display(),
+                cfg.place
+                    .remotes
+                    .iter()
+                    .map(|r| format!(", {}", label(r)))
+                    .collect::<String>()
+            );
+            crate::prompt::typed_line(&format!("Type \"{phrase}\" to continue: "))?.ok_or_else(|| {
+                Fail::new(format!(
+                    "this is not a terminal, so nothing was deleted; pass --confirm \"{phrase}\" to confirm"
+                ))
+            })?
+        }
+    };
+    let done = sync::delete_everywhere(&cfg, &typed).map_err(|e| match e {
+        SyncError::NotConfirmed => Fail::new(format!(
+            "that is not the confirmation phrase, so nothing was deleted; it is \"{phrase}\""
+        )),
+        SyncError::ForeignVault => Fail::new(
+            "a stored copy is a different vault than this device's, so nothing was deleted",
+        ),
+        SyncError::SignIn => Fail::new(
+            "not signed in to Google Drive, so nothing was deleted; run `figlock drive login`, or \
+             `figlock sync off --drive` to leave Drive out",
+        ),
+        e => e.into(),
+    })?;
+    if json {
+        print_json(&json!({ "status": "deleted", "files": done.files }))
+    } else {
+        println!(
+            "Deleted the vault from everywhere ({} files) and removed it from this device.",
+            done.files
+        );
+        Ok(())
+    }
+}
+
 fn say(json: bool, status: &str, text: &str) -> Res<()> {
     if json {
         print_json(&json!({ "status": status }))

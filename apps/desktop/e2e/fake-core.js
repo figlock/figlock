@@ -78,6 +78,7 @@
     // The Google sign-in waits for the browser until Cancel; restore from Drive fails with this error.
     signInHangs: opts.signInHangs ?? false,
     restoreFails: opts.restoreFails ?? null,
+    deleteEverywhereFails: opts.deleteEverywhereFails ?? null,
     autolockSecs: opts.autolockSecs ?? 300,
     // Another device rotated the Secret Key: the one this Mac keeps opens nothing (ADR-0034).
     secretKeyStale: opts.secretKeyStale ?? false,
@@ -673,6 +674,17 @@
     },
     import_discard: () => {
       core.importHeld = false;
+    },
+    remove_vault_from_mac: ({ confirmed }) => {
+      if (!confirmed)
+        return fail("not_confirmed", "Confirm that this Mac should stop using this vault.");
+      core.phase = "none";
+    },
+    delete_vault_everywhere: ({ confirmation }) => {
+      if (confirmation.trim().toLowerCase() !== "delete vault everywhere")
+        return fail("not_confirmed", "Type the phrase exactly. Nothing was deleted.");
+      if (core.deleteEverywhereFails) return fail(...core.deleteEverywhereFails);
+      core.phase = "none";
     },
     leave_vault: () => {
       if (core.removedAtMs === null) return fail("not_removed", "This Mac has not been removed.");

@@ -8,6 +8,7 @@
   import ExportPanel from "./ExportPanel.svelte";
   import ImportPanel from "./ImportPanel.svelte";
   import RecoveryPanel from "./RecoveryPanel.svelte";
+  import RemoveVaultPanel from "./RemoveVaultPanel.svelte";
   import SecretKeyPanel from "./SecretKeyPanel.svelte";
   import SettingsGroup from "./SettingsGroup.svelte";
   import SettingsPage from "./SettingsPage.svelte";
@@ -54,6 +55,8 @@
   <SettingsPage title="Export"><ExportPanel /></SettingsPage>
 {:else if page === "import"}
   <SettingsPage title="Import"><ImportPanel /></SettingsPage>
+{:else if page === "remove"}
+  <SettingsPage title="Remove this vault"><RemoveVaultPanel /></SettingsPage>
 {:else if page === "about"}
   <AboutPage />
 {:else}
@@ -117,6 +120,13 @@
         title="Command line tool"
         testid="settings-advanced"
         onclick={() => nav.go({ p: "settings", page: "advanced" })}
+      />
+      <SettingsRow
+        icon="trash"
+        title="Remove this vault"
+        testid="settings-remove"
+        hint="From this Mac, or from everywhere"
+        onclick={() => nav.go({ p: "settings", page: "remove" })}
       />
       <SettingsRow
         icon="info"

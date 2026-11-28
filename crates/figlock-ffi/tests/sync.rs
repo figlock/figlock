@@ -9,7 +9,8 @@ use figlock_core::{KdfParams, Vault};
 use figlock_ffi::{
     AccessTokens, BlobEntry, BlobStoreFfi, DriveStore, FolderStore, StoreFailure, SyncClock,
     SyncEngine, SyncFailure, SyncStateStore, SyncWarning, delete_remote_confirmed,
-    delete_remote_phrase, sync_backoff_secs, sync_interval_secs, unlock_vault, vault_identity,
+    delete_remote_phrase, delete_vault_confirmed, delete_vault_everywhere, delete_vault_phrase,
+    sync_backoff_secs, sync_interval_secs, unlock_vault, vault_identity,
 };
 
 const T0: u64 = 1_800_000_000_000;
@@ -407,6 +408,56 @@ fn only_the_typed_phrase_deletes_the_remote_copy() {
     assert!(remote.names().is_empty());
     assert!(!a.state.synced_before(), "the device forgets it synced");
     assert_eq!(a.local.names().len(), 3, "nothing local is touched");
+}
+
+#[test]
+fn deleting_everywhere_needs_the_phrase_and_empties_the_phone_and_every_remote() {
+    let drive = Mem::new();
+    let folder = Mem::new();
+    let a = device(&drive, Some("aa"));
+    with_vault(&a, "v1", "aa");
+    a.engine.run(false).unwrap();
+    let mirror = SyncEngine::new(
+        a.local.clone(),
+        folder.clone(),
+        Arc::new(State::default()),
+        Arc::new(Clock(AtomicU64::new(T0))),
+        Some("aa".into()),
+    );
+    mirror.run(false).unwrap();
+    let remotes: Vec<Arc<dyn BlobStoreFfi>> = vec![drive.clone(), folder.clone()];
+
+    for typed in ["", "yes", &delete_remote_phrase()] {
+        assert_eq!(
+            delete_vault_everywhere(a.local.clone(), remotes.clone(), typed.into()).unwrap_err(),
+            SyncFailure::NotConfirmed
+        );
+    }
+    assert_eq!(a.local.names().len(), 3);
+    assert!(!drive.names().is_empty() && !folder.names().is_empty());
+
+    assert!(delete_vault_confirmed(" Delete Vault Everywhere ".into()));
+    let files = delete_vault_everywhere(a.local.clone(), remotes, delete_vault_phrase()).unwrap();
+    assert_eq!(files, 9);
+    assert!(a.local.names().is_empty() && drive.names().is_empty() && folder.names().is_empty());
+}
+
+#[test]
+fn deleting_everywhere_stops_before_any_delete_when_a_remote_holds_another_vault() {
+    let drive = Mem::new();
+    let other = Mem::new();
+    other.put("vault.json", &vault_json("someone-else", 1, "x"));
+    let a = device(&drive, Some("aa"));
+    with_vault(&a, "v1", "aa");
+    a.engine.run(false).unwrap();
+    let remotes: Vec<Arc<dyn BlobStoreFfi>> = vec![drive.clone(), other.clone()];
+    assert_eq!(
+        delete_vault_everywhere(a.local.clone(), remotes, delete_vault_phrase()).unwrap_err(),
+        SyncFailure::ForeignVault
+    );
+    assert_eq!(a.local.names().len(), 3);
+    assert_eq!(drive.names().len(), 3);
+    assert_eq!(other.names().len(), 1);
 }
 
 #[test]

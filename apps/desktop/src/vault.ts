@@ -97,6 +97,18 @@ export const forgetLockedVault = (confirmed: boolean) =>
   invoke<void>("forget_locked_vault", { confirmed });
 export const forgetVault = (confirmed: boolean) => invoke<void>("forget_vault", { confirmed });
 
+/** Settings, Remove this vault: this Mac stops using it; every stored copy stays (FIG-310). Needs the person's yes. */
+export const removeVaultFromMac = (confirmed: boolean) =>
+  invoke<void>("remove_vault_from_mac", { confirmed });
+/** What the person types to delete the vault everywhere. The app core checks it too (ADR-0051). */
+export const DELETE_VAULT_PHRASE = "delete vault everywhere";
+/**
+ * Permanently deletes the vault from Google Drive, every sync folder and this Mac, then forgets this Mac's keys and
+ * signs out of Google. Nothing is deleted when a place cannot be reached or holds another vault.
+ */
+export const deleteVaultEverywhere = (confirmation: string) =>
+  invoke<void>("delete_vault_everywhere", { confirmation });
+
 export const createVault = (storage: Storage, password: string) =>
   invoke<{ secretKey: string }>("create_vault", { storage, password });
 /** Resolves `false` when the person cancels the save dialog. */

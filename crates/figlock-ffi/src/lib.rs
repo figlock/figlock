@@ -59,7 +59,8 @@ pub use sync::DriveStore;
 pub use sync::{
     AccessTokens, BlobEntry, BlobStoreFfi, FolderStore, StoreFailure, SyncClock, SyncEngine,
     SyncFailure, SyncReport, SyncStateStore, SyncWarning, VaultIdentity, delete_remote_confirmed,
-    delete_remote_phrase, sync_backoff_secs, sync_interval_secs, vault_identity,
+    delete_remote_phrase, delete_vault_confirmed, delete_vault_everywhere, delete_vault_phrase,
+    sync_backoff_secs, sync_interval_secs, vault_identity,
 };
 
 uniffi::setup_scaffolding!();

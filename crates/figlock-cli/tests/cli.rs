@@ -1628,6 +1628,46 @@ fn forget_removes_only_this_devices_setup_after_a_confirmation() {
 }
 
 #[test]
+fn delete_everywhere_needs_the_phrase_then_removes_the_vault_and_this_device() {
+    let e = Env::init();
+    e.add_login("Bank", &[]);
+    let sync_dir = TempDir::new().unwrap();
+    let sync_path = sync_dir.path().to_str().unwrap();
+    e.ok(&["sync", "on", "--sync-folder", sync_path]);
+    e.ok(&["sync"]);
+    assert!(sync_dir.path().join("vault.json").is_file());
+
+    // No terminal and no --confirm, or the wrong phrase: nothing is deleted anywhere.
+    let refused = e.run_stdin(&["delete-everywhere"], "delete vault everywhere\n");
+    assert!(!refused.status.success());
+    assert!(text(&refused.stderr).contains("--confirm"));
+    for wrong in ["yes", "delete from Google Drive"] {
+        let out = e.run(&["delete-everywhere", "--confirm", wrong]);
+        assert!(!out.status.success());
+        assert!(text(&out.stderr).contains("nothing was deleted"));
+    }
+    assert!(sync_dir.path().join("vault.json").is_file());
+    assert!(e.store.path().join("vault.json").is_file());
+    assert!(e.ok(&["find"]).contains("Bank"));
+
+    let v: Value = serde_json::from_str(&e.ok(&[
+        "--json",
+        "delete-everywhere",
+        "--confirm",
+        "Delete Vault Everywhere",
+    ]))
+    .unwrap();
+    assert_eq!(v["status"], "deleted");
+    assert!(v["files"].as_u64().unwrap() > 0);
+    // The sync folder and the vault folder hold no vault files, and this device forgot the vault.
+    assert!(!sync_dir.path().join("vault.json").exists());
+    assert!(!e.store.path().join("vault.json").exists());
+    assert!(!e.home.path().join("config.json").exists());
+    assert!(!e.home.path().join("device.json").exists());
+    assert!(text(&e.run(&["find"]).stderr).contains("no vault is set up"));
+}
+
+#[test]
 fn forget_in_json_and_a_missing_folder_work_together() {
     let e = Env::init();
     let holder = TempDir::new().unwrap();

@@ -23,6 +23,7 @@ struct SettingsView: View {
 
     @State private var confirmingRemoval = false
     @State private var removalFailed = false
+    @State private var deletingEverywhere = false
 
     var body: some View {
         List {
@@ -148,16 +149,37 @@ struct SettingsView: View {
                 Text("Your items stay in your sync places and on your other devices.")
             }
             .flTileRows()
+
+            Section {
+                Button(role: .destructive) {
+                    deletingEverywhere = true
+                } label: {
+                    Label("Delete this vault everywhere", systemImage: "trash")
+                        .rowLabel(destructive: true)
+                        .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
+                        .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
+                }
+                .tint(FLColor.danger)
+                .accessibilityIdentifier("settings-delete-everywhere")
+            } footer: {
+                Text(
+                    "Permanently deletes the vault from this iPhone, Google Drive and your iCloud Drive folders. It cannot be undone."
+                )
+            }
+            .flTileRows()
         }
         .flTileList()
         .navigationTitle("Settings")
         .alert(removalTitle, isPresented: $confirmingRemoval) {
             Button("Cancel", role: .cancel) {}
-            Button("Remove vault", role: .destructive) { remove() }
+            Button("Remove from this iPhone", role: .destructive) { remove() }
         } message: {
             Text(
                 "This removes the vault, its keys and Face ID from this iPhone. Your synced copies are not deleted. To add it again you need your Secret Key and password."
             )
+        }
+        .sheet(isPresented: $deletingEverywhere) {
+            DeleteEverywhereSheet(context: context)
         }
         .alert("Could not remove the vault", isPresented: $removalFailed) {
             Button("OK", role: .cancel) {}
@@ -172,11 +194,7 @@ struct SettingsView: View {
 
     private func remove() {
         do {
-            try context.onboarding.removeFromThisPhone()
-            context.drive.signOut()
-            context.settings.clear()
-            context.lock.lock()
-            context.lock.vaultDidChange()
+            try context.finishRemoval()
         } catch {
             removalFailed = true
         }

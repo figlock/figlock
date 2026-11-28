@@ -505,6 +505,35 @@ pub fn delete_remote_confirmed(typed: String) -> bool {
     figlock_sync::delete_confirmed(&typed)
 }
 
+/// What a person types to delete the vault everywhere (ADR-0051).
+#[uniffi::export]
+pub fn delete_vault_phrase() -> String {
+    figlock_sync::DELETE_VAULT_PHRASE.to_owned()
+}
+
+/// Whether `typed` is the phrase of [`delete_vault_phrase`].
+#[uniffi::export]
+pub fn delete_vault_confirmed(typed: String) -> bool {
+    figlock_sync::delete_vault_confirmed(&typed)
+}
+
+/// Delete the vault from the local store and every remote (ADR-0051). Needs `typed` to be the phrase of
+/// [`delete_vault_phrase`]; deletes nothing unless every remote answers and holds this vault (`ForeignVault`,
+/// `SignIn`, `Offline`). The app then forgets the keys, the sign-ins and the sync records itself. Returns how
+/// many files went. Call from a background task.
+#[uniffi::export]
+pub fn delete_vault_everywhere(
+    local: Arc<dyn BlobStoreFfi>,
+    remotes: Vec<Arc<dyn BlobStoreFfi>>,
+    typed: String,
+) -> Result<u32, SyncFailure> {
+    let local = Adapter(local);
+    let remotes: Vec<Adapter> = remotes.into_iter().map(Adapter).collect();
+    let stores: Vec<&dyn BlobStore> = remotes.iter().map(|r| r as &dyn BlobStore).collect();
+    let done = figlock_sync::delete_everywhere(&local, &stores, &typed)?;
+    Ok(u32::try_from(done.files).unwrap_or(u32::MAX))
+}
+
 /// How often a healthy background sync runs, in seconds.
 #[uniffi::export]
 pub fn sync_interval_secs() -> u64 {

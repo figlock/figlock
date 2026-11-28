@@ -689,6 +689,90 @@ fn delete_all(local: &dyn BlobStore, remote: &dyn BlobStore) -> Result<Deleted, 
     }
     Ok(Deleted { files })
 }
+
+/// What a person types to delete the vault everywhere (FIG-310, ADR-0051). A phrase, like ADR-0035's, so it is
+/// never typed without thought.
+pub const DELETE_VAULT_PHRASE: &str = "delete vault everywhere";
+
+/// Whether `typed` is the phrase for deleting the vault everywhere. Case and the space around it do not matter.
+pub fn delete_vault_confirmed(typed: &str) -> bool {
+    typed.trim().eq_ignore_ascii_case(DELETE_VAULT_PHRASE)
+}
+
+/// What deleting the vault everywhere removed. `files` counts the remote files and the local ones.
+#[derive(Debug, PartialEq, Eq)]
+pub struct DeletedEverywhere {
+    pub files: usize,
+}
+
+/// Delete the vault from every place it is stored: each remote first, then the local copy (ADR-0051).
+///
+/// Nothing is deleted until every remote has answered a listing and every remote that holds files holds *this*
+/// vault, so an unreachable, signed-out or foreign store stops the whole thing with the local copy and the other
+/// remotes intact. After that a run that stops half way can be repeated: the local copy is deleted last, and
+/// `vault.json` last within each store, so what is left still says whose it is. The caller then forgets this
+/// device's keys and sign-ins.
+pub fn delete_everywhere(
+    local: &dyn BlobStore,
+    remotes: &[&dyn BlobStore],
+    typed: &str,
+) -> Result<DeletedEverywhere, SyncError> {
+    if !delete_vault_confirmed(typed) {
+        return Err(SyncError::NotConfirmed);
+    }
+    let ours = read_waiting(local, "vault.json", Wait::DEFAULT)?.ok_or_else(|| {
+        SyncError::Other("this device has no vault to match the stored copies against".into())
+    })?;
+    let id = identity(&ours)?.0;
+    for remote in remotes {
+        if remote.list("")?.is_empty() {
+            continue;
+        }
+        match read_waiting(*remote, "vault.json", Wait::DEFAULT)? {
+            Some(theirs) if identity(&theirs)?.0 == id => {}
+            Some(_) => return Err(SyncError::ForeignVault),
+            None => {
+                return Err(SyncError::Other(
+                    "a stored copy has no vault.json, so FigLock cannot tell it is this vault's; nothing was deleted"
+                        .into(),
+                ));
+            }
+        }
+    }
+    let mut files = 0;
+    for remote in remotes {
+        files += delete_all(local, *remote)?.files;
+    }
+    files += wipe(local)?;
+    Ok(DeletedEverywhere { files })
+}
+
+/// Every file in `store`, `vault.json` last, checked by listing again.
+fn wipe(store: &dyn BlobStore) -> Result<usize, SyncError> {
+    let mut files = 0;
+    for _ in 0..3 {
+        let all = store.list("")?;
+        if all.is_empty() {
+            return Ok(files);
+        }
+        for e in all.iter().filter(|e| e.path != "vault.json") {
+            store.delete(&e.path)?;
+            files += 1;
+        }
+        if all.iter().any(|e| e.path == "vault.json") {
+            store.delete("vault.json")?;
+            files += 1;
+        }
+    }
+    if store.list("")?.is_empty() {
+        Ok(files)
+    } else {
+        Err(SyncError::Other(
+            "some files are still stored; run the deletion again".into(),
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1607,6 +1691,90 @@ mod tests {
         let done = delete_remote(&local, &remote, DELETE_REMOTE_PHRASE).unwrap();
         assert_eq!(done.files, 4);
         assert!(names(&remote).is_empty());
+    }
+
+    #[test]
+    fn only_the_everywhere_phrase_confirms() {
+        assert!(delete_vault_confirmed("delete vault everywhere"));
+        assert!(delete_vault_confirmed("  Delete Vault EVERYWHERE \n"));
+        for no in [
+            "",
+            "yes",
+            "delete from Google Drive",
+            "delete vault",
+            "delete vault everywhere!",
+        ] {
+            assert!(!delete_vault_confirmed(no), "{no:?}");
+        }
+    }
+
+    #[test]
+    fn deleting_everywhere_empties_every_remote_and_the_local_copy() {
+        let (_a, local) = device_a();
+        let (_r1, drive) = remote_with_vault("v1");
+        let (_r2, folder) = remote_with_vault("v1");
+        let (_r3, empty) = store();
+        let done =
+            delete_everywhere(&local, &[&drive, &folder, &empty], DELETE_VAULT_PHRASE).unwrap();
+        assert_eq!(done, DeletedEverywhere { files: 4 + 4 + 3 });
+        for s in [&local, &drive, &folder, &empty] {
+            assert!(names(s).is_empty());
+        }
+    }
+
+    #[test]
+    fn deleting_everywhere_with_no_remote_still_clears_the_local_copy() {
+        let (_a, local) = device_a();
+        let done = delete_everywhere(&local, &[], DELETE_VAULT_PHRASE).unwrap();
+        assert_eq!(done.files, 3);
+        assert!(names(&local).is_empty());
+    }
+
+    #[test]
+    fn deleting_everywhere_without_the_phrase_deletes_nothing() {
+        let (_a, local) = device_a();
+        let (_r, remote) = remote_with_vault("v1");
+        for typed in ["", "yes", DELETE_REMOTE_PHRASE] {
+            assert_eq!(
+                delete_everywhere(&local, &[&remote], typed),
+                Err(SyncError::NotConfirmed)
+            );
+        }
+        assert_eq!(names(&local).len(), 3);
+        assert_eq!(names(&remote).len(), 4);
+    }
+
+    #[test]
+    fn a_foreign_or_unreachable_remote_stops_everything_before_any_delete() {
+        let (_a, local) = device_a();
+        let (_r1, ours) = remote_with_vault("v1");
+        let (_r2, foreign) = remote_with_vault("someone-else");
+        assert_eq!(
+            delete_everywhere(&local, &[&ours, &foreign], DELETE_VAULT_PHRASE),
+            Err(SyncError::ForeignVault)
+        );
+        assert_eq!(names(&ours).len(), 4, "the remote checked first is intact");
+        assert_eq!(names(&foreign).len(), 4);
+        assert_eq!(names(&local).len(), 3);
+
+        assert_eq!(
+            delete_everywhere(&local, &[&ours, &Refused], DELETE_VAULT_PHRASE),
+            Err(SyncError::SignIn)
+        );
+        assert_eq!(names(&ours).len(), 4);
+        assert_eq!(names(&local).len(), 3);
+    }
+
+    #[test]
+    fn deleting_everywhere_twice_or_without_a_local_vault_is_safe() {
+        let (_a, local) = device_a();
+        let (_r, remote) = remote_with_vault("v1");
+        delete_everywhere(&local, &[&remote], DELETE_VAULT_PHRASE).unwrap();
+        // The local vault is gone, so there is nothing to match against: refuse, never guess.
+        assert!(matches!(
+            delete_everywhere(&local, &[&remote], DELETE_VAULT_PHRASE),
+            Err(SyncError::Other(_))
+        ));
     }
 
     #[test]
