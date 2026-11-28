@@ -58,7 +58,7 @@ struct SetUpRecoveryKeySheet: View {
             )
             .font(FLFont.ui(FLText.base, relativeTo: .callout))
             // The new code is a secret too: while the screen is recorded, mirrored or on an external display it is
-            // not drawn, and the page and the continue button wait for the screen to be private again.
+            // not drawn, and the page and the continue button stay disabled until the screen is private again.
             if let reason = ScreenExposureMonitor.shared.exposure.reason {
                 Notice(text: reason, isError: false).accessibilityIdentifier("secret-hidden-reason")
             } else {
@@ -87,10 +87,12 @@ struct SetUpRecoveryKeySheet: View {
                     }
                 )
                 .buttonStyle(PrimaryActionStyle())
+                .disabled(ScreenExposureMonitor.shared.exposure.isExposed)
             }
             Button("I saved it, continue") { model.step = .confirm }
                 .buttonStyle(SecondaryActionStyle())
-                .disabled(model.kitURL != nil && !model.kitOpened)
+                .disabled(
+                    ScreenExposureMonitor.shared.exposure.isExposed || (model.kitURL != nil && !model.kitOpened))
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
