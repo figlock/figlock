@@ -1,6 +1,6 @@
-# iPhone app: App Store and TestFlight answers (FIG-174)
+# iPhone and iPad app: App Store and TestFlight answers (FIG-174, FIG-278)
 
-What goes into App Store Connect for the FigLock iPhone app, and why. The code side is the privacy manifests
+What goes into App Store Connect for the FigLock iPhone and iPad app (one universal app, one bundle id, ADR-0048), and why. The code side is the privacy manifests
 (`apps/ios/App/PrivacyInfo.xcprivacy`, `apps/ios/AutofillExtension/PrivacyInfo.xcprivacy`), `ITSAppUsesNonExemptEncryption`
 in `apps/ios/App/Info.plist`, and the pages on figlock.com. The release workflow that uploads builds is described in `docs/ios-release.md`.
 
@@ -113,3 +113,30 @@ simulator in dark mode.
 6. Upload the screenshots from section 4 and write the description, keywords and "What's new".
 7. Paste the review notes from section 3 and set the contact details.
 8. For TestFlight, add the internal testers and fill "Beta App Description" and the feedback address.
+
+## 6. iPad (FIG-278)
+
+The iPad is the same app record and the same build as the iPhone (`TARGETED_DEVICE_FAMILY` is `1,2`, bundle ids
+unchanged), so the encryption, App Privacy, review notes, age rating and URLs above apply unchanged. No new
+entitlement, permission or data collection came with iPad. What is new is the iPad screenshots and listing text.
+
+Screenshots: iPad 13 inch (2752 x 2064) and 11 inch (2420 x 1668), landscape, because that is where the three
+columns show. Light and dark, status bar 9:41, made-up items only. Files are in `design/prototypes/ios/app-store/ipad-13/`
+and `ipad-11/`:
+
+| File | Screen |
+| --- | --- |
+| `01-welcome-*.png` | Welcome and the four ways to start |
+| `02-lock-*.png` | Lock screen |
+| `03-vault-*.png` | Three columns: filters, item list, an API token with its secret masked |
+| `04-login-detail-*.png` | The list filtered to Logins, with a login open |
+
+Retake with `apps/ios/scripts/app-store-screenshots.sh "<iPad simulator name>" light|dark` (the simulator name decides
+13 or 11 inch). Settings is not in the set on purpose: a simulator has no Face ID enrolled, so it would read
+"Face ID: Unavailable".
+
+Review notes for the iPad: the iPhone notes work as they are. Add one line: "On iPad the app opens in three columns
+and supports Stage Manager and several windows; each window locks with the vault."
+
+TestFlight: nothing changes in `release-ios.yml`. The same upload is installable on iPhone and iPad, so check the
+build on an iPad as well (`docs/ios-release.md`, "Checking a build on the phone").

@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
-# Retake the App Store screenshots of the screens that need taps (FIG-174), on an iPhone 6.9 inch simulator, light mode,
+# Retake the App Store screenshots (FIG-174, FIG-278), on an iPhone 6.9 inch or an iPad simulator, light or dark mode,
 # 9:41 status bar, made-up demo vault. The UI test navigates and waits; this script takes each picture with simctl,
 # because the app hides itself from in-process screenshots. The static screens (welcome, lock, vault) are in
-# design/prototypes/ios/app-store/ too. Usage: apps/ios/scripts/app-store-screenshots.sh [simulator name or id]
+# design/prototypes/ios/app-store/ too. On an iPad the test takes all four screens (landscape), into
+# design/prototypes/ios/app-store/ipad-<size>/ with <size> 13 or 11.
+# Usage: apps/ios/scripts/app-store-screenshots.sh [simulator name or id] [light|dark]
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 device="${1:-iPhone 18 Pro Max}"
+appearance="${2:-light}"
 out="$root/../../design/prototypes/ios/app-store"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > /dev/null
-xcrun simctl ui "$device" appearance light
+xcrun simctl ui "$device" appearance "$appearance"
+if [[ "$device" == *iPad* ]]; then
+  [[ "$device" == *13* ]] && size=13 || size=11
+  out="$out/ipad-$size"
+  mkdir -p "$out"
+fi
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 trap 'xcrun simctl status_bar "$device" clear; rm -rf "$work"' EXIT
 
@@ -27,7 +35,7 @@ while kill -0 "$test_pid" 2> /dev/null; do
     [ -e "$ready" ] || continue
     name="$(basename "$ready" .ready)"
     sleep 1
-    xcrun simctl io "$device" screenshot "$out/$name-light.png" > /dev/null 2>&1
+    xcrun simctl io "$device" screenshot "$out/$name-$appearance.png" > /dev/null 2>&1
     rm "$ready"
     touch "$work/$name.done"
     echo "captured $name"
