@@ -67,7 +67,7 @@ public enum FolderRemote {
 
     /// The remote for a folder the person just picked: a bookmark taken inside its scope and a name for people.
     public static func entry(for url: URL) throws -> RemoteEntry {
-        .folder(name: displayName(for: url), bookmark: try bookmark(for: url))
+        .folder(name: displayName(for: url), bookmark: try bookmark(for: url), inICloud: isInICloudDrive(url))
     }
 
     /// A folder in iCloud Drive is under `Mobile Documents`, whichever way the picker hands it out.

@@ -97,6 +97,7 @@ public struct Onboarding: Sendable {
         fileprivate let created: CreatedVault
         fileprivate let password: String
         fileprivate let deviceName: String
+        fileprivate var withRecovery: (draft: ObjectIdentifier, vaultJson: Data)?
 
         fileprivate init(created: CreatedVault, password: String, deviceName: String) {
             self.created = created
@@ -139,18 +140,30 @@ public struct Onboarding: Sendable {
     /// `keepRemote` is the place the person chose before creating (Google Drive after "open from Drive" found no
     /// vault): the new vault keeps syncing there, so it is not lost from Sync settings.
     @discardableResult
+    ///
+    /// `recovery` is a Recovery Key the person made and confirmed in onboarding (FIG-315). It is written into the same
+    /// `vault.json` that is stored here, so the vault is never stored without it; nil means they skipped it.
     public func commitCreation(
-        _ pending: PendingVault, enableFaceID: Bool, keepRemote: RemoteEntry? = nil
+        _ pending: PendingVault, enableFaceID: Bool, keepRemote: RemoteEntry? = nil, recovery: RecoveryDraft? = nil
     ) async throws -> Bool {
         guard case .noVault = vault.status() else { throw Failure.alreadyHasVault }
         let created = pending.created
         let secretKey: String
         let known = try? vaultIdentity(vaultJson: created.vaultJson()).vaultId
         do {
-            let vaultJson = try created.vaultJson()
+            secretKey = try created.secretKeyText()
+            var vaultJson = try created.vaultJson()
+            if let recovery {
+                if let cached = pending.withRecovery, cached.draft == ObjectIdentifier(recovery) {
+                    vaultJson = cached.vaultJson
+                } else {
+                    vaultJson = try created.takeSession().setRecoveryKey(
+                        draft: recovery, password: pending.password, secretKey: secretKey)
+                    pending.withRecovery = (ObjectIdentifier(recovery), vaultJson)
+                }
+            }
             let vaultId = try vaultIdentity(vaultJson: vaultJson).vaultId
             let keys = created.deviceKeys()
-            secretKey = try created.secretKeyText()
             // Keys first: a vault file without keys is a phone that cannot unlock it, the other way round is
             // just keys nobody uses. Any failure from here on undoes all of it.
             try keeper.saveDeviceKeys(keys, vaultId: vaultId)

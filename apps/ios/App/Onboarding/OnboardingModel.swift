@@ -9,7 +9,7 @@ import SwiftUI
 @Observable
 final class OnboardingModel {
     enum Route: Hashable {
-        case create, secretKey, kit, verify
+        case create, secretKey, kit, verify, recovery
         case pairCode, pairWait, pairApproved
         case drive
     }
@@ -22,9 +22,24 @@ final class OnboardingModel {
         var id: Self { self }
     }
 
-    var path: [Route] = []
+    /// Every move between screens starts the next one with a clean error, and going back to the welcome screen drops
+    /// what a half done "open from storage" left behind (the picked folder, the vault it found) (FIG-313, FIG-314).
+    var path: [Route] = [] {
+        didSet {
+            guard path != oldValue else { return }
+            errorText = nil
+            if path.isEmpty {
+                foundVault = nil
+                closeFolder()
+            }
+        }
+    }
     var busy = false
-    var errorText: String?
+    /// What went wrong, for the screen to show. A "found no vault" notice also clears itself after a few seconds.
+    var errorText: String? {
+        didSet { if errorText == nil { expiry?.cancel() } }
+    }
+    var expiry: Task<Void, Never>?
 
     // Create
     var password = ""
@@ -34,6 +49,14 @@ final class OnboardingModel {
     var kitOpened = false
     var verification = ""
     var faceID = true
+
+    // Recovery Key (optional, after the Emergency Kit: FIG-315)
+    enum RecoveryStage { case choose, show, confirm }
+    var recoveryStage = RecoveryStage.choose
+    var recoveryDraft: RecoveryDraft?
+    var recoveryKitURL: URL?
+    var recoveryKitOpened = false
+    var recoveryVerification = ""
 
     // Pairing
     var code = ""
@@ -80,7 +103,7 @@ final class OnboardingModel {
     /// Whether the chosen source is ready: signed in to Google, or a folder picked.
     var hasRemote: Bool { source == .drive ? drive.isSignedIn : folder != nil }
 
-    private func currentRemote() throws -> (store: any BlobStoreFfi, entry: RemoteEntry) {
+    func currentRemote() throws -> (store: any BlobStoreFfi, entry: RemoteEntry) {
         switch source {
         case .drive: return (try drive.remote(), .drive)
         case .icloud:
@@ -143,17 +166,33 @@ final class OnboardingModel {
 
     var verificationMatches: Bool { pending?.verify(typed: verification) ?? false }
 
-    func finishCreation() async {
-        guard let pending else { return }
+    /// The forced check of the Emergency Kit passed: on to the optional Recovery Key step.
+    func continueToRecovery() {
         guard verificationMatches else {
             errorText =
                 "That doesn't match the last two groups of your Secret Key. Check your saved Emergency Kit and try again."
             return
         }
+        errorText = nil
+        path.append(.recovery)
+    }
+
+    /// Create the vault. With `withRecoveryKey` the confirmed code is written into it; "Skip for now" passes false and
+    /// the vault has none, which Settings can turn on later.
+    func finishCreation(withRecoveryKey: Bool) async {
+        guard let pending else { return }
+        if withRecoveryKey, !recoveryTailMatches {
+            errorText =
+                "That doesn't match the last two groups of the Recovery Key. Check what you saved and try again."
+            return
+        }
+        let draft = withRecoveryKey ? recoveryDraft : nil
         await run {
             _ = try await service.commitCreation(
-                pending, enableFaceID: faceID, keepRemote: source == .drive && drive.isSignedIn ? .drive : nil)
+                pending, enableFaceID: faceID, keepRemote: source == .drive && drive.isSignedIn ? .drive : nil,
+                recovery: draft)
             removeKit()
+            discardRecoveryDraft()
             let password = self.password
             self.pending = nil
             await openVault(password: password, secretKey: nil)
@@ -217,35 +256,9 @@ final class OnboardingModel {
         }
     }
 
-    // MARK: Open from Drive
-
-    func lookForVault() async {
-        await run {
-            foundVault = try service.inspect(remote: try currentRemote().store)
-            if foundVault == nil { throw Onboarding.Failure.noVaultInStorage }
-        }
-    }
-
-    var secretKeyLooksValid: Bool { FigLockCore.isValidSecretKey(typedSecretKey) }
-
-    func openFromRemote() async {
-        guard secretKeyLooksValid else {
-            errorText = "That Secret Key is not well formed. It starts with FL1- and is on your Emergency Kit."
-            return
-        }
-        await run {
-            let (store, entry) = try currentRemote()
-            try await service.openFromRemote(store, entry: entry)
-            let password = self.password
-            let key = typedSecretKey
-            await openVault(password: password, secretKey: key)
-            if faceID, lock.isUnlocked { await service.turnOnFaceID(password: password, secretKey: key) }
-        }
-    }
-
     // MARK: Shared
 
-    private func openVault(password: String, secretKey: String?) async {
+    func openVault(password: String, secretKey: String?) async {
         let outcome = await lock.unlock(password: password, secretKey: secretKey)
         lock.vaultDidChange()
         switch outcome {
@@ -265,6 +278,7 @@ final class OnboardingModel {
         password = ""
         confirmation = ""
         verification = ""
+        recoveryVerification = ""
         typedSecretKey = ""
         code = ""
     }
@@ -272,7 +286,7 @@ final class OnboardingModel {
     func clearError() { errorText = nil }
 
     /// Run a step with the busy flag and one place that words every failure.
-    private func run(_ step: () async throws -> Void) async {
+    func run(_ step: () async throws -> Void) async {
         busy = true
         errorText = nil
         defer { busy = false }

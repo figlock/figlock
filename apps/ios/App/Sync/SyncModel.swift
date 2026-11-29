@@ -194,6 +194,7 @@ final class SyncModel {
         try FolderRemote.checkCanHold(vaultId: vaultId, in: opened.store)
         var entry = old
         entry.name = FolderRemote.displayName(for: url)
+        entry.inICloud = FolderRemote.isInICloudDrive(url)
         entry.bookmark = try FolderRemote.bookmark(for: url)
         list.add(entry)
         await sync(id)
