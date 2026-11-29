@@ -317,7 +317,8 @@ struct SyncStatusText: View {
     private func label(for line: SyncStatusLine, text: String) -> some View {
         HStack(spacing: FLSpace.s1 + 2) {
             Image(systemName: line.symbol).accessibilityHidden(true)
-            Text(text)
+            // The sidebar and the list header are different widths in every window size: wrap, never clip.
+            Text(text).fixedSize(horizontal: false, vertical: true)
         }
         .font(FLFont.ui(FLText.base, weight: FLWeight.medium, relativeTo: .callout))
         .foregroundStyle(line.color)
