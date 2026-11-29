@@ -9,13 +9,14 @@ func check(_ ok: Bool, _ what: String) {
     }
 }
 
-enum Kind { case failed, locked, invalidInput }
+enum Kind { case failed, locked, invalidInput, deviceRemoved }
 
 func kind(_ e: FigLockError) -> Kind {
     switch e {
     case .Failed: return .failed
     case .Locked: return .locked
     case .InvalidInput: return .invalidInput
+    case .DeviceRemoved: return .deviceRemoved
     }
 }
 
