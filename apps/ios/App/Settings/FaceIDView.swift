@@ -8,6 +8,7 @@ struct FaceIDView: View {
 
     @State private var isOn: Bool
     @State private var askingForPassword = false
+    private let biometry = Biometry.current
 
     init(context: SettingsContext) {
         self.context = context
@@ -24,17 +25,18 @@ struct FaceIDView: View {
         List {
             Section {
                 if context.lock.quickUnlockIsAvailable {
-                    Text(isOn ? "Face ID is on" : "Face ID is off").foregroundStyle(FLColor.textSecondary)
+                    Text(isOn ? "\(biometry.name) is on" : "\(biometry.name) is off").foregroundStyle(
+                        FLColor.textSecondary)
                     Button {
                         toggleFaceID()
                     } label: {
-                        Text(isOn ? "Turn off Face ID" : "Turn on Face ID")
+                        Text(isOn ? "Turn off \(biometry.name)" : "Turn on \(biometry.name)")
                             .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
                             .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
                     }
                     .accessibilityIdentifier("face-id-button")
                 } else {
-                    Text("Face ID is unavailable").foregroundStyle(FLColor.textSecondary)
+                    Text("\(biometry.name) is unavailable").foregroundStyle(FLColor.textSecondary)
                 }
             } footer: {
                 Text(footer)
@@ -43,7 +45,7 @@ struct FaceIDView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("Face ID")
+        .navigationTitle(biometry.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $askingForPassword) {
             FaceIDPasswordSheet(context: context) { isOn = true }
@@ -53,10 +55,10 @@ struct FaceIDView: View {
     private var footer: String {
         guard context.lock.quickUnlockIsAvailable else {
             return
-                "This iPhone has no Face ID or Touch ID set up. Set one up in the iOS Settings app, then come back here. AutoFill needs it."
+                "This \(DeviceNoun.current) has no \(biometry.name) set up. Set one up in the iOS Settings app, then come back here. AutoFill needs it."
         }
         return
-            "Face ID unlocks FigLock and fills passwords from AutoFill. If a face is added or removed in iOS, you enter your password once to turn it back on."
+            "\(biometry.name) unlocks FigLock and fills passwords from AutoFill. If \(biometry.changeExample) in iOS, you enter your password once to turn it back on."
     }
 
     private func toggleFaceID() {
@@ -96,14 +98,14 @@ private struct FaceIDPasswordSheet: View {
                     Button {
                         Task { await turnOn() }
                     } label: {
-                        Text(working ? "Turning on" : "Turn on Face ID")
+                        Text(working ? "Turning on" : "Turn on \(Biometry.current.name)")
                     }
                     .disabled(password.isEmpty || working)
                 }
                 .flTileRows()
             }
             .scrollContentBackground(.hidden)
-            .navigationTitle("Turn on Face ID")
+            .navigationTitle("Turn on \(Biometry.current.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

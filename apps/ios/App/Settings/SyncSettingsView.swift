@@ -25,7 +25,7 @@ struct SyncSettingsView: View {
             }
             Section {
                 if sync.rows.isEmpty {
-                    Text("This vault is only on this iPhone. Add a place to keep an encrypted copy.")
+                    Text("This vault is only on this \(DeviceNoun.current). Add a place to keep an encrypted copy.")
                         .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
                 }
                 ForEach(sync.rows) { row in
@@ -69,7 +69,7 @@ struct SyncSettingsView: View {
                     )
                     if !FolderRemote.iCloudIsOn {
                         Text(
-                            "iCloud Drive looks off on this iPhone. Turn it on in Settings, under your name, then iCloud."
+                            "iCloud Drive looks off on this \(DeviceNoun.current). Turn it on in Settings, under your name, then iCloud."
                         )
                     }
                     if !context.drive.isSignedIn && !context.drive.isConfigured {
@@ -126,13 +126,14 @@ struct SyncSettingsView: View {
         switch problem {
         case .notEmpty:
             "That folder already has other files in it. Pick an empty folder, or make a new one, so your vault stays apart from them."
-        case .differentVault: "That folder holds a different vault than this iPhone."
-        case .insideVault: "That folder overlaps the vault on this iPhone. Pick another one."
+        case .differentVault: "That folder holds a different vault than this \(DeviceNoun.current)."
+        case .insideVault: "That folder overlaps the vault on this \(DeviceNoun.current). Pick another one."
         case .alreadyRemote: "FigLock already syncs with that folder, or one inside or around it. Pick a different one."
-        case .iCloudOff: "iCloud Drive is off on this iPhone. Turn it on in Settings, under your name, then iCloud."
+        case .iCloudOff:
+            "iCloud Drive is off on this \(DeviceNoun.current). Turn it on in Settings, under your name, then iCloud."
         case .missing: "That folder is not there any more."
         case .pickAgain: "FigLock could not open that folder. Pick it again."
-        case .noVault: "This iPhone has no vault yet."
+        case .noVault: "This \(DeviceNoun.current) has no vault yet."
         case .denied: "The Files app did not let FigLock read that folder."
         }
     }
@@ -174,7 +175,7 @@ private struct RemoteDetailView: View {
             Button("Sign out", role: .destructive) { Task { await sync.driveSignedOut() } }
         } message: {
             Text(
-                "\(signOutAccountLine)This iPhone stops syncing with Google Drive until you sign in again. Your vault stays on this iPhone, other places keep syncing, and the copy in Google Drive is not deleted."
+                "\(signOutAccountLine)This \(DeviceNoun.current) stops syncing with Google Drive until you sign in again. Your vault stays on this \(DeviceNoun.current), other places keep syncing, and the copy in Google Drive is not deleted."
             )
         }
         .alert("Stop syncing with this folder?", isPresented: $confirmingRemoval) {
@@ -182,15 +183,15 @@ private struct RemoteDetailView: View {
             Button("Stop syncing", role: .destructive) { Task { await sync.remove(id) } }
         } message: {
             Text(
-                "FigLock stops using this folder. The vault stays on this iPhone, and the files in the folder are not deleted."
+                "FigLock stops using this folder. The vault stays on this \(DeviceNoun.current), and the files in the folder are not deleted."
             )
         }
-        .alert("Upload this iPhone's copy again?", isPresented: $confirmingUpload) {
+        .alert("Upload this \(DeviceNoun.current)'s copy again?", isPresented: $confirmingUpload) {
             Button("Cancel", role: .cancel) {}
             Button("Upload") { Task { await sync.sync(id, confirmReupload: true) } }
         } message: {
             Text(
-                "The copy that was there is gone. This uploads the vault on this iPhone to it again. Your other devices are not changed."
+                "The copy that was there is gone. This uploads the vault on this \(DeviceNoun.current) to it again. Your other devices are not changed."
             )
         }
         .sheet(isPresented: $deleting) {
@@ -273,7 +274,8 @@ private struct RemoteDetailView: View {
                 Button {
                     confirmingUpload = true
                 } label: {
-                    Label("Upload this iPhone's copy again", systemImage: "icloud.and.arrow.up").rowLabel()
+                    Label("Upload this \(DeviceNoun.current)'s copy again", systemImage: "icloud.and.arrow.up")
+                        .rowLabel()
                         .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
                 }
             }

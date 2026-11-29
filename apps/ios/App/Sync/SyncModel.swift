@@ -62,7 +62,7 @@ final class SyncModel {
 
     /// The one line for the vault list and the Settings value.
     var summary: String {
-        guard !rows.isEmpty else { return "This iPhone only" }
+        guard !rows.isEmpty else { return "This \(DeviceNoun.current) only" }
         return rows.map(\.entry.name).joined(separator: ", ")
     }
 

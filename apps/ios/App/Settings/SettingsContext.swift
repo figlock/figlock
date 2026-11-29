@@ -74,7 +74,7 @@ final class SettingsContext {
     var recoveryKeyIsOn: Bool { lock.session.map { service.hasRecoveryKey(session: $0) } ?? false }
 
     /// Where the kit says the vault is kept.
-    var storageLabel: String { sync.rows.isEmpty ? "On this iPhone" : sync.summary }
+    var storageLabel: String { sync.rows.isEmpty ? "On this \(DeviceNoun.current)" : sync.summary }
 }
 
 private struct SettingsContextKey: EnvironmentKey {

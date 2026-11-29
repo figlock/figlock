@@ -136,7 +136,7 @@ final class ForgotPasswordModel {
         case .badRecoveryKey:
             "That is not a valid Recovery Key. Check the code, a letter or number may be mistyped."
         case .recoveryFailed:
-            "This Recovery Key does not open the vault on this iPhone. Check the code, and that it is the key of this vault."
+            "This Recovery Key does not open the vault on this \(DeviceNoun.current). Check the code, and that it is the key of this vault."
         case .noRecoveryKey:
             "This vault has no Recovery Key, so it cannot be opened this way. Use your Emergency Kit and password, or a device that is already set up."
         default: "Something went wrong. Try again."

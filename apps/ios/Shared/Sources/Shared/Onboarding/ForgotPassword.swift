@@ -23,7 +23,8 @@ extension Onboarding {
         /// The new Emergency Kit as a one page PDF; `date` is `YYYY-MM-DD`.
         public func emergencyKit(date: String) throws -> Data {
             guard let prepared else { throw Failure.failed }
-            return try prepared.renderKit(vaultName: "My vault", storage: "On this iPhone", created: date)
+            return try prepared.renderKit(
+                vaultName: "My vault", storage: "On this \(DeviceNoun.current)", created: date)
         }
 
         /// The forced check that the new kit was saved: the last two groups of the new Secret Key.

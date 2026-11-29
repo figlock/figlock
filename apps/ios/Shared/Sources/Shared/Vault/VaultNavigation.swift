@@ -53,8 +53,17 @@ public final class VaultNavigation {
     public var selectedItemId: String?
     /// The id of the row at the top of the list.
     public var scrollAnchor: String?
+    /// What the window is presenting over the vault. They live here, not in the views, so a menu bar command or a
+    /// keyboard shortcut can open them (FIG-268). Nothing here is written to disk either.
+    public var creatingKind: ItemKind?
+    public var isEditing = false
+    public var showsSettings = false
+    /// Bumped by "Find" (Cmd+F); the list's search field takes focus when it changes.
+    public private(set) var searchRequest = 0
 
     public init() {}
+
+    public func requestSearch() { searchRequest += 1 }
 
     public var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 

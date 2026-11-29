@@ -52,7 +52,7 @@ struct RecoveryScreen: View {
                     Label("Create a new vault", systemImage: "plus")
                 }
                 .buttonStyle(SecondaryActionStyle()).disabled(busy)
-                Button("Remove this vault from this iPhone") { confirming = .remove }
+                Button("Remove this vault from this \(DeviceNoun.current)") { confirming = .remove }
                     .buttonStyle(PlainActionStyle()).disabled(busy)
                 Text(
                     "Restore downloads your synced copy. Create starts empty."
@@ -80,7 +80,7 @@ struct RecoveryScreen: View {
         switch confirming {
         case .restore: "Restore from Google Drive?"
         case .startOver: "Create a new vault?"
-        case .remove: "Remove this vault from this iPhone?"
+        case .remove: "Remove this vault from this \(DeviceNoun.current)?"
         case nil: ""
         }
     }
@@ -100,7 +100,7 @@ struct RecoveryScreen: View {
         case .startOver:
             "Starts empty with a new Secret Key. Your Drive copy stays."
         case .remove:
-            "Removes the vault, its keys and Face ID from this iPhone. Your synced copy stays."
+            "Removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copy stays."
         case nil: ""
         }
     }

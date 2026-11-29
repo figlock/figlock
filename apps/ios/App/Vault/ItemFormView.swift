@@ -98,7 +98,8 @@ struct ItemFormView: View {
     @ViewBuilder private func secretField(_ spec: FieldSpec, _ binding: Binding<String>) -> some View {
         let stored = draft.hasStoredSecret(spec.name)
         let removed = draft.removedSecrets.contains(spec.name)
-        let shown = shownSecrets.contains(spec.name)
+        // A typed secret shows only while the screen is private (FIG-270); the field goes back to dots otherwise.
+        let shown = shownSecrets.contains(spec.name) && !ScreenExposureMonitor.shared.exposure.isExposed
         LabeledField(label: spec.label, hasTrailing: !spec.isMultiline || spec.offersGenerator) {
             Group {
                 if shown || spec.isMultiline {

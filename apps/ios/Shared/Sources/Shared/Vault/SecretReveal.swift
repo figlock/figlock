@@ -28,10 +28,14 @@ public final class SecretReveal {
 
     public private(set) var shown: [String: String] = [:]
     public private(set) var failed: Set<String> = []
+    /// Why a secret is not shown right now: the screen is recorded, mirrored or on an external display.
+    public private(set) var blockedReason: String?
 
     private let session: VaultSession
     private let itemId: String
     private let authenticator: any Authenticating
+    private let screens: any ExposureProviding
+    private let visibility: SecretVisibility
     private let sleep: @Sendable (TimeInterval) async -> Void
     private var timers: [String: Task<Void, Never>] = [:]
     private var generation = 0
@@ -39,6 +43,8 @@ public final class SecretReveal {
 
     public init(
         session: VaultSession, itemId: String, authenticator: any Authenticating = DeviceAuthenticator(),
+        screens: any ExposureProviding = ScreenExposureMonitor.shared,
+        visibility: SecretVisibility = SecretVisibility(),
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { seconds in
             try? await Task.sleep(for: .seconds(seconds))
         }
@@ -46,7 +52,10 @@ public final class SecretReveal {
         self.session = session
         self.itemId = itemId
         self.authenticator = authenticator
+        self.screens = screens
+        self.visibility = visibility
         self.sleep = sleep
+        visibility.register(self) { [weak self] in self?.hideAll() }
     }
 
     public func isShown(_ field: String) -> Bool { shown[field] != nil }
@@ -55,16 +64,28 @@ public final class SecretReveal {
     @discardableResult
     public func show(_ field: String, label: String) async -> Bool {
         failed.remove(field)
+        // A recording, a mirror or a second display: nothing is shown, and the person is not even asked.
+        if let reason = screens.exposure.reason {
+            blockedReason = reason
+            return false
+        }
+        blockedReason = nil
         let started = generation
         authenticating = true
         let allowed = await authenticator.authenticate(reason: "Show the \(label) in FigLock")
         authenticating = false
         guard allowed, started == generation, !Task.isCancelled else { return false }
+        // The screen may have been shared while the person was proving it is them.
+        if let reason = screens.exposure.reason {
+            blockedReason = reason
+            return false
+        }
         guard let value = try? session.revealField(itemId: itemId, field: field) else {
             failed.insert(field)
             return false
         }
         shown[field] = value
+        visibility.didReveal(self)
         timers[field]?.cancel()
         let wait = sleep
         timers[field] = Task { [weak self] in
@@ -92,6 +113,16 @@ public final class SecretReveal {
     public func hideAll() {
         generation += 1
         for field in Array(shown.keys) { hide(field) }
+    }
+
+    /// The screen became exposed (or clear again): hide what is shown, and say why while it stays hidden.
+    public func exposureChanged() {
+        if let reason = screens.exposure.reason {
+            hideAll()
+            blockedReason = reason
+        } else {
+            blockedReason = nil
+        }
     }
 
     /// The value for copying, read straight from the session without showing it. Copy needs no extra check: the

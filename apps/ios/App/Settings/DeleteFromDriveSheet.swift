@@ -16,7 +16,7 @@ struct DeleteFromDriveSheet: View {
             Form {
                 Section {
                     Text(
-                        "This deletes the encrypted copy of \(SettingsService.vaultName) from Google Drive. Your other devices keep their copies and will ask before they upload it again. The vault on this iPhone, your keys and your Google sign-in stay."
+                        "This deletes the encrypted copy of \(SettingsService.vaultName) from Google Drive. Your other devices keep their copies and will ask before they upload it again. The vault on this \(DeviceNoun.current), your keys and your Google sign-in stay."
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                 }

@@ -22,6 +22,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>LSRequiresIPhoneOS</key><true/>
 	<key>UILaunchScreen</key><dict/>
+	<!-- Several windows of one vault on an iPad (Stage Manager, Split View). One lock and one session serve them all; each window covers itself (ADR-0048 decision 4). -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key><true/>
+	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array><string>UIInterfaceOrientationPortrait</string></array>
 	<!-- iPhone stays portrait only. iPad takes every orientation, and with no UIRequiresFullScreen it can be used in Split View, Slide Over and Stage Manager (ADR-0048). -->

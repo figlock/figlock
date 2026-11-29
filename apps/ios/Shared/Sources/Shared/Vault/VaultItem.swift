@@ -100,6 +100,17 @@ public struct VaultItem: Identifiable, Equatable, Sendable {
         secretFields.filter { !($0.hasPrefix("file/") && $0.hasSuffix("/data")) }
     }
 
+    /// The secret a "Copy password" shortcut copies: the password of a login, else the first secret the item shows.
+    public var copyableSecretField: String? {
+        textSecretFields.contains("password") ? "password" : textSecretFields.first
+    }
+
+    /// The username a "Copy username" shortcut copies, when the item has one.
+    public var copyableUsername: String? {
+        guard let name = fields["username"], !name.isEmpty else { return nil }
+        return name
+    }
+
     public var title: String {
         let title = fields["title"] ?? ""
         return title.isEmpty ? "Untitled" : title

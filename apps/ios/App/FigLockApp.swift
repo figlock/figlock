@@ -4,22 +4,23 @@ import SwiftUI
 @main
 struct FigLockApp: App {
     @State private var environment = AppEnvironment()
-    @State private var capture = CaptureMonitor()
+    /// The phase of the whole app: the aggregate over its windows, so the auto-lock clock starts when the last window
+    /// leaves the foreground and stops when the first comes back (ADR-0048 decision 4). Each window covers itself from
+    /// its own phase (`sceneCover`).
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         BackgroundSync.register()
+        ScreenExposureMonitor.shared.install(source: SystemScreens())
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(environment: environment)
                 .preferredColorScheme(environment.appearance.colorScheme)
-                .overlay {
-                    // The app switcher takes its snapshot while the app is inactive, and a screen recording or
-                    // mirror shows everything: cover both (DESIGN.md 8).
-                    if scenePhase != .active || capture.isCaptured { PrivacyCover() }
-                }
+                // The app switcher, the Stage Manager thumbnail, a recording, a mirror or an external display get a
+                // cover with the logo instead of the vault (DESIGN.md 8), per window.
+                .sceneCover()
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:
@@ -35,6 +36,7 @@ struct FigLockApp: App {
                     }
                 }
         }
+        .commands { FigLockCommands(environment: environment) }
     }
 }
 
@@ -65,7 +67,7 @@ struct RootView: View {
                     case .damaged, .unreadable:
                         Placeholder(
                             title: "Vault cannot be read",
-                            detail: "The vault file on this iPhone is damaged or unavailable.")
+                            detail: "The vault file on this \(DeviceNoun.current) is damaged or unavailable.")
                     }
                 }
             }

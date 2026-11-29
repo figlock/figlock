@@ -16,10 +16,15 @@ struct ItemManagementToolbar: ViewModifier {
     /// The phone reaches Recently deleted from this menu; the iPad has it in the sidebar.
     let listsDeleted: Bool
     @Environment(VaultEditor.self) private var editor: VaultEditor?
+    @Environment(VaultNavigation.self) private var navigation: VaultNavigation?
 
-    @State private var creating: ItemKind?
     @State private var showGenerator = false
     @State private var showDeleted = false
+
+    /// The kind being added, held by the window so a keyboard shortcut can start it too.
+    private var creating: Binding<ItemKind?> {
+        Binding(get: { navigation?.creatingKind }, set: { navigation?.creatingKind = $0 })
+    }
 
     func body(content: Content) -> some View {
         content
@@ -43,7 +48,7 @@ struct ItemManagementToolbar: ViewModifier {
                     Menu {
                         ForEach(ItemKind.allCases) { kind in
                             Button {
-                                creating = kind
+                                navigation?.creatingKind = kind
                             } label: {
                                 Label(kind.displayName, systemImage: kind.symbol)
                             }
@@ -56,7 +61,7 @@ struct ItemManagementToolbar: ViewModifier {
                     .flMinTouchTarget()
                 }
             }
-            .sheet(item: $creating) { kind in
+            .sheet(item: creating) { kind in
                 if let editor {
                     ItemFormView(draft: ItemDraft(kind: kind), editor: editor, copier: copier)
                         .presentationSizing(.form)
@@ -127,11 +132,14 @@ struct ItemActions: ViewModifier {
     @Environment(VaultNavigation.self) private var navigation: VaultNavigation?
     @Environment(\.dismiss) private var dismiss
 
-    @State private var editing = false
     @State private var confirmDelete = false
     @State private var failure: String?
 
     private var deleteTitle: String { "Delete \(item.title)?" }
+
+    private var editing: Binding<Bool> {
+        Binding(get: { navigation?.isEditing ?? false }, set: { navigation?.isEditing = $0 })
+    }
 
     func body(content: Content) -> some View {
         content
@@ -139,7 +147,7 @@ struct ItemActions: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {
-                            editing = true
+                            navigation?.isEditing = true
                         } label: {
                             Label("Edit", systemImage: "pencil")
                         }
@@ -162,7 +170,7 @@ struct ItemActions: ViewModifier {
                     }
                 }
             }
-            .sheet(isPresented: $editing) {
+            .sheet(isPresented: editing) {
                 if let editor {
                     ItemFormView(draft: ItemDraft(editing: item), editor: editor, copier: copier)
                         .presentationSizing(.form)
@@ -281,7 +289,7 @@ struct FilesSection: View {
         failure = nil
         let extraction = FileExtraction(session: session, itemId: item.id)
         guard let data = await extraction.contents(of: file) else {
-            failure = "The file was not saved. Check your Face ID or passcode, and try again."
+            failure = "The file was not saved. Check \(Biometry.current.orPasscode), and try again."
             return
         }
         exporting = SavedFile(name: file.name, data: data)

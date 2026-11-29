@@ -297,11 +297,14 @@ final class OnboardingModel {
         case .waitingForDownload:
             return "iCloud has not downloaded the vault in \(place) yet. Wait a moment and try again."
         case .foreignVault:
-            return "\(place.prefix(1).uppercased() + place.dropFirst()) holds a different vault than this iPhone."
+            let name = place.prefix(1).uppercased() + place.dropFirst()
+            return "\(name) holds a different vault than this \(DeviceNoun.current)."
         default: return text(failure)
         }
     }
+}
 
+extension OnboardingModel {
     static func text(_ failure: Onboarding.Failure) -> String {
         switch failure {
         case .invalidCode: "That code is not valid, has expired, or belongs to a different vault."
@@ -309,14 +312,11 @@ final class OnboardingModel {
         case .joinFailed: "Could not join. The password may be wrong, or the answer is not valid."
         case .signIn: "Google Drive refused the sign-in. Sign in again."
         case .damaged: "The vault file is damaged."
-        case .alreadyHasVault: "This iPhone already has a vault."
+        case .alreadyHasVault: "This \(DeviceNoun.current) already has a vault."
         default: "Something went wrong. Try again."
         }
     }
 
-}
-
-extension OnboardingModel {
     static func text(_ failure: SignInError) -> String {
         switch failure {
         case .notConfigured: "Google sign-in is not set up in this build yet."

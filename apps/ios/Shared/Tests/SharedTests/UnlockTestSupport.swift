@@ -24,7 +24,15 @@ final class FakeChip: QuickUnlockChip, @unchecked Sendable {
     /// The system ends the key when the enrolled faces change (ADR-0046); this plays "a face was added".
     func systemEndsTheKey() { lock.withLock { key = nil } }
 
-    var isAvailable: Bool { true }
+    private var availableValue = true
+
+    /// "Nothing enrolled" (the last fingerprint was removed): the chip cannot be used at all.
+    var available: Bool {
+        get { lock.withLock { availableValue } }
+        set { lock.withLock { availableValue = newValue } }
+    }
+
+    var isAvailable: Bool { available }
 
     func createKey() throws -> Data {
         lock.withLock {
@@ -50,8 +58,12 @@ final class FakeChip: QuickUnlockChip, @unchecked Sendable {
         return (key, behaviourValue)
     }
 
+    /// Holds each prompt this long, to model one that is still on screen.
+    var promptDelay: Duration?
+
     func agree(ephemeralPublic: Data, reason: String) async throws -> Data {
         let (key, behaviour) = startPrompt()
+        if let delay = lock.withLock({ promptDelay }) { try? await Task.sleep(for: delay) }
         switch behaviour {
         case .cancelled: throw ChipError.cancelled
         case .notRecognised: throw ChipError.authFailed

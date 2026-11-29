@@ -13,6 +13,7 @@ struct LockScreen: View {
     @State private var working = false
     @State private var forgot = false
     @FocusState private var focus: Field?
+    @Environment(\.scenePhase) private var scenePhase
 
     private enum Field { case password, secretKey }
 
@@ -57,8 +58,9 @@ struct LockScreen: View {
         .background(FLColor.bg.ignoresSafeArea())
         .sheet(isPresented: $forgot) { ForgotPasswordView(environment: environment) }
         .task {
-            // Face ID is offered the moment the screen shows, as the system apps do.
-            if faceIDReady, lock.lastOutcome == nil { await faceID() }
+            // Quick unlock is offered the moment the screen shows, as the system apps do.
+            // Only the window in front asks; another window of the app waits and opens when the lock does.
+            if faceIDReady, lock.lastOutcome == nil, scenePhase == .active { await faceID() }
         }
     }
 
@@ -76,7 +78,7 @@ struct LockScreen: View {
         Button {
             Task { await faceID() }
         } label: {
-            Label("Unlock with Face ID", systemImage: "faceid")
+            Label("Unlock with \(Biometry.current.name)", systemImage: Biometry.current.symbol)
         }
         .buttonStyle(PrimaryActionStyle())
         .disabled(working)
@@ -143,7 +145,7 @@ struct LockScreen: View {
             return Message(
                 text: "Too many tries. Try again at "
                     + until.roundedUpToMinute.formatted(date: .omitted, time: .shortened)
-                    + (faceIDReady ? ", or use Face ID." : "."),
+                    + (faceIDReady ? ", or use \(Biometry.current.name)." : "."),
                 isError: true)
         }
         switch lock.lastOutcome {
@@ -154,12 +156,12 @@ struct LockScreen: View {
             return Message(text: "Enter your Secret Key to continue.", isError: true)
         case .faceIDNotRecognised(let left):
             return Message(
-                text: "Face ID did not work. \(left) \(left == 1 ? "try" : "tries") left.",
+                text: "\(Biometry.current.name) did not work. \(left) \(left == 1 ? "try" : "tries") left.",
                 isError: true)
         case .passwordNeeded(let reason):
             return Message(text: Self.reasonText(reason), isError: false)
         case .notSetUp:
-            return Message(text: "This iPhone is not set up for this vault.", isError: true)
+            return Message(text: "This \(DeviceNoun.current) is not set up for this vault.", isError: true)
         case .failed:
             return Message(text: "Could not unlock. Try again.", isError: true)
         default:
@@ -172,9 +174,9 @@ struct LockScreen: View {
         switch reason {
         case .phoneRestarted: "Enter your password after a restart."
         case .idleTooLong: "Enter your password to unlock."
-        case .fullUnlockTooOld: "Enter your password to keep using Face ID."
-        case .tooManyFailures: "Face ID failed too often. Enter your password."
-        case .biometricsChanged: "Face ID changed. Enter your password."
+        case .fullUnlockTooOld: "Enter your password to keep using \(Biometry.current.name)."
+        case .tooManyFailures: "\(Biometry.current.name) failed too often. Enter your password."
+        case .biometricsChanged: "\(Biometry.current.name) changed. Enter your password."
         case .lockedByUser, .passwordChanged: "Enter your password to unlock."
         }
     }

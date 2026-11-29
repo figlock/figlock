@@ -11,7 +11,7 @@ struct DeleteEverywhereSheet: View {
     @State private var busy = false
     @State private var errorText: String?
 
-    /// Where the vault is kept besides this iPhone, by name.
+    /// Where the vault is kept besides this device, by name.
     private var places: [String] { context.sync.rows.map(\.entry.name) }
 
     var body: some View {
@@ -23,15 +23,17 @@ struct DeleteEverywhereSheet: View {
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     VStack(alignment: .leading, spacing: FLSpace.s2) {
-                        Text("Deleted from this iPhone.")
+                        Text("Deleted from this \(DeviceNoun.current).")
                         ForEach(places, id: \.self) { Text("Deleted from \($0).") }
-                        Text("This iPhone forgets its keys and Face ID, and signs out of Google.")
+                        Text(
+                            "This \(DeviceNoun.current) forgets its keys and \(Biometry.current.name), and signs out of Google."
+                        )
                         Text("Your other devices will find the vault missing and ask before they upload it again.")
                     }
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     .foregroundStyle(FLColor.textSecondary)
                     Text(
-                        "To keep the vault in your sync places and on your other devices, cancel and choose Remove this vault from this iPhone instead."
+                        "To keep the vault in your sync places and on your other devices, cancel and choose Remove this vault from this \(DeviceNoun.current) instead."
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     .foregroundStyle(FLColor.textSecondary)
@@ -84,7 +86,7 @@ struct DeleteEverywhereSheet: View {
             errorText = Self.words(for: failure)
         } catch {
             errorText =
-                "FigLock deleted the vault but could not finish removing it from this iPhone. Open Settings and choose Remove this vault from this iPhone."
+                "FigLock deleted the vault but could not finish removing it from this \(DeviceNoun.current). Open Settings and choose Remove this vault from this \(DeviceNoun.current)."
         }
     }
 

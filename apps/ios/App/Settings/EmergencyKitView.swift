@@ -9,20 +9,26 @@ struct EmergencyKitView: View {
     @State private var reveal: SecretKeyReveal
     @State private var failed = false
     @Environment(\.scenePhase) private var scenePhase
+    private var screens: ScreenExposureMonitor { .shared }
 
     init(context: SettingsContext) {
         self.context = context
-        _reveal = State(initialValue: SecretKeyReveal(service: context.service))
+        _reveal = State(initialValue: SecretKeyReveal(service: context.service, visibility: .shared))
     }
 
     var body: some View {
         List {
+            if let reason = reveal.blockedReason {
+                Notice(text: reason, isError: false)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("secret-hidden-reason")
+            }
             Section {
                 if reveal.isKept {
                     keyRow
                 } else {
                     Label(
-                        "This iPhone does not keep your Secret Key. Find it on your saved Emergency Kit, or on another device that keeps it.",
+                        "This \(DeviceNoun.current) does not keep your Secret Key. Find it on your saved Emergency Kit, or on another device that keeps it.",
                         systemImage: "info.circle"
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
@@ -31,7 +37,11 @@ struct EmergencyKitView: View {
             } header: {
                 Text("Needed, with your password, to add a device.").textCase(nil)
             } footer: {
-                if reveal.isKept { Text("It stays hidden until you choose Show. Showing it needs Face ID.") }
+                if reveal.isKept {
+                    Text(
+                        "It stays hidden until you choose Show. Showing it needs \(Biometry.current.name) or your passcode."
+                    )
+                }
             }
             .flTileRows()
 
@@ -53,6 +63,7 @@ struct EmergencyKitView: View {
                                 .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
                         }
                         .buttonStyle(SecondaryActionStyle())
+                        .disabled(reveal.blockedReason != nil)
                     }
                 } header: {
                     Text("Emergency Kit")
@@ -78,6 +89,9 @@ struct EmergencyKitView: View {
             if phase != .active { reveal.cleanUpForScenePhase(isBackground: phase == .background) }
         }
         .onDisappear { reveal.cleanUp() }
+        // The Emergency Kit view is blocked while the screen is shared: the key and the kit go, with the reason.
+        .onChange(of: screens.exposure) { reveal.exposureChanged() }
+        .onAppear { reveal.exposureChanged() }
     }
 
     private var keyRow: some View {
@@ -107,6 +121,7 @@ struct EmergencyKitView: View {
             .buttonStyle(.borderless)
             .foregroundStyle(FLColor.textLink)
             .flMinTouchTarget()
+            .disabled(reveal.blockedReason != nil)
         }
         .frame(minHeight: FLSize.controlHeightLg)
     }

@@ -41,12 +41,13 @@ extension RemoteState {
 
     private func problemDetail(place: String) -> String {
         switch phase {
-        case .offline: "No connection. Changes save on this iPhone and go up when you are back online."
+        case .offline: "No connection. Changes save on this \(DeviceNoun.current) and go up when you are back online."
         case .signInNeeded: "Google needs you to sign in again. Sync with Google Drive is paused."
         case .waitingForDownload:
             "iCloud has not finished downloading files in \(place). FigLock asks for them again shortly."
-        case .differentVault: "\(place) holds a different vault than this iPhone. Nothing was merged."
-        case .remoteLost: "The copy of your vault in \(place) is gone. Upload this iPhone's copy there again?"
+        case .differentVault: "\(place) holds a different vault than this \(DeviceNoun.current). Nothing was merged."
+        case .remoteLost:
+            "The copy of your vault in \(place) is gone. Upload this \(DeviceNoun.current)'s copy there again?"
         case .damaged: "The vault file in \(place) cannot be read. Nothing was changed."
         default: "Something went wrong. FigLock tries again shortly."
         }
@@ -117,7 +118,7 @@ extension FolderProblem {
         case .missing:
             "\(place) was moved or deleted. FigLock does not create it again. Pick it again or stop syncing with it."
         case .pickAgain: "iOS no longer lets FigLock open \(place). Pick the folder again."
-        case .insideVault: "\(place) overlaps the vault on this iPhone, so it cannot be a sync folder."
+        case .insideVault: "\(place) overlaps the vault on this \(DeviceNoun.current), so it cannot be a sync folder."
         case .alreadyRemote: "\(place) is, or overlaps, a folder FigLock already syncs with."
         case .iCloudOff: "Turn on iCloud Drive in Settings, under your name, then iCloud. Then sync again."
         case .denied: "The Files app did not let FigLock read \(place)."

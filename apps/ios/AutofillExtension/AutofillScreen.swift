@@ -4,7 +4,7 @@ import SwiftUI
 /// What the extension shows: a short wait, a message (open the app, try again), or the list of matching logins.
 struct AutofillScreen: View {
     enum Message {
-        /// Face ID cannot be used here. `why` says which rule ended it, so a wrong 'open the app' is not a mystery.
+        /// Quick unlock cannot be used here. `why` says which rule ended it, so a wrong 'open the app' is not a mystery.
         case openApp(why: String, then: String)
         case retry(Int)
         case failed
@@ -13,7 +13,7 @@ struct AutofillScreen: View {
         var title: String {
             switch self {
             case .openApp: "Open FigLock to unlock"
-            case .retry: "Face ID did not recognise you"
+            case .retry: "\(Biometry.current.name) did not recognise you"
             case .failed: "FigLock could not open the vault"
             case .storage: "FigLock cannot reach its storage"
             }
