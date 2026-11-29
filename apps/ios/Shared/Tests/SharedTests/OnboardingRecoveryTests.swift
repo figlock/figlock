@@ -21,6 +21,25 @@ import Testing
 }
 
 @MainActor
+@Test func aFailedCreationWithARecoveryKeyCanBeRetriedWithTheSamePendingVault() async throws {
+    let phone = try Blank.make()
+    defer { phone.cleanup() }
+    let failing = onboarding(phone, refusing: "secret-key.")
+    let pending = try await failing.startCreation(password: Blank.password, deviceName: "Test iPhone")
+    let draft = try newRecoveryDraft()
+
+    await #expect(throws: Onboarding.Failure.failed) {
+        try await failing.commitCreation(pending, enableFaceID: false, recovery: draft)
+    }
+    #expect(phone.vault.status() == .noVault)
+
+    try await phone.onboarding.commitCreation(pending, enableFaceID: false, recovery: draft)
+    let lock = phone.lock
+    #expect(await lock.unlock(password: Blank.password, secretKey: nil) == .unlocked)
+    #expect(try #require(lock.session).hasRecoveryKey())
+}
+
+@MainActor
 @Test func aVaultCreatedByTheSkipHasNoRecoveryKey() async throws {
     let phone = try Blank.make()
     defer { phone.cleanup() }

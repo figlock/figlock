@@ -307,7 +307,7 @@ func lastTwoGroups(of secretKey: String) -> String {
 // MARK: All or nothing
 
 /// Secrets that refuse to write one kind of item, to break an onboarding half way.
-private struct RefusingSecrets: SecretStore {
+struct RefusingSecrets: SecretStore {
     let base: MemorySecrets
     let refusing: String
 
@@ -320,7 +320,7 @@ private struct RefusingSecrets: SecretStore {
     }
 }
 
-private func onboarding(_ phone: Blank, refusing prefix: String) -> Onboarding {
+func onboarding(_ phone: Blank, refusing prefix: String) -> Onboarding {
     let keeper = SecretKeyKeeper(
         store: RefusingSecrets(base: phone.secrets, refusing: prefix), container: phone.container)
     return Onboarding(vault: phone.vault, keeper: keeper, quick: phone.quick)

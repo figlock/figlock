@@ -97,6 +97,7 @@ public struct Onboarding: Sendable {
         fileprivate let created: CreatedVault
         fileprivate let password: String
         fileprivate let deviceName: String
+        fileprivate var withRecovery: (draft: ObjectIdentifier, vaultJson: Data)?
 
         fileprivate init(created: CreatedVault, password: String, deviceName: String) {
             self.created = created
@@ -153,8 +154,13 @@ public struct Onboarding: Sendable {
             secretKey = try created.secretKeyText()
             var vaultJson = try created.vaultJson()
             if let recovery {
-                vaultJson = try created.takeSession().setRecoveryKey(
-                    draft: recovery, password: pending.password, secretKey: secretKey)
+                if let cached = pending.withRecovery, cached.draft == ObjectIdentifier(recovery) {
+                    vaultJson = cached.vaultJson
+                } else {
+                    vaultJson = try created.takeSession().setRecoveryKey(
+                        draft: recovery, password: pending.password, secretKey: secretKey)
+                    pending.withRecovery = (ObjectIdentifier(recovery), vaultJson)
+                }
             }
             let vaultId = try vaultIdentity(vaultJson: vaultJson).vaultId
             let keys = created.deviceKeys()
