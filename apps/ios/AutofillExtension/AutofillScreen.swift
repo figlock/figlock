@@ -126,11 +126,9 @@ struct CredentialListView: View {
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always))
         // Return in the search field fills the first login shown (a keyboard on an iPad, FIG-272).
         .onSubmit(of: .search) {
-            if let item = ReturnKeyFill.item(
+            let first = ReturnKeyFill.item(
                 visible: model.visible, query: model.query, unmatchedSite: model.unmatchedSite)
-            {
-                model.pick(item)
-            }
+            if let first { model.pick(first) }
         }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
