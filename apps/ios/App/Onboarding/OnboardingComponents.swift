@@ -56,7 +56,8 @@ struct LabeledField<Field: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: FLSpace.s1) {
             Text(label).font(FLFont.ui(FLText.sm, weight: FLWeight.medium)).foregroundStyle(FLColor.textSecondary)
             HStack(spacing: hasTrailing ? FLSpace.s2 : 0) {
-                field.padding(.vertical, FLSpace.s3)
+                field.frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
+                    .accessibilityLabel(label)
                 trailing
             }
             .padding(.leading, FLSpace.s3)

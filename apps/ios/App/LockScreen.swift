@@ -279,6 +279,7 @@ struct PlainActionStyle: ButtonStyle {
             .foregroundStyle(FLColor.textLink)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
