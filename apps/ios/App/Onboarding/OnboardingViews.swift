@@ -21,6 +21,7 @@ struct OnboardingRoot: View {
                     case .secretKey: SecretKeyView(model: model)
                     case .kit: KitView(model: model)
                     case .verify: VerifyView(model: model)
+                    case .recovery: RecoveryKeyStepView(model: model)
                     case .pairCode: PairCodeView(model: model)
                     case .pairWait: PairWaitView(model: model)
                     case .pairApproved: PairApprovedView(model: model)
@@ -108,7 +109,7 @@ struct CreatePasswordView: View {
 
     var body: some View {
         Screen(
-            title: "Choose a password", step: "Step 1 of 4",
+            title: "Choose a password", step: "Step 1 of 5",
             subtitle: "FigLock can't reset it. Make it long and memorable."
         ) {
             LabeledField(label: "Password") {
@@ -156,7 +157,7 @@ struct SecretKeyView: View {
 
     var body: some View {
         Screen(
-            title: "Your Secret Key", step: "Step 2 of 4",
+            title: "Your Secret Key", step: "Step 2 of 5",
             subtitle: "You need it, with your password, to add a device."
         ) {
             Notice(text: "Shown once. FigLock can't recover it.", isError: false)
@@ -192,7 +193,7 @@ struct KitView: View {
 
     var body: some View {
         Screen(
-            title: "Save your Emergency Kit", step: "Step 3 of 4",
+            title: "Save your Emergency Kit", step: "Step 3 of 5",
             subtitle: "Print it or keep it offline."
         ) {
             if let url = model.kitURL {
@@ -218,7 +219,7 @@ struct VerifyView: View {
 
     var body: some View {
         Screen(
-            title: "Check that you saved it", step: "Step 4 of 4",
+            title: "Check that you saved it", step: "Step 4 of 5",
             subtitle:
                 "Type the last two groups of your Secret Key from your Emergency Kit."
         ) {
@@ -229,8 +230,7 @@ struct VerifyView: View {
             }
             FaceIDToggle(model: model)
             ErrorNotice(model: model)
-            Busy(label: "Creating vault", busy: model.busy)
-            Button("Create vault") { Task { await model.finishCreation() } }
+            Button("Continue") { model.continueToRecovery() }
                 .buttonStyle(PrimaryActionStyle()).disabled(model.verification.count < 8 || model.busy)
         }
         .onChange(of: model.verification) { _, _ in model.clearError() }
@@ -345,6 +345,10 @@ struct DriveOpenView: View {
                 Busy(
                     label: model.source == .drive ? "Looking in Google Drive" : "Looking in the folder",
                     busy: model.busy)
+                // A lookup that failed without dropping the remote (offline, not downloaded yet) is never a dead end.
+                if !model.busy {
+                    Button("Try again") { Task { await model.retryLookup() } }.buttonStyle(SecondaryActionStyle())
+                }
             }
         }
         .task(id: model.hasRemote) {

@@ -15,13 +15,38 @@ public struct RemoteEntry: Codable, Equatable, Sendable, Identifiable {
     public var name: String
     /// The security-scoped bookmark of a folder, reopened on every launch. Nil for Drive.
     public var bookmark: Data?
+    /// Whether the folder is in iCloud Drive, noted when it was picked. Nil on entries made before it was kept; they
+    /// are worked out from the bookmark when asked (FIG-316).
+    public var inICloud: Bool?
 
     public static let driveID = "drive"
 
     public static var drive: RemoteEntry { RemoteEntry(id: driveID, kind: .drive, name: "Google Drive", bookmark: nil) }
 
-    public static func folder(name: String, bookmark: Data) -> RemoteEntry {
-        RemoteEntry(id: "folder-\(UUID().uuidString.lowercased())", kind: .folder, name: name, bookmark: bookmark)
+    public static func folder(name: String, bookmark: Data, inICloud: Bool? = nil) -> RemoteEntry {
+        RemoteEntry(
+            id: "folder-\(UUID().uuidString.lowercased())", kind: .folder, name: name, bookmark: bookmark,
+            inICloud: inICloud)
+    }
+
+    /// What the Sync rows call this place, above the folder's name or the account: "Google Drive", "iCloud Drive", or
+    /// "Folder" for any other Files location such as On My iPhone (FIG-316).
+    public var storageTitle: String {
+        switch kind {
+        case .drive: return "Google Drive"
+        case .folder: return resolvedInICloud ? "iCloud Drive" : "Folder"
+        }
+    }
+
+    private var resolvedInICloud: Bool {
+        if let inICloud { return inICloud }
+        guard let bookmark else { return false }
+        var stale = false
+        guard
+            let url = try? URL(
+                resolvingBookmarkData: bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+        else { return false }
+        return FolderRemote.isInICloudDrive(url)
     }
 
     /// The sync record of this remote in the device folder. Drive keeps the file name the single-remote versions

@@ -46,7 +46,9 @@ struct RemoteChooser: View {
                 Button {
                     picking = true
                 } label: {
-                    Label("Choose the folder", systemImage: "folder")
+                    Label(
+                        model.errorText == nil ? "Choose the folder" : "Choose a different folder",
+                        systemImage: "folder")
                 }
                 .buttonStyle(PrimaryActionStyle()).disabled(model.busy)
             }

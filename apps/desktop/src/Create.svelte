@@ -37,7 +37,6 @@
   /** Setup of a Recovery Key is open, and whether one was made and confirmed (FIG-103). */
   let adding = $state(false);
   let keyReady = $state(false);
-  let acknowledged = $state(false);
   let fieldError = $state<{ password?: string; again?: string; typed?: string }>({});
 
   onMount(async () => {
@@ -211,8 +210,8 @@
   </Shell>
 {:else}
   <Shell
-    title="Add a Recovery Key?"
-    subtitle="This is how you get back in if you forget your password."
+    title="Set up a Recovery Key"
+    subtitle="A way back in if you lose both your password and your Secret Key. You can skip this."
   >
     {#if adding}
       <RecoverySetup onconfirmed={useKey} onback={() => (adding = false)} backLabel="Not now" />
@@ -237,21 +236,12 @@
             code that lets you set a new password.
           </p>
           <Button variant="primary" onclick={() => (adding = true)}>Add a Recovery Key</Button>
-          <div class="flex flex-col gap-3 rounded-(--radius-md) border border-border p-4">
-            <p class="font-medium">Or go without one</p>
-            <label class="flex items-start gap-2">
-              <input type="checkbox" bind:checked={acknowledged} class="mt-1" />
-              <span>
-                I understand that if I forget my password and have no Recovery Key, my data cannot
-                be recovered.
-              </span>
-            </label>
-            <div>
-              <Button onclick={() => create(true)} disabled={busy || !acknowledged}>
-                {busy ? "Creating..." : "Create vault without a Recovery Key"}
-              </Button>
-            </div>
-          </div>
+          <Button onclick={() => create(true)} disabled={busy}>
+            {busy ? "Creating..." : "Skip for now"}
+          </Button>
+          <p class="text-(length:--text-sm) text-text-tertiary">
+            You can turn it on later in Settings.
+          </p>
           <div class="flex gap-2">
             <Button onclick={() => (step = "key")} disabled={busy}>Back</Button>
           </div>

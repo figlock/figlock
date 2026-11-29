@@ -131,7 +131,7 @@ async function toRecoveryStep() {
   await user.click(screen.getByRole("button", { name: "Continue" }));
   await user.type(await screen.findByLabelText("Confirm you saved it"), "89AB-4567");
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  await screen.findByText("Add a Recovery Key?");
+  await screen.findByText("Set up a Recovery Key");
   return user;
 }
 
@@ -139,17 +139,15 @@ test("the vault is not created until a recovery choice is made", async () => {
   await toRecoveryStep();
   // Both ways forward are offered, and neither has happened yet.
   expect(screen.getByRole("button", { name: "Add a Recovery Key" })).toBeTruthy();
-  const without = screen.getByRole("button", { name: "Create vault without a Recovery Key" });
-  expect((without as HTMLButtonElement).disabled).toBe(true);
+  const skip = screen.getByRole("button", { name: "Skip for now" });
+  expect((skip as HTMLButtonElement).disabled).toBe(false);
   expect(core.finishCreate).not.toHaveBeenCalled();
 });
 
-test("going without needs the acknowledgement, then creates the vault", async () => {
+test("skipping needs no acknowledgement and creates the vault", async () => {
   const user = await toRecoveryStep();
-  const without = screen.getByRole("button", { name: "Create vault without a Recovery Key" });
-  await user.click(screen.getByRole("checkbox", { name: /cannot be recovered/ }));
-  expect((without as HTMLButtonElement).disabled).toBe(false);
-  await user.click(without);
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Skip for now" }));
   await waitFor(() => expect(core.finishCreate).toHaveBeenCalledTimes(1));
   expect(core.recoverySkip).toHaveBeenCalledWith(true);
   expect(core.recoveryUseDraft).not.toHaveBeenCalled();

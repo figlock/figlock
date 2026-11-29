@@ -11,11 +11,12 @@ struct RemoteRow: View {
         HStack(spacing: FLSpace.s3) {
             FLIconTile(symbol: row.entry.symbol)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.entry.name).font(FLFont.ui(FLRowText.title)).foregroundStyle(FLColor.text)
-                if let account {
-                    Text(account).font(FLFont.ui(FLRowText.subtitle, relativeTo: .subheadline))
+                Text(row.entry.storageTitle).font(FLFont.ui(FLRowText.title)).foregroundStyle(FLColor.text)
+                // Drive shows the account, a folder its name: the same line in the same style.
+                if let line = account ?? (row.entry.kind == .folder ? row.entry.name : nil) {
+                    Text(line).font(FLFont.ui(FLRowText.subtitle, relativeTo: .subheadline))
                         .foregroundStyle(FLColor.textSecondary).lineLimit(1).truncationMode(.middle)
-                        .accessibilityIdentifier("drive-account-email")
+                        .accessibilityIdentifier(row.entry.kind == .drive ? "drive-account-email" : "folder-name")
                 }
                 HStack(spacing: FLSpace.s1) {
                     Image(systemName: row.state.symbol).font(.system(size: 12))
