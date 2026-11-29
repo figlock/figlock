@@ -168,7 +168,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings-delete-everywhere")
             } footer: {
                 Text(
-                    "Permanently deletes the vault from this iPhone, Google Drive and your iCloud Drive folders. It cannot be undone."
+                    "Permanently deletes the vault from this \(DeviceNoun.current), Google Drive and your iCloud Drive folders. It cannot be undone."
                 )
             }
             .flTileRows()
@@ -177,7 +177,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .alert(removalTitle, isPresented: $confirmingRemoval) {
             Button("Cancel", role: .cancel) {}
-            Button("Remove from this iPhone", role: .destructive) { remove() }
+            Button("Remove from this \(DeviceNoun.current)", role: .destructive) { remove() }
         } message: {
             Text(
                 "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To add it again you need your Secret Key and password."
