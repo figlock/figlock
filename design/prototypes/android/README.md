@@ -17,7 +17,7 @@ Sample sign-in for the unlock screen: vault password `sample-vault-pass`, Secret
   agent" and the contrast numbers in `DESIGN.md` still hold. Re-check contrast for every generated palette.
 - Type is Roboto (named in the font stack; no font file is bundled, so it falls back to the system sans-serif).
   Secrets use the JetBrains Mono stack. Icons are inline SVG drawn in the Material Symbols outline style; the Android
-  app uses the Material Symbols font and the name mapping in `design/icons.md`.
+  app uses the Material Symbols font, mapped by name as set out in `design/DESIGN.md` 7.
 
 ## Controls (left panel)
 
