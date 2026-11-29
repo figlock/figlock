@@ -73,6 +73,19 @@ final class IPadVaultUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 
+    // FIG-273: Sync settings on an iPad offers both remotes, and its text wraps inside the form column.
+    func testSyncSettingsOffersBothRemotesInsideTheFormColumn() {
+        XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))
+        app.buttons["sidebar-settings"].tap()
+        app.staticTexts["Sync"].firstMatch.tap()
+        let folder = app.buttons["Add an iCloud Drive folder"]
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sign in to Google Drive"].exists)
+        XCTAssertTrue(app.staticTexts["Where your vault is kept"].exists)
+        XCTAssertLessThanOrEqual(folder.frame.maxX, app.windows.firstMatch.frame.maxX)
+        attach("ipad-sync-settings")
+    }
+
     func testDeletingTheSelectedItemEmptiesTheDetail() {
         row("Fastmail").tap()
         app.buttons["Item actions"].tap()
