@@ -31,13 +31,13 @@ required-features = ["bindgen"]
 figlock-core = { path = "../figlock-core" }
 figlock-store = { path = "../figlock-store" }
 figlock-sync = { path = "../figlock-sync" }
+serde_json.workspace = true
 uniffi.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
 p256.workspace = true
 tempfile.workspace = true
-serde_json.workspace = true
 sha1.workspace = true
 
 [lints]

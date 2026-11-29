@@ -17,7 +17,7 @@ struct VaultRootView: View {
     private var windowActions: VaultActions {
         vaultActions(
             navigation: navigation, browser: unlocked.browser, copier: unlocked.copier,
-            canEdit: unlocked.editor != nil)
+            canEdit: unlocked.activeEditor != nil)
     }
 
     var body: some View {
@@ -29,9 +29,12 @@ struct VaultRootView: View {
             }
         }
         .tint(FLColor.primary)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let removedAt = unlocked.browser?.removedAt { RemovedDeviceBanner(removedAt: removedAt) }
+        }
         // Above the stack, not on the list: a pushed detail screen takes its environment from the stack, so the
         // item actions (edit, delete) only see the editor from here.
-        .environment(unlocked.editor)
+        .environment(unlocked.activeEditor)
         .environment(navigation)
         .modifier(
             PublishesVaultActions(
@@ -87,6 +90,47 @@ private struct VaultCompactView: View {
             Tab("Settings", systemImage: "gearshape", value: Tabs.settings) {
                 NavigationStack { SettingsTab(browser: browser, copier: unlocked.copier) }
             }
+        }
+    }
+}
+
+/// Shown on every screen of a device that was removed from the vault: the message from the spec and the way out. The
+/// copy on this phone stays readable (FIG-318).
+private struct RemovedDeviceBanner: View {
+    let removedAt: Date
+    @Environment(\.settingsContext) private var context
+    @State private var confirming = false
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: FLSpace.s2) {
+            Label {
+                Text(RemovedDevice.message(removedAt: removedAt)).font(FLFont.ui(FLText.sm))
+                    .foregroundStyle(FLColor.text).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(FLColor.danger)
+            }
+            Button("Remove vault from this \(DeviceNoun.current)") { confirming = true }
+                .buttonStyle(SecondaryActionStyle()).accessibilityIdentifier("removed-device-remove")
+        }
+        .padding(FLSpace.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FLColor.surface)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("removed-device-banner")
+        .alert("Remove this vault from this \(DeviceNoun.current)?", isPresented: $confirming) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove vault", role: .destructive) {
+                do { try context?.finishRemoval() } catch { failed = true }
+            }
+        } message: {
+            Text(
+                "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To join again, choose Join my vault by pairing and enter a new invite code."
+            )
+        }
+        .alert("Could not remove the vault", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Try again.")
         }
     }
 }

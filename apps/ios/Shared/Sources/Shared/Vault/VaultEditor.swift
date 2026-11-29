@@ -11,9 +11,12 @@ public enum EditFailure: Error, Equatable {
     case storage
     /// The item is no longer in the vault.
     case missing
+    /// This device was removed from the vault, so nothing it writes would be accepted (FIG-318).
+    case removed(Date?)
 
     public var message: String {
         switch self {
+        case .removed(let date): RemovedDevice.message(removedAt: date)
         case .rejected: "FigLock could not save this item. A value may be too long, or the item has too many fields."
         case .storage: "FigLock could not write to its storage on this phone. Nothing was changed. Try again."
         case .missing: "This item is no longer in the vault."
@@ -140,10 +143,12 @@ public final class VaultEditor {
         let session = browser.session
         let stamp = nowMs
         let ids: [String]
+        if let removed = browser.removedAt { throw EditFailure.removed(removed) }
         do {
             ids = try work(session, stamp)
         } catch {
             try? session.discardPending()
+            if case FigLockError.DeviceRemoved = error { throw EditFailure.removed(browser.removedAt) }
             throw EditFailure.rejected
         }
         let file: CommittedFile?

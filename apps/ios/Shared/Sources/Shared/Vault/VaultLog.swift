@@ -17,6 +17,9 @@ public struct VaultLog: Sendable {
         self.store = store
     }
 
+    /// The stored `vault.json`, for the session to see whether it removes this device (FIG-318).
+    func vaultJson() -> Data? { try? store.get(path: "vault.json") }
+
     /// Apply every file not yet applied. `applied` maps a device id to the highest sequence number already in the
     /// session, and is updated.
     public func apply(

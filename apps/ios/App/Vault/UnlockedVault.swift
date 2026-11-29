@@ -12,6 +12,9 @@ final class UnlockedVault {
     let copier = ClipboardCopier()
     private(set) var browser: VaultBrowser?
     private(set) var editor: VaultEditor?
+    /// The writer the screens get: none once this device was removed from the vault, so every edit, delete and
+    /// restore control turns off (FIG-318). Reading keeps working.
+    var activeEditor: VaultEditor? { browser?.removedAt == nil ? editor : nil }
 
     private let vault: LocalVault
     private let sync: SyncModel

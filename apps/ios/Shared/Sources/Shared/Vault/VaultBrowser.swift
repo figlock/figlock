@@ -16,6 +16,9 @@ public final class VaultBrowser {
     /// Ids of items that failed to decrypt: shown as damaged, never dropped.
     public private(set) var damagedCount = 0
     public private(set) var loadFailures: [String] = []
+    /// When this device was removed from the vault (revoked from another device), once a sync or unlock has shown it.
+    /// From then on every change is refused and the screens say so (FIG-318, `pairing-recovery.md` 4).
+    public private(set) var removedAt: Date?
     /// When set, the system's QuickType suggestions follow the list after every load.
     @ObservationIgnored public var identitySync: CredentialIdentitySync?
 
@@ -53,13 +56,17 @@ public final class VaultBrowser {
             if let log, let report = try? log.apply(to: session, applied: &applied, now: now) {
                 failures = report.failed
             }
+            // A synced vault.json that names this device in its revoked list stops its writes at once.
+            if let json = log?.vaultJson() { try? session.noteVaultJson(bytes: json) }
+            let removed = (try? session.removedAtMs()).flatMap { $0 }
             let listing = try? session.items(includeDeleted: true)
             // Building the index is the slow part of the first search; do it now.
             _ = try? session.search(query: "", nowMs: UInt64(now().timeIntervalSince1970 * 1000), limit: 1)
-            return Loaded(applied: applied, failures: failures, listing: listing)
+            return Loaded(applied: applied, failures: failures, listing: listing, removedMs: removed)
         }.value
         appliedSeq = result.applied
         if let failures = result.failures { loadFailures = failures }
+        if let millis = result.removedMs { removedAt = Date(timeIntervalSince1970: Double(millis) / 1000) }
         show(result.listing)
     }
 
@@ -107,6 +114,7 @@ public final class VaultBrowser {
         let applied: [String: UInt64]
         let failures: [String]?
         let listing: ItemListing?
+        let removedMs: UInt64?
     }
 
     public func item(id: String) -> VaultItem? { byId[id] }
