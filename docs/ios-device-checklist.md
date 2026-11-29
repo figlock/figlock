@@ -12,7 +12,7 @@ fresh one), never real logins. Record the result of a run as a comment on the re
 | Unlock, wrong password, pause | `LockScreenUITests` |
 | Search, edit, add, lock and unlock again, settings rows | `VaultFlowUITests` |
 | Item detail, tags, import, export, health, deleted items | the other `*UITests` files |
-| Accessibility audit, largest text size, dark mode, screenshots | `AccessibilityUITests` |
+| Accessibility audit, largest text size, dark mode | `AccessibilityUITests` |
 | iPad layout and keyboard | `IPadVaultUITests`, `IPadKeyboardUITests` |
 
 ## AutoFill (the extension cannot be driven in the simulator)
@@ -66,7 +66,7 @@ same iCloud Drive folder).
 
 ## Accessibility (manual part)
 
-`AccessibilityUITests` runs Xcode's audit and attaches screenshots. These still need a person:
+`AccessibilityUITests` runs Xcode's audit. These still need a person:
 
 1. VoiceOver on: every screen reads in a sensible order, buttons say what they do, secret values read as hidden until
    revealed and are never spoken while hidden.
