@@ -25,7 +25,9 @@ struct DeleteEverywhereSheet: View {
                     VStack(alignment: .leading, spacing: FLSpace.s2) {
                         Text("Deleted from this \(DeviceNoun.current).")
                         ForEach(places, id: \.self) { Text("Deleted from \($0).") }
-                        Text("This \(DeviceNoun.current) forgets its keys and \(Biometry.current.name), and signs out of Google.")
+                        Text(
+                            "This \(DeviceNoun.current) forgets its keys and \(Biometry.current.name), and signs out of Google."
+                        )
                         Text("Your other devices will find the vault missing and ask before they upload it again.")
                     }
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
