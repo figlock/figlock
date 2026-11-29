@@ -242,6 +242,21 @@ fn drive_token_path(home: &Path) -> PathBuf {
     home.join("drive-token.json")
 }
 
+fn drive_index_path(home: &Path) -> PathBuf {
+    home.join("drive-index.json")
+}
+
+/// Where the Drive adapter keeps its listing and changes-feed token between runs (FIG-283). It belongs to the
+/// signed-in account, so signing in or out removes it.
+pub fn drive_index_file() -> Res<PathBuf> {
+    Ok(drive_index_path(&home()?))
+}
+
+/// The remembered Drive listing is only valid for the account that made it.
+fn forget_drive_index(home: &Path) {
+    let _ = fs::remove_file(drive_index_path(home));
+}
+
 /// Keep the Google refresh token, owner-only. Written to a private temporary file and renamed into place, so
 /// the token is never visible to other users and a crash cannot leave half a file.
 pub fn save_drive_token(refresh_token: &str) -> Res<()> {
@@ -271,6 +286,8 @@ fn save_drive_token_in(home: &Path, refresh_token: &str, email: Option<&str>) ->
         let _ = fs::remove_file(&tmp);
         return Err(e.into());
     }
+    // A new sign-in may be another account, whose files are not the ones the old listing describes.
+    forget_drive_index(home);
     Ok(())
 }
 
@@ -400,7 +417,9 @@ pub fn read_drive_token_for_logout() -> Res<StoredDriveToken> {
 
 /// Delete the stored Google refresh token. Missing is fine.
 pub fn forget_drive_token() -> Res<()> {
-    match fs::remove_file(drive_token_path(&home()?)) {
+    let home = home()?;
+    forget_drive_index(&home);
+    match fs::remove_file(drive_token_path(&home)) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e.into()),
@@ -762,6 +781,15 @@ fn move_to_keystore(home: &Path, store: &dyn SecretStore, keys: &DeviceKeys) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_sign_in_drops_the_remembered_drive_listing() {
+        let d = tempfile::tempdir().unwrap();
+        save_drive_token_in(d.path(), "refresh-a", None).unwrap();
+        fs::write(drive_index_path(d.path()), "{}").unwrap();
+        save_drive_token_in(d.path(), "refresh-b", None).unwrap();
+        assert!(!drive_index_path(d.path()).exists());
+    }
 
     #[test]
     fn drive_token_round_trips_and_is_owner_only() {

@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use figlock_store::{BlobStore, GoogleDrive, MAX_BLOB_BYTES, StaticToken, StoreError, TokenSource};
-use support::fake_drive::FakeDrive;
+use support::fake_drive::{FakeDrive, Feed};
 
 fn drive(fake: &FakeDrive) -> GoogleDrive {
     GoogleDrive::with_endpoint(&fake.base, StaticToken("good-token".into()))
@@ -357,4 +357,311 @@ fn the_account_email_comes_from_the_about_call_and_hostile_values_are_dropped() 
         .unwrap()
         .with_retry_delays(vec![Duration::from_millis(5); 3]);
     assert_eq!(stranger.account_email(), Err(StoreError::Unauthorized));
+}
+
+// ---- the changes feed (FIG-283, ADR-0052) ---------------------------------------------------------------
+
+fn exact(fake: &FakeDrive, method: &str, path: &str) -> usize {
+    fake.state
+        .lock()
+        .unwrap()
+        .requests
+        .iter()
+        .filter(|(m, p)| m == method && p == path)
+        .count()
+}
+
+fn requests_since_forgot(fake: &FakeDrive) -> usize {
+    fake.state.lock().unwrap().requests.len()
+}
+
+fn forget_requests(fake: &FakeDrive) {
+    fake.state.lock().unwrap().requests.clear();
+}
+
+fn paths(d: &GoogleDrive) -> Vec<String> {
+    d.list("").unwrap().into_iter().map(|e| e.path).collect()
+}
+
+#[test]
+fn an_unchanged_vault_costs_one_small_request() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    for i in 1..=5 {
+        fake.plant(&format!("log/aa/{i:08}.op"), b"x");
+    }
+    assert_eq!(paths(&d).len(), 5);
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/files"),
+        1,
+        "the first sync lists everything"
+    );
+
+    forget_requests(&fake);
+    assert_eq!(paths(&d).len(), 5);
+    assert_eq!(paths(&d).len(), 5);
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/files"),
+        0,
+        "no full listing again"
+    );
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/changes"),
+        2,
+        "one feed request per sync"
+    );
+    assert_eq!(requests_since_forgot(&fake), 2, "and nothing else");
+}
+
+#[test]
+fn changes_made_elsewhere_show_up_and_deletions_go() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    fake.plant("vault.json", b"{}");
+    fake.plant("log/aa/00000001.op", b"one");
+    assert_eq!(paths(&d), ["log/aa/00000001.op", "vault.json"]);
+
+    // Another device adds an op, rewrites the vault file and deletes nothing yet.
+    let other = drive(&fake);
+    other.put_new("log/aa/00000002.op", b"two!").unwrap();
+    other.put_replace("vault.json", b"{\"v\":2}").unwrap();
+    let listed = d.list("").unwrap();
+    assert_eq!(listed.len(), 3);
+    assert_eq!(
+        listed.iter().find(|e| e.path == "vault.json").unwrap().size,
+        7,
+        "a rewritten file shows its new size"
+    );
+    assert_eq!(d.get("log/aa/00000002.op").unwrap(), b"two!");
+
+    other.delete("log/aa/00000001.op").unwrap();
+    assert_eq!(paths(&d), ["log/aa/00000002.op", "vault.json"]);
+    assert_eq!(d.get("log/aa/00000001.op"), Err(StoreError::NotFound));
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/changes"),
+        2,
+        "one feed request for each of the two listings after the first"
+    );
+}
+
+#[test]
+fn our_own_writes_are_replayed_by_the_feed_without_harm() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    assert!(paths(&d).is_empty());
+    d.put_new("log/aa/00000001.op", b"mine").unwrap();
+    d.put_replace("vault.json", b"{}").unwrap();
+    assert_eq!(paths(&d), ["log/aa/00000001.op", "vault.json"]);
+    d.delete("log/aa/00000001.op").unwrap();
+    assert_eq!(paths(&d), ["vault.json"]);
+    forget_requests(&fake);
+    assert_eq!(
+        paths(&d),
+        ["vault.json"],
+        "and then there is nothing left to replay"
+    );
+    assert_eq!(requests_since_forgot(&fake), 1);
+}
+
+#[test]
+fn the_feed_is_followed_across_pages() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    assert!(paths(&d).is_empty());
+    fake.state.lock().unwrap().page_size = 2;
+    for i in 1..=7 {
+        fake.plant(&format!("log/aa/{i:08}.op"), b"x");
+    }
+    forget_requests(&fake);
+    assert_eq!(paths(&d).len(), 7);
+    assert_eq!(exact(&fake, "GET", "/drive/v3/changes"), 4);
+    forget_requests(&fake);
+    assert_eq!(paths(&d).len(), 7);
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/changes"),
+        1,
+        "the token moved to the end of the feed"
+    );
+}
+
+#[test]
+fn duplicates_still_resolve_to_the_oldest_copy_through_the_feed() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    fake.plant("log/aa/00000001.op", b"first");
+    assert_eq!(d.list("").unwrap()[0].size, 5);
+    fake.plant("log/aa/00000001.op", b"second-copy");
+    let listed = d.list("").unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(
+        listed[0].size, 5,
+        "a later duplicate never replaces the oldest"
+    );
+    assert_eq!(d.get("log/aa/00000001.op").unwrap(), b"first");
+}
+
+#[test]
+fn a_refused_token_falls_back_to_a_full_listing_and_recovers() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    fake.plant("vault.json", b"{}");
+    assert_eq!(paths(&d), ["vault.json"]);
+    fake.plant("log/aa/00000001.op", b"x");
+
+    fake.state.lock().unwrap().feed = Feed::TokenGone;
+    forget_requests(&fake);
+    assert_eq!(
+        paths(&d),
+        ["log/aa/00000001.op", "vault.json"],
+        "the answer is still right"
+    );
+    assert_eq!(exact(&fake, "GET", "/drive/v3/files"), 1);
+    assert_eq!(exact(&fake, "GET", "/drive/v3/changes/startPageToken"), 1);
+
+    fake.state.lock().unwrap().feed = Feed::Honest;
+    forget_requests(&fake);
+    assert_eq!(paths(&d).len(), 2);
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/files"),
+        0,
+        "the new token works again"
+    );
+}
+
+#[test]
+fn a_feed_that_is_not_a_feed_falls_back_to_a_full_listing() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    fake.plant("vault.json", b"{}");
+    assert_eq!(paths(&d).len(), 1);
+    fake.state.lock().unwrap().feed = Feed::Garbage;
+    fake.plant("log/aa/00000001.op", b"x");
+    assert_eq!(paths(&d).len(), 2);
+}
+
+#[test]
+fn a_feed_that_never_ends_is_an_error_not_a_hang() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    assert!(paths(&d).is_empty());
+    fake.state.lock().unwrap().feed = Feed::Endless;
+    assert_eq!(d.list(""), Err(StoreError::Unavailable));
+    // The index is kept, so once the provider behaves the next sync is cheap again.
+    fake.state.lock().unwrap().feed = Feed::Honest;
+    forget_requests(&fake);
+    assert!(paths(&d).is_empty());
+    assert_eq!(exact(&fake, "GET", "/drive/v3/files"), 0);
+}
+
+#[test]
+fn a_failed_feed_request_is_reported_and_keeps_the_index() {
+    let fake = FakeDrive::start();
+    let d = drive(&fake);
+    fake.plant("vault.json", b"{}");
+    assert_eq!(paths(&d).len(), 1);
+    fake.state.lock().unwrap().fail_next = vec![503; 4];
+    assert_eq!(d.list(""), Err(StoreError::Unavailable));
+    forget_requests(&fake);
+    assert_eq!(paths(&d).len(), 1);
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/files"),
+        0,
+        "no full listing was needed to recover"
+    );
+
+    // A revoked sign-in is still reported as such, not turned into a rebuild.
+    fake.state.lock().unwrap().token = "other".into();
+    assert_eq!(d.list(""), Err(StoreError::Unauthorized));
+}
+
+#[test]
+fn the_index_survives_a_restart_in_its_file() {
+    let fake = FakeDrive::start();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("sub").join("drive-index.json");
+    fake.plant("vault.json", b"{}");
+    fake.plant("log/aa/00000001.op", b"x");
+    assert_eq!(paths(&drive(&fake).with_index_file(&file)).len(), 2);
+
+    // Something changes while no process is running.
+    fake.plant("log/aa/00000002.op", b"y");
+    forget_requests(&fake);
+    let again = drive(&fake).with_index_file(&file);
+    assert_eq!(
+        paths(&again).len(),
+        3,
+        "the change since the last run is seen"
+    );
+    assert_eq!(
+        exact(&fake, "GET", "/drive/v3/files"),
+        0,
+        "without listing everything"
+    );
+    assert_eq!(exact(&fake, "GET", "/drive/v3/changes"), 1);
+
+    // A command that finds nothing new is a single request, run after run.
+    forget_requests(&fake);
+    assert_eq!(paths(&drive(&fake).with_index_file(&file)).len(), 3);
+    assert_eq!(requests_since_forgot(&fake), 1);
+}
+
+#[test]
+fn a_damaged_or_hostile_index_file_is_ignored_not_trusted() {
+    let fake = FakeDrive::start();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("drive-index.json");
+    fake.plant("vault.json", b"{}");
+    let good = {
+        assert_eq!(paths(&drive(&fake).with_index_file(&file)).len(), 1);
+        std::fs::read_to_string(&file).unwrap()
+    };
+    let hostile = [
+        "not json".to_owned(),
+        String::new(),
+        good.replace("\"v\":1", "\"v\":99"),
+        good.replace("vault.json", "../escape"),
+        good.replace("\"token\":\"", "\"token\":\"a b/"),
+        r#"{"v":1,"token":"1","built":0,"files":[{"id":"x/y","name":"vault.json","size":1,"created":"c"}]}"#.to_owned(),
+    ];
+    for bad in hostile {
+        std::fs::write(&file, &bad).unwrap();
+        forget_requests(&fake);
+        assert_eq!(
+            paths(&drive(&fake).with_index_file(&file)),
+            ["vault.json"],
+            "{bad}"
+        );
+        assert_eq!(
+            exact(&fake, "GET", "/drive/v3/files"),
+            1,
+            "a full listing replaced it: {bad}"
+        );
+    }
+}
+
+#[test]
+fn an_index_older_than_a_day_is_listed_in_full_again() {
+    let fake = FakeDrive::start();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("drive-index.json");
+    fake.plant("vault.json", b"{}");
+    assert_eq!(paths(&drive(&fake).with_index_file(&file)).len(), 1);
+    let old = std::fs::read_to_string(&file).unwrap();
+    let built = old
+        .split("\"built\":")
+        .nth(1)
+        .unwrap()
+        .split([',', '}'])
+        .next()
+        .unwrap()
+        .to_owned();
+    std::fs::write(
+        &file,
+        old.replace(&format!("\"built\":{built}"), "\"built\":1"),
+    )
+    .unwrap();
+    forget_requests(&fake);
+    assert_eq!(paths(&drive(&fake).with_index_file(&file)).len(), 1);
+    assert_eq!(exact(&fake, "GET", "/drive/v3/files"), 1);
+    assert_eq!(exact(&fake, "GET", "/drive/v3/changes"), 0);
 }

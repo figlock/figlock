@@ -16,6 +16,21 @@ pub struct StoredFile {
     pub created: String,
     pub bytes: Vec<u8>,
     pub nonce: Option<String>,
+    /// The change counter when this file was last created or rewritten (the changes feed's clock).
+    pub version: u64,
+}
+
+/// How the changes feed misbehaves, for the negative tests.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Feed {
+    #[default]
+    Honest,
+    /// Refuse every page token as Drive does for one it no longer holds.
+    TokenGone,
+    /// Never end: every page promises another.
+    Endless,
+    /// Answer something that is not a changes list.
+    Garbage,
 }
 
 #[derive(Default)]
@@ -38,6 +53,11 @@ pub struct State {
     /// What the `about` call reports as the signed-in account (`None`: no email in the answer).
     pub account_email: Option<String>,
     pub max_multipart_seen: usize,
+    /// The changes feed's clock: bumped by every create, rewrite and delete.
+    pub seq: u64,
+    /// Deleted files and the clock value at which they went.
+    pub removed: Vec<(u64, String)>,
+    pub feed: Feed,
 }
 
 enum Session {
@@ -99,8 +119,10 @@ impl FakeDrive {
 
 fn new_file(s: &mut State, name: &str, nonce: Option<String>, bytes: Vec<u8>) -> StoredFile {
     s.counter += 1;
+    s.seq += 1;
     let c = s.counter;
     StoredFile {
+        version: s.seq,
         id: format!("id{c}"),
         name: name.to_owned(),
         created: format!(
@@ -220,6 +242,10 @@ fn route(
             }
             json_resp(200, out)
         }
+        (Method::Get, "/drive/v3/changes/startPageToken") => {
+            json_resp(200, json!({ "startPageToken": s.seq.to_string() }))
+        }
+        (Method::Get, "/drive/v3/changes") => changes(s, q),
         (Method::Get, p) if p.starts_with("/drive/v3/files/") => {
             let id = &p["/drive/v3/files/".len()..];
             match s.files.iter().find(|f| f.id == id) {
@@ -234,6 +260,9 @@ fn route(
             if s.files.len() == before {
                 err(404, "notFound")
             } else {
+                s.seq += 1;
+                let at = s.seq;
+                s.removed.push((at, id.to_owned()));
                 Response::from_data(vec![]).with_status_code(204)
             }
         }
@@ -273,13 +302,18 @@ fn route(
         (Method::Patch, p) if p.starts_with("/upload/drive/v3/files/") => {
             let id = p["/upload/drive/v3/files/".len()..].to_owned();
             match q.get("uploadType").map(String::as_str) {
-                Some("media") => match s.files.iter_mut().find(|f| f.id == id) {
-                    Some(f) => {
-                        f.bytes = body.to_vec();
-                        json_resp(200, json!({"id": id}))
+                Some("media") => {
+                    s.seq += 1;
+                    let at = s.seq;
+                    match s.files.iter_mut().find(|f| f.id == id) {
+                        Some(f) => {
+                            f.bytes = body.to_vec();
+                            f.version = at;
+                            json_resp(200, json!({"id": id}))
+                        }
+                        None => err(404, "notFound"),
                     }
-                    None => err(404, "notFound"),
-                },
+                }
                 Some("resumable") => {
                     let sid = format!("sess{}", s.sessions.len() + 1);
                     s.sessions.insert(sid.clone(), Session::Update { id });
@@ -297,18 +331,68 @@ fn route(
                     s.files.push(f);
                     json_resp(200, json!({"id": id}))
                 }
-                Some(Session::Update { id }) => match s.files.iter_mut().find(|f| f.id == id) {
-                    Some(f) => {
-                        f.bytes = body.to_vec();
-                        json_resp(200, json!({"id": id}))
+                Some(Session::Update { id }) => {
+                    s.seq += 1;
+                    let at = s.seq;
+                    match s.files.iter_mut().find(|f| f.id == id) {
+                        Some(f) => {
+                            f.bytes = body.to_vec();
+                            f.version = at;
+                            json_resp(200, json!({"id": id}))
+                        }
+                        None => err(404, "notFound"),
                     }
-                    None => err(404, "notFound"),
-                },
+                }
                 None => err(404, "notFound"),
             }
         }
         _ => err(404, "notFound"),
     }
+}
+
+/// The changes since a page token: a plain number is "since that clock value"; `p<since>_<offset>` is a later
+/// page of the same answer.
+fn changes(s: &State, q: &HashMap<String, String>) -> Response<std::io::Cursor<Vec<u8>>> {
+    assert_eq!(q.get("spaces").map(String::as_str), Some("appDataFolder"));
+    match s.feed {
+        Feed::TokenGone => return err(410, "pageTokenInvalid"),
+        Feed::Garbage => return json_resp(200, json!({ "unexpected": true })),
+        Feed::Endless => {
+            return json_resp(200, json!({ "changes": [], "nextPageToken": "more" }));
+        }
+        Feed::Honest => {}
+    }
+    let token = q.get("pageToken").map_or("", String::as_str);
+    let (since, offset) = match token.strip_prefix('p').and_then(|t| t.split_once('_')) {
+        Some((a, b)) => (a.parse::<u64>(), b.parse::<usize>()),
+        None => (token.parse::<u64>(), Ok(0)),
+    };
+    let (Ok(since), Ok(offset)) = (since, offset) else {
+        return err(400, "badRequest");
+    };
+    let mut all: Vec<(u64, Value)> = Vec::new();
+    for f in s.files.iter().filter(|f| f.version > since) {
+        all.push((
+            f.version,
+            json!({"fileId": f.id, "removed": false, "file": {
+                "id": f.id, "name": f.name, "size": f.bytes.len().to_string(), "createdTime": f.created,
+                "appProperties": f.nonce.as_ref().map(|n| json!({"n": n})).unwrap_or(json!({})),
+                "trashed": false}}),
+        ));
+    }
+    for (at, id) in s.removed.iter().filter(|(at, _)| *at > since) {
+        all.push((*at, json!({"fileId": id, "removed": true})));
+    }
+    all.sort_by_key(|(at, _)| *at);
+    let end = (offset + s.page_size).min(all.len());
+    let page: Vec<Value> = all[offset..end].iter().map(|(_, c)| c.clone()).collect();
+    let mut out = json!({ "changes": page });
+    if end < all.len() {
+        out["nextPageToken"] = json!(format!("p{since}_{end}"));
+    } else {
+        out["newStartPageToken"] = json!(s.seq.to_string());
+    }
+    json_resp(200, out)
 }
 
 fn session_response(s: &State, base: &str, sid: &str) -> Response<std::io::Cursor<Vec<u8>>> {

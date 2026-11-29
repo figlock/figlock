@@ -239,6 +239,19 @@ public final class GoogleAccessTokens: AccessTokens, @unchecked Sendable {
     static let emailAccount = "google-drive-account-email"
     static let aboutURL = URL(string: "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")!
 
+    /// Where the Drive store keeps its listing between syncs, so a sync with nothing new is one small request
+    /// (FIG-283). It describes one account's files, so signing in, signing out and forgetting the grant remove it.
+    public static var driveIndexFile: URL {
+        let base =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("FigLock", isDirectory: true).appendingPathComponent("drive-index.json")
+    }
+
+    static func forgetDriveIndex() {
+        try? FileManager.default.removeItem(at: driveIndexFile)
+    }
+
     private let oauth: GoogleOAuth
     private let store: any SecretStore
     private let now: @Sendable () -> Date
@@ -264,12 +277,14 @@ public final class GoogleAccessTokens: AccessTokens, @unchecked Sendable {
     public func adopt(_ grant: GoogleOAuth.Grant) throws {
         guard let refresh = grant.refreshToken else { throw SignInError.noRefreshToken }
         try store.write(Self.account, Data(refresh.utf8))
+        Self.forgetDriveIndex()
         setCache(Cached(token: grant.accessToken, expires: now().addingTimeInterval(grant.lifetime - 60)))
     }
 
     public func signOut() {
         try? store.delete(Self.account)
         try? store.delete(Self.emailAccount)
+        Self.forgetDriveIndex()
         setCache(nil)
     }
 
@@ -321,6 +336,7 @@ public final class GoogleAccessTokens: AccessTokens, @unchecked Sendable {
     public static func forgetGrant(in store: any SecretStore) {
         try? store.delete(account)
         try? store.delete(emailAccount)
+        forgetDriveIndex()
     }
 
     private func setCache(_ value: Cached?) {

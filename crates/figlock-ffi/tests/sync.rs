@@ -559,7 +559,7 @@ fn the_drive_store_asks_the_app_for_its_token_and_a_refusal_means_sign_in() {
         fn invalidate(&self) {}
     }
     let tokens = Arc::new(Refused(AtomicBool::new(false)));
-    let drive = DriveStore::new(tokens.clone());
+    let drive = DriveStore::new(tokens.clone(), None);
     let a = device(&Mem::new(), Some("aa"));
     with_vault(&a, "v1", "aa");
     let engine = SyncEngine::new(
