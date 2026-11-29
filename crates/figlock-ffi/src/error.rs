@@ -15,6 +15,8 @@ pub enum FigLockError {
     Failed,
     Locked,
     InvalidInput,
+    /// This device was removed from the vault (revoked): it may read its copy but writes nothing more.
+    DeviceRemoved,
 }
 
 impl fmt::Display for FigLockError {
@@ -23,6 +25,7 @@ impl fmt::Display for FigLockError {
             FigLockError::Failed => "operation failed",
             FigLockError::Locked => "vault is locked",
             FigLockError::InvalidInput => "invalid input",
+            FigLockError::DeviceRemoved => "device was removed",
         })
     }
 }

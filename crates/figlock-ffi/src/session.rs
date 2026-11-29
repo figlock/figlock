@@ -83,6 +83,10 @@ struct State {
     vault: Option<Vault>,
     /// Search index over non-secret fields; dropped whenever items change and rebuilt on the next search.
     index: Option<figlock_core::Index>,
+    /// When a newer `vault.json` named this device in its `revoked` list, seen by `note_vault_json`. The
+    /// signature cannot be checked without a full unlock, so it only stops writes (FIG-138); the next unlock
+    /// decides (`pairing-recovery.md` 4, step 7).
+    removed_hint: Option<u64>,
 }
 
 /// An unlocked vault. All keys and plaintext stay behind this handle; locking drops them and every later
@@ -98,6 +102,7 @@ impl VaultSession {
             state: Mutex::new(State {
                 vault: Some(vault),
                 index: None,
+                removed_hint: None,
             }),
         }
     }
@@ -118,6 +123,20 @@ impl VaultSession {
         let mut st = self.state()?;
         st.index = None;
         let vault = st.vault.as_mut().ok_or(FigLockError::Locked)?;
+        f(vault)
+    }
+
+    /// Like `mutate`, for calls that write something the other devices would have to accept: refused with
+    /// `DeviceRemoved` once this device is known to be removed from the vault (FIG-318). Applying files read
+    /// from storage is not a write and uses `mutate`.
+    pub(crate) fn write<T>(&self, f: impl FnOnce(&mut Vault) -> Result<T>) -> Result<T> {
+        let mut st = self.state()?;
+        st.index = None;
+        let hint = st.removed_hint;
+        let vault = st.vault.as_mut().ok_or(FigLockError::Locked)?;
+        if hint.is_some() || vault.revoked_at().is_some() {
+            return Err(FigLockError::DeviceRemoved);
+        }
         f(vault)
     }
 }
@@ -184,7 +203,7 @@ impl VaultSession {
         let secret_key = Zeroizing::new(secret_key);
         let key =
             figlock_core::SecretKey::parse(&secret_key).map_err(|_| FigLockError::InvalidInput)?;
-        self.mutate(|v| {
+        self.write(|v| {
             let r = v.revoke_device(&password, &key, &target, now_ms)?;
             Ok(RevocationFiles {
                 snapshot: CommittedFile {
@@ -291,7 +310,7 @@ impl VaultSession {
             .iter()
             .map(|(n, v)| (n.as_str(), v.as_str()))
             .collect();
-        self.mutate(|v| Ok(id_hex(&v.add_item(t, &vault, &pairs, now_ms)?)))
+        self.write(|v| Ok(id_hex(&v.add_item(t, &vault, &pairs, now_ms)?)))
     }
 
     /// Set a field, or remove it with `None`.
@@ -304,17 +323,43 @@ impl VaultSession {
     ) -> Result<()> {
         let id = parse_id(&item_id)?;
         let value = value.map(Zeroizing::new);
-        self.mutate(|v| Ok(v.set_field(&id, &field, value.as_ref().map(|s| s.as_str()), now_ms)?))
+        self.write(|v| Ok(v.set_field(&id, &field, value.as_ref().map(|s| s.as_str()), now_ms)?))
     }
 
     pub fn delete_item(&self, item_id: String, now_ms: u64) -> Result<()> {
         let id = parse_id(&item_id)?;
-        self.mutate(|v| Ok(v.delete_item(&id, now_ms)?))
+        self.write(|v| Ok(v.delete_item(&id, now_ms)?))
     }
 
     pub fn restore_item(&self, item_id: String, now_ms: u64) -> Result<()> {
         let id = parse_id(&item_id)?;
-        self.mutate(|v| Ok(v.restore_item(&id, now_ms)?))
+        self.write(|v| Ok(v.restore_item(&id, now_ms)?))
+    }
+
+    /// When this device was removed from the vault, in milliseconds since the Unix epoch, if the vault it has
+    /// opened or `note_vault_json` has seen says so. A device that has not synced since cannot know.
+    pub fn removed_at_ms(&self) -> Result<Option<u64>> {
+        let st = self.state()?;
+        let vault = st.vault.as_ref().ok_or(FigLockError::Locked)?;
+        Ok(vault.revoked_at().map(|s| s.wall).or(st.removed_hint))
+    }
+
+    /// Look at a `vault.json` read from storage and remember when it removes this device. Not verified (the new
+    /// authority key needs a full unlock): it only stops writes from now on. Anything else in it is ignored.
+    pub fn note_vault_json(&self, bytes: Vec<u8>) -> Result<()> {
+        let json: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|_| FigLockError::InvalidInput)?;
+        let mut st = self.state()?;
+        let me = id_hex(st.vault.as_ref().ok_or(FigLockError::Locked)?.device_id());
+        let at = json["revoked"]
+            .as_array()
+            .and_then(|list| {
+                list.iter()
+                    .find(|e| e["device_id"].as_str() == Some(me.as_str()))
+            })
+            .and_then(|e| e["revoked_at"][0].as_u64());
+        st.removed_hint = st.removed_hint.or(at);
+        Ok(())
     }
 
     /// Turn pending edits into one op file for the caller to store. `None` when there is nothing to write.
@@ -374,7 +419,7 @@ impl VaultSession {
     /// searchable. An empty query lists the most recent items.
     pub fn search(&self, query: String, now_ms: u64, limit: u32) -> Result<Vec<SearchHit>> {
         let mut st = self.state()?;
-        let State { vault, index } = &mut *st;
+        let State { vault, index, .. } = &mut *st;
         let vault = vault.as_mut().ok_or(FigLockError::Locked)?;
         if index.is_none() {
             let (views, _) = vault.items(false);

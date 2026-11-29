@@ -178,6 +178,7 @@ in the device list on the next sync, from where it can be revoked.
    unlock entry, and leaves the vault folder and the storage copy alone. An app MAY keep the device's own id (never a key)
    so that adding the vault again writes a record with `replaces` for it (ADR-0044); the iPhone app does. The desktop has no export of the readable
    copy yet: "Keep reading my copy" is how to get at the data there, and `figlock export` reads it from the CLI.
+   iPhone and iPad: after every sync and unlock the app reads the stored `vault.json`; when its `revoked` list names this device (a hint only, step 7) the session refuses every write (`DeviceRemoved`), edit, delete and restore controls turn off, and a banner on every screen shows the message with "Remove vault from this iPhone" (join again from the first screen with a new invite). Reading keeps working (FIG-318).
 
 ## 5. Emergency Kit
 

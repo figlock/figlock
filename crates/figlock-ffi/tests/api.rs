@@ -429,6 +429,7 @@ fn errors_never_contain_text() {
         FigLockError::Failed,
         FigLockError::Locked,
         FigLockError::InvalidInput,
+        FigLockError::DeviceRemoved,
     ] {
         let text = e.to_string();
         assert!(text.len() < 32 && !text.contains(PASSWORD) && !text.contains(SECRET));
@@ -482,6 +483,58 @@ fn revoking_a_device_returns_the_files_and_moves_to_the_next_epoch() {
         row.name.as_deref(),
         Some("tablet"),
         "the name is kept (ADR-0036)"
+    );
+}
+
+// FIG-318: a device that learns from a synced `vault.json` that it was removed stops writing, keeps reading.
+#[test]
+fn a_session_that_sees_its_own_revocation_refuses_writes_and_keeps_reading() {
+    let (a, secret_key, b, b_id) = two_devices();
+    let kept = add_login(&b);
+    assert_eq!(b.removed_at_ms().unwrap(), None);
+    let r = a
+        .revoke_device(b_id, PASSWORD.into(), secret_key, T0 + 30)
+        .unwrap();
+
+    // Before it has seen the new file the removed device cannot know and still writes.
+    b.add_item(
+        "login".into(),
+        "personal".into(),
+        vec![field("title", "Early")],
+        T0 + 31,
+    )
+    .unwrap();
+
+    // The revoking device's own vault.json does not name it.
+    a.note_vault_json(r.vault_json.clone()).unwrap();
+    assert_eq!(a.removed_at_ms().unwrap(), None);
+    add_login(&a);
+
+    b.note_vault_json(r.vault_json).unwrap();
+    assert!(b.removed_at_ms().unwrap().is_some());
+    fn refused<T>(e: Result<T, FigLockError>) -> bool {
+        e.err() == Some(FigLockError::DeviceRemoved)
+    }
+    assert!(refused(b.add_item(
+        "login".into(),
+        "personal".into(),
+        vec![field("title", "Late")],
+        T0 + 40
+    )));
+    assert!(refused(b.set_field(
+        kept.clone(),
+        "title".into(),
+        Some("x".into()),
+        T0 + 41
+    )));
+    assert!(refused(b.delete_item(kept.clone(), T0 + 42)));
+    assert!(refused(b.restore_item(kept.clone(), T0 + 43)));
+    // Reading keeps working.
+    assert!(b.items(false).unwrap().items.iter().any(|i| i.id == kept));
+    // Garbage is not a vault.json.
+    assert_eq!(
+        b.note_vault_json(b"not json".to_vec()).err(),
+        Some(FigLockError::InvalidInput)
     );
 }
 
