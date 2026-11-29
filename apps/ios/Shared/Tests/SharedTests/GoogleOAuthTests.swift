@@ -207,6 +207,29 @@ private let scope = GoogleOAuthConfig.scope
     #expect(secrets.accounts.isEmpty)
 }
 
+@Test func theRememberedDriveListingBelongsToOneSignInAndGoesWithIt() throws {
+    let index = GoogleAccessTokens.driveIndexFile
+    let remember = {
+        try FileManager.default.createDirectory(
+            at: index.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: index)
+    }
+    let tokens = GoogleAccessTokens(
+        oauth: GoogleOAuth(config: config, transport: ScriptedTransport([])), store: MemorySecrets())
+
+    try remember()
+    try tokens.adopt(GoogleOAuth.Grant(accessToken: "a", refreshToken: "r", lifetime: 100))
+    #expect(!FileManager.default.fileExists(atPath: index.path), "a new sign-in may be another account")
+
+    try remember()
+    tokens.signOut()
+    #expect(!FileManager.default.fileExists(atPath: index.path))
+
+    try remember()
+    GoogleAccessTokens.forgetGrant(in: MemorySecrets())
+    #expect(!FileManager.default.fileExists(atPath: index.path))
+}
+
 private final class LockedBox<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Value

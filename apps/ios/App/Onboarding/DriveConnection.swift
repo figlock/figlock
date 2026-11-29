@@ -65,12 +65,12 @@ final class DriveConnection: NSObject, ASWebAuthenticationPresentationContextPro
     /// For the background sync, which runs off the main actor: the Drive store while signed in, otherwise nil.
     nonisolated func remoteIfSignedIn() -> (any BlobStoreFfi)? {
         guard let tokens, tokens.isSignedIn else { return nil }
-        return DriveStore(tokens: tokens)
+        return DriveStore(tokens: tokens, indexPath: GoogleAccessTokens.driveIndexFile.path)
     }
 
     func remote() throws -> any BlobStoreFfi {
         guard let tokens else { throw SignInError.notConfigured }
-        return DriveStore(tokens: tokens)
+        return DriveStore(tokens: tokens, indexPath: GoogleAccessTokens.driveIndexFile.path)
     }
 
     private func authenticate(url: URL, scheme: String) async throws -> URL {

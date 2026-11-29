@@ -18,7 +18,10 @@
 //! Everything Drive returns is treated as untrusted: names must pass [`validate_path`], ids must be plain
 //! tokens, sizes are capped, and an upload-session `Location` is only followed if it stays on the API host.
 
+mod index;
+
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::Duration;
@@ -28,6 +31,7 @@ use url::Url;
 
 use crate::path::{validate_path, validate_prefix};
 use crate::{BlobStore, Entry, MAX_BLOB_BYTES, Result, StoreError};
+use index::{Feed, Index, now_secs};
 
 const DEFAULT_BASE: &str = "https://www.googleapis.com";
 /// Above this a single multipart request is not allowed by Drive; larger blobs use a resumable session.
@@ -35,6 +39,8 @@ const MULTIPART_MAX: usize = 5 * 1024 * 1024;
 const RETRY_DELAYS_MS: [u64; 3] = [250, 1000, 3000];
 const CREATE_ATTEMPTS: usize = 3;
 const MAX_LIST_PAGES: usize = 1000;
+/// Longest page token or file id accepted. Drive's are short; this only bounds a hostile answer.
+const MAX_TOKEN: usize = 512;
 
 /// Supplies OAuth access tokens. The sign-in flow and token storage live elsewhere (FIG-42 follow-up); this
 /// adapter only asks for a token and says when one was refused.
@@ -64,6 +70,17 @@ pub struct GoogleDrive {
     /// listed blob costs one request instead of two. A miss or a 404 falls back to a lookup by name, and
     /// every write or delete of a path drops its entry, so a stale id can cost a request but never wrong data.
     listed: Mutex<HashMap<String, (String, u64)>>,
+    /// Where the listing between syncs is kept on disk, if the caller gave a place for it.
+    index_file: Option<PathBuf>,
+    /// The listing and the changes-feed token it is current to (FIG-283). `None` until the first full listing.
+    index: Mutex<IndexSlot>,
+}
+
+#[derive(Default)]
+struct IndexSlot {
+    /// The file was looked at (once per process); a missing or damaged one is not looked at again.
+    loaded: bool,
+    index: Option<Index>,
 }
 
 /// One Drive file, after validation.
@@ -121,7 +138,17 @@ impl GoogleDrive {
             tokens: Box::new(tokens),
             retry_delays: RETRY_DELAYS_MS.map(Duration::from_millis).to_vec(),
             listed: Mutex::new(HashMap::new()),
+            index_file: None,
+            index: Mutex::new(IndexSlot::default()),
         })
+    }
+
+    /// Keep the listing and the changes-feed token in `path`, so a sync after a restart (a one-shot command,
+    /// the next launch of an app) is as cheap as one in the same process. Use one file per signed-in account
+    /// and remove it on sign-out; a token Drive does not accept only costs one full listing.
+    pub fn with_index_file(mut self, path: impl Into<PathBuf>) -> Self {
+        self.index_file = Some(path.into());
+        self
     }
 
     /// Shorten the retry backoff (tests).
@@ -205,9 +232,23 @@ impl GoogleDrive {
         })
     }
 
-    /// Send with retry on throttling, server errors and transport failures. Returns the first response that
-    /// is not retryable; the caller maps 2xx and the status codes it expects.
+    /// [`send_unchecked`](Self::send_unchecked), with the final status mapped to the store's errors: only a
+    /// 2xx response comes back as `Ok`.
     fn send(
+        &self,
+        method: &str,
+        url: &Url,
+        headers: &[(&str, &str)],
+        body: Option<(&str, &[u8])>,
+        retry: Retry,
+    ) -> Result<Response> {
+        self.send_unchecked(method, url, headers, body, retry)
+            .and_then(check_status)
+    }
+
+    /// Send with retry on throttling, server errors and transport failures. Returns the first response that
+    /// is not retryable, whatever its status, for a caller that has its own meaning for some of them.
+    fn send_unchecked(
         &self,
         method: &str,
         url: &Url,
@@ -224,11 +265,11 @@ impl GoogleDrive {
                 Err(_) => false,
             };
             if !again || retry == Retry::No {
-                return outcome.and_then(check_status);
+                return outcome;
             }
             match delays.next() {
                 Some(d) => sleep(*d),
-                None => return outcome.and_then(check_status),
+                None => return outcome,
             }
         }
     }
@@ -293,6 +334,109 @@ impl GoogleDrive {
         }
         // A listing that never ends is a hostile or broken provider, not a big vault.
         Err(StoreError::Unavailable)
+    }
+
+    /// Every file in the folder, brought up to date with the changes feed when there is an index that is
+    /// still fresh, otherwise listed in full (and the feed's starting point taken first, so nothing that
+    /// happens during the listing is missed).
+    fn all_files(&self) -> Result<Vec<Remote>> {
+        let mut slot = self.index.lock().map_err(|_| StoreError::Unavailable)?;
+        if !slot.loaded {
+            slot.loaded = true;
+            slot.index = self.index_file.as_deref().and_then(Index::load);
+        }
+        if let Some(ix) = slot.index.as_mut() {
+            if ix.fresh(now_secs()) {
+                match self.follow_changes(ix) {
+                    Ok(()) => {
+                        self.save_index(ix);
+                        return Ok(ix.files.values().cloned().collect());
+                    }
+                    Err(Feed::Failed(e)) => return Err(e),
+                    Err(Feed::Rebuild) => {}
+                }
+            }
+            slot.index = None;
+        }
+        let token = self.start_token()?;
+        let files: HashMap<String, Remote> = self
+            .list_remote(None)?
+            .into_iter()
+            .map(|r| (r.id.clone(), r))
+            .collect();
+        let ix = Index {
+            token,
+            built: now_secs(),
+            files,
+        };
+        self.save_index(&ix);
+        let out = ix.files.values().cloned().collect();
+        slot.index = Some(ix);
+        Ok(out)
+    }
+
+    fn save_index(&self, ix: &Index) {
+        if let Some(path) = &self.index_file {
+            ix.save(path);
+        }
+    }
+
+    /// Where the changes feed starts from now.
+    fn start_token(&self) -> Result<String> {
+        let url = self.url("/drive/v3/changes/startPageToken", &[]);
+        let resp = self.send("GET", &url, &[], None, Retry::Yes)?;
+        let v: Value = serde_json::from_slice(&check_status(resp)?.body)
+            .map_err(|_| StoreError::Unavailable)?;
+        v["startPageToken"]
+            .as_str()
+            .filter(|t| plain_token(t))
+            .map(str::to_owned)
+            .ok_or(StoreError::Unavailable)
+    }
+
+    /// Ask Drive what changed since `ix.token` and apply it. The token only moves once the whole feed has
+    /// been read, so a failure half way replays the same changes next time.
+    fn follow_changes(&self, ix: &mut Index) -> std::result::Result<(), Feed> {
+        let mut page = ix.token.clone();
+        for _ in 0..MAX_LIST_PAGES {
+            let q = [
+                ("spaces", "appDataFolder"),
+                ("pageToken", page.as_str()),
+                ("pageSize", "1000"),
+                ("includeRemoved", "true"),
+                (
+                    "fields",
+                    "nextPageToken,newStartPageToken,changes(fileId,removed,file(id,name,size,createdTime,appProperties,trashed))",
+                ),
+            ];
+            let resp = self
+                .send_unchecked(
+                    "GET",
+                    &self.url("/drive/v3/changes", &q),
+                    &[],
+                    None,
+                    Retry::Yes,
+                )
+                .map_err(Feed::Failed)?;
+            // Drive refuses a token it no longer holds (expired, or from another account): start over.
+            if matches!(resp.status, 400 | 404 | 410) {
+                return Err(Feed::Rebuild);
+            }
+            let resp = check_status(resp).map_err(Feed::Failed)?;
+            let v: Value = serde_json::from_slice(&resp.body).map_err(|_| Feed::Rebuild)?;
+            let changes = v["changes"].as_array().ok_or(Feed::Rebuild)?;
+            ix.apply(changes);
+            match (v["nextPageToken"].as_str(), v["newStartPageToken"].as_str()) {
+                (Some(next), _) if plain_token(next) => page = next.to_owned(),
+                (None, Some(done)) if plain_token(done) => {
+                    ix.token = done.to_owned();
+                    return Ok(());
+                }
+                _ => return Err(Feed::Rebuild),
+            }
+        }
+        // A feed that never ends is a hostile or broken provider, not a busy vault.
+        Err(Feed::Failed(StoreError::Unavailable))
     }
 
     fn forget(&self, path: &str) {
@@ -465,14 +609,18 @@ fn check_status(r: Response) -> Result<Response> {
     }
 }
 
+/// A Drive id or page token goes into URLs and files: only a plain token of a sane length is accepted.
+fn plain_token(t: &str) -> bool {
+    !t.is_empty()
+        && t.len() <= MAX_TOKEN
+        && t.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+}
+
 fn parse_remote(f: &Value) -> Option<Remote> {
     let id = f["id"].as_str()?;
     // Ids go into URL paths: refuse anything that is not a plain token.
-    if id.is_empty()
-        || !id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-    {
+    if !plain_token(id) {
         return None;
     }
     let name = f["name"].as_str()?;
@@ -613,7 +761,7 @@ impl BlobStore for GoogleDrive {
     fn list(&self, prefix: &str) -> Result<Vec<Entry>> {
         validate_prefix(prefix)?;
         let mut oldest: BTreeMap<String, Remote> = BTreeMap::new();
-        for r in self.list_remote(None)? {
+        for r in self.all_files()? {
             match oldest.get(&r.name) {
                 Some(cur) if cur.age_key() <= r.age_key() => {}
                 _ => {

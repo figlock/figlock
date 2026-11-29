@@ -342,9 +342,16 @@ impl figlock_store::TokenSource for Tokens {
 #[cfg(feature = "gdrive")]
 #[uniffi::export]
 impl DriveStore {
+    /// `index_path` is a file the store may keep its listing in between runs, so a sync that finds nothing new
+    /// is one small request (FIG-283). It belongs to the signed-in account: the app removes it on sign-in and
+    /// sign-out. `None` lists everything every time.
     #[uniffi::constructor]
-    pub fn new(tokens: Arc<dyn AccessTokens>) -> Arc<Self> {
-        Arc::new(DriveStore(figlock_store::GoogleDrive::new(Tokens(tokens))))
+    pub fn new(tokens: Arc<dyn AccessTokens>, index_path: Option<String>) -> Arc<Self> {
+        let drive = figlock_store::GoogleDrive::new(Tokens(tokens));
+        Arc::new(DriveStore(match index_path {
+            Some(path) => drive.with_index_file(path),
+            None => drive,
+        }))
     }
 }
 

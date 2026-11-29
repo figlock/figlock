@@ -151,7 +151,12 @@ pub fn open_drive() -> Res<Box<dyn BlobStore>> {
     let source = oauth.token_source(figlock_store::Credentials {
         refresh_token: token.to_string(),
     });
-    Ok(Box::new(GoogleDrive::new(source)))
+    let drive = GoogleDrive::new(source);
+    // Remember the listing between runs, so a sync that finds nothing new is one small request (FIG-283).
+    Ok(Box::new(match config::drive_index_file() {
+        Ok(file) => drive.with_index_file(file),
+        Err(_) => drive,
+    }))
 }
 
 #[cfg(test)]

@@ -283,6 +283,10 @@ seen newer state syncs, and is listed in the threat model (S5, S6). It cannot fo
 - While the app is open: poll `vault.json` and the log folders every 15 seconds, and use the local file
   watcher or the Drive changes feed where available. New remote changes MUST be visible within 30 seconds
   (PRD NFR).
+- The Drive adapter lists through the changes feed (ADR-0052): it keeps the files it has seen and a page token, so a
+  poll that finds nothing new is one small request. It lists the folder in full when it has no token, the feed
+  refuses the token or answers something unexpected, and at least once a day. The listing stays "may be stale but
+  eventually complete"; nothing in the sync rules above depends on how it is produced.
 - Local writes are batched into one op file at most every 2 seconds while editing, immediately on lock,
   quit and sleep, and never split a single user action across files.
 - A committed local write is pushed to every remote at once, not at the next poll (ADR-0047). The first write
