@@ -21,7 +21,7 @@ public struct AutofillAccess: Sendable {
     private let now: @Sendable () -> Date
 
     public init(
-        vault: LocalVault, keeper: SecretKeyKeeper, quick: QuickUnlock, deviceName: String = "iPhone",
+        vault: LocalVault, keeper: SecretKeyKeeper, quick: QuickUnlock, deviceName: String = DeviceNoun.current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         precondition(vault.access == .readOnly, "the extension opens the vault read-only")

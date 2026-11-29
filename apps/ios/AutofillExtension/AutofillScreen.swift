@@ -54,7 +54,10 @@ struct AutofillScreen: View {
             .navigationTitle("FigLock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
+                ToolbarItem(placement: .cancellationAction) {
+                    // Esc closes the sheet on an iPad with a hardware keyboard.
+                    Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
+                }
             }
         }
     }
@@ -114,9 +117,19 @@ struct CredentialListView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                // A full height row for a finger or a pointer, with the pointer highlight of a list row.
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .hoverEffect(.highlight)
             }
         }
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always))
+        // Return in the search field fills the first login shown (a keyboard on an iPad, FIG-272).
+        .onSubmit(of: .search) {
+            let first = ReturnKeyFill.item(
+                visible: model.visible, query: model.query, unmatchedSite: model.unmatchedSite)
+            if let first { model.pick(first) }
+        }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
     }

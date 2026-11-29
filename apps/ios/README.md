@@ -6,7 +6,8 @@ for iPhone and iPad (ADR-0048), iOS 18 or later.
 ```
 App/                  the app target
 AutofillExtension/    the credential provider extension (read-only, Face ID only, ADR-0041); with no login matching the site it lists
-                      every login newest first under "No saved login for <site>", with search
+                      every login newest first under "No saved login for <site>", with search; on an iPad Esc closes the sheet and
+                      Return in search fills the first login (only with a query or a real site match)
 Shared/               Swift package wrapping the generated bindings; used by both targets
 scripts/              build-xcframework.sh, run-simulator.sh
 project.yml           XcodeGen spec; the .xcodeproj is generated and never committed or hand edited
