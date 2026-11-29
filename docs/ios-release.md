@@ -1,4 +1,4 @@
-# Releasing the iPhone app to TestFlight
+# Releasing the iPhone and iPad app to TestFlight
 
 A version tag builds the iPhone app and uploads it to App Store Connect, where it appears in TestFlight for your
 internal testers (FIG-175). `release-ios.yml` does it, next to `release.yml` (Mac app and CLI) on the same `v*` tag.
@@ -66,6 +66,12 @@ per-build encryption answer and there is no compliance code to store. Keep Franc
 If Apple ever issues an `ITSEncryptionExportComplianceCode` (for example after documentation is accepted), set it as a
 repository variable named `ITS_EXPORT_COMPLIANCE_CODE` (Settings, Secrets and variables, Actions, Variables; it is an
 identifier, not a secret). The workflow writes it into `Info.plist` when the variable is set.
+
+## Checking a build on an iPad
+
+The build is universal, so the same TestFlight build installs on an iPad (FIG-278). Install it from the TestFlight app
+on the iPad and check: the vault opens in three columns in landscape, Settings opens as a sheet, the lock screen
+appears when the app is put in the background, and the version and build number match the iPhone's.
 
 ## Checking a build on the phone
 

@@ -99,7 +99,7 @@ private struct SidebarColumn: View {
             }
             .padding(.horizontal, FLSpace.s4)
             .padding(.vertical, FLSpace.s2)
-            .background(.bar)
+            .background(FLColor.bg)
         }
     }
 
