@@ -242,7 +242,8 @@ public final class GoogleAccessTokens: AccessTokens, @unchecked Sendable {
     /// Where the Drive store keeps its listing between syncs, so a sync with nothing new is one small request
     /// (FIG-283). It describes one account's files, so signing in, signing out and forgetting the grant remove it.
     public static var driveIndexFile: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let base =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("FigLock", isDirectory: true).appendingPathComponent("drive-index.json")
     }
