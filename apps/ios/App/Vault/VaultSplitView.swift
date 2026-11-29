@@ -9,6 +9,8 @@ struct VaultSplitView: View {
     let sync: SyncModel
 
     @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var isLandscape = true
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let browser = unlocked.browser {
@@ -22,12 +24,20 @@ struct VaultSplitView: View {
                 DetailColumn(browser: browser, navigation: navigation, copier: unlocked.copier)
             }
             .navigationSplitViewStyle(.balanced)
-            // Wide windows dock the sidebar; a tall one (11 inch portrait) starts with it hidden (ADR-0048). A
-            // rotation or resize applies the same rule; opening the sidebar by hand holds until the next change.
+            // Wide windows dock the sidebar; a tall one (11 inch portrait) starts with it hidden (ADR-0048), and so does
+            // any window at an accessibility text size, where a docked sidebar is too narrow for its own labels
+            // (FIG-319). A rotation, resize or text size change applies the same rule; opening the sidebar by hand
+            // holds until the next change.
             .onGeometryChange(for: Bool.self) {
                 $0.size.width > $0.size.height
             } action: { landscape in
-                columns = landscape ? .all : .doubleColumn
+                isLandscape = landscape
+                let large = typeSize.isAccessibilitySize
+                // The next turn of the run loop: the split view ignores a change made before its first layout.
+                Task { @MainActor in columns = Self.visibility(landscape: landscape, largeText: large) }
+            }
+            .onChange(of: typeSize.isAccessibilitySize) { _, large in
+                columns = Self.visibility(landscape: isLandscape, largeText: large)
             }
             .sheet(isPresented: $navigation.showsSettings) {
                 NavigationStack {
@@ -43,6 +53,12 @@ struct VaultSplitView: View {
         } else {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(FLColor.bg)
         }
+    }
+}
+
+extension VaultSplitView {
+    fileprivate static func visibility(landscape: Bool, largeText: Bool) -> NavigationSplitViewVisibility {
+        landscape && !largeText ? .all : .doubleColumn
     }
 }
 
@@ -92,6 +108,7 @@ private struct SidebarColumn: View {
                     Label("Settings", systemImage: "gearshape")
                         .font(FLFont.ui(FLText.md))
                         .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(FLColor.text)

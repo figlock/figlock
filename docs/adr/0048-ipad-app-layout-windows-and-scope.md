@@ -54,6 +54,7 @@ that runs iPadOS 18 has a Secure Enclave, and has Touch ID, Face ID or only a pa
   with three columns: **sidebar** (All, Favourites, kinds, tags, Recently deleted), **item list** (search and the
   filter chips where they still make sense), **detail**. With nothing selected the detail column shows an empty state
   that carries no item data. In portrait on an 11 inch the sidebar starts hidden and the person can open it.
+  The same holds at accessibility text sizes, where a docked sidebar is too narrow for its own labels (FIG-319).
 - Compact width (Split View 1/3, Slide Over, a narrow Stage Manager window): exactly the iPhone layout, `TabView`
   with Vault and Settings and a pushed detail. Resizing a window can cross the line at any time.
 - **Navigation state lives in a model, not in the view.** A per scene `@Observable` model holds the sidebar filter,
