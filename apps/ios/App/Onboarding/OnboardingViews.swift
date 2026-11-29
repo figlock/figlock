@@ -241,6 +241,7 @@ struct VerifyView: View {
 
 struct PairCodeView: View {
     @Bindable var model: OnboardingModel
+    @State private var scanning = false
 
     var body: some View {
         Screen(
@@ -255,6 +256,13 @@ struct PairCodeView: View {
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .font(FLFont.mono(FLText.md))
                 }
+                Button {
+                    scanning = true
+                } label: {
+                    Label("Scan QR code", systemImage: "qrcode.viewfinder")
+                }
+                .buttonStyle(SecondaryActionStyle()).disabled(model.busy)
+                .accessibilityIdentifier("pair-scan-qr")
                 ErrorNotice(model: model)
                 Busy(label: "Sending the request", busy: model.busy)
                 Button("Continue") { Task { await model.beginPairing() } }
@@ -264,6 +272,9 @@ struct PairCodeView: View {
             }
         }
         .onChange(of: model.code) { _, _ in model.clearError() }
+        .sheet(isPresented: $scanning) {
+            QRScannerSheet { scanned in Task { await model.pairFromScan(scanned) } }
+        }
     }
 }
 

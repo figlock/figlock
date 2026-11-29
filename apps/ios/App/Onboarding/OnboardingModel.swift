@@ -348,3 +348,17 @@ extension OnboardingModel {
         }
     }
 }
+
+extension OnboardingModel {
+    /// A scanned QR code: fill the field and go on as if the code had been typed. Anything that is not an
+    /// invite code is refused without touching storage.
+    func pairFromScan(_ scanned: String) async {
+        let text = scanned.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard inviteCodeIsValid(code: text) else {
+            errorText = "That QR code is not a FigLock pairing code. Scan the one in Settings, Devices, Add device."
+            return
+        }
+        code = text
+        await beginPairing()
+    }
+}
