@@ -84,8 +84,18 @@ struct VaultListView: View {
 struct FilterRail: View {
     let chips: [(title: String, scope: VaultScope)]
     @Binding var selection: VaultScope
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// At the accessibility sizes the chips keep their full text and the row scrolls sideways (FIG-277).
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView(.horizontal, showsIndicators: false) { rail }
+        } else {
+            rail
+        }
+    }
+
+    private var rail: some View {
         HStack(spacing: FLSpace.s2) {
             ForEach(chips, id: \.title) { chip in
                 let chosen = chip.scope == selection.forCompact
@@ -97,7 +107,10 @@ struct FilterRail: View {
                         .foregroundStyle(chosen ? FLColor.textOnPrimary : FLColor.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightMd)
+                        .padding(.horizontal, typeSize.isAccessibilitySize ? FLSpace.s4 : 0)
+                        .frame(
+                            maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, minHeight: FLSize.controlHeightMd
+                        )
                         .background(
                             chosen ? FLColor.primary : FLColor.surface,
                             in: RoundedRectangle(cornerRadius: FLRadius.lg))
@@ -168,7 +181,10 @@ struct ItemRow: View {
     /// The row is the selected one of the iPad list: light text on the primary highlight.
     var isSelected = false
     @Environment(VaultEditor.self) private var editor: VaultEditor?
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var unsynced: Bool { editor?.isUnsynced(item.id) == true }
+    /// At the accessibility sizes a title or subtitle wraps instead of ending in an ellipsis (FIG-277).
+    private var lineLimit: Int? { typeSize.isAccessibilitySize ? nil : 1 }
 
     var body: some View {
         HStack(spacing: FLSpace.s3) {
@@ -177,11 +193,11 @@ struct ItemRow: View {
                 Text(item.title)
                     .font(FLFont.ui(FLText.md, weight: FLWeight.semibold))
                     .foregroundStyle(isSelected ? FLColor.textOnPrimary : FLColor.text)
-                    .lineLimit(1)
+                    .lineLimit(lineLimit)
                 Text(item.subtitle)
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     .foregroundStyle(isSelected ? FLColor.textOnPrimary.opacity(0.85) : FLColor.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(lineLimit)
             }
             if unsynced {
                 Spacer(minLength: 0)
