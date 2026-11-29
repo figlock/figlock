@@ -6,7 +6,7 @@ import XCTest
 final class IPadVaultUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad layout")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -15,7 +15,7 @@ final class IPadVaultUITests: XCTestCase {
         app.launch()
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -114,13 +114,13 @@ final class IPadVaultUITests: XCTestCase {
 /// Onboarding and unlock are one centred column on an iPad, not stretched across the window (ADR-0048 decision 3).
 @MainActor
 final class IPadFormColumnUITests: XCTestCase {
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad layout")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
     }
 

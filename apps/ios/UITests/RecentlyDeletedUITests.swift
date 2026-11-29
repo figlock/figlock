@@ -6,7 +6,7 @@ import XCTest
 final class RecentlyDeletedUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-figlock-seed-demo", "-figlock-unlock-demo"]

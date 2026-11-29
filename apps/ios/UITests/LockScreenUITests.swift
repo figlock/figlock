@@ -5,7 +5,7 @@ import XCTest
 final class LockScreenUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-figlock-seed-demo"]

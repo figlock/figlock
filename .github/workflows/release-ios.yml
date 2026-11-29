@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: release
     timeout-minutes: 60
     steps:

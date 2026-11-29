@@ -7,7 +7,7 @@ final class RecoveryKeySettingsUITests: XCTestCase {
     private static let password = "demo-password-1"
     private var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-expose-new-key"]
