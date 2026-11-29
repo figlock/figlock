@@ -94,7 +94,8 @@ final class DriveConnection: NSObject, ASWebAuthenticationPresentationContextPro
             // An iPad can have several windows (ADR-0048): the sign-in sheet belongs to the one in front, not to
             // whichever scene the system lists first.
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            let scene = scenes.first { $0.activationState == .foregroundActive }
+            let scene =
+                scenes.first { $0.activationState == .foregroundActive }
                 ?? scenes.first { $0.activationState == .foregroundInactive } ?? scenes.first
             return scene?.keyWindow ?? scene?.windows.first ?? ASPresentationAnchor()
         }
