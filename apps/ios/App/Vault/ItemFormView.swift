@@ -88,8 +88,13 @@ struct ItemFormView: View {
                     TextField(spec.label, text: binding, axis: .vertical).lineLimit(3...12)
                         .font(FLFont.mono(FLText.base))
                 } else {
-                    TextField(spec.placeholder.isEmpty ? spec.label : spec.placeholder, text: binding)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    // The placeholder is the label, so it is drawn in a colour that passes the contrast audit.
+                    TextField(
+                        spec.label, text: binding,
+                        prompt: Text(spec.placeholder.isEmpty ? spec.label : spec.placeholder)
+                            .foregroundStyle(FLColor.textSecondary)
+                    )
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
             }
         }
@@ -103,10 +108,17 @@ struct ItemFormView: View {
         LabeledField(label: spec.label, hasTrailing: !spec.isMultiline || spec.offersGenerator) {
             Group {
                 if shown || spec.isMultiline {
-                    TextField(placeholder(stored: stored, removed: removed), text: binding, axis: .vertical)
-                        .lineLimit(1...(spec.isMultiline ? 10 : 3))
+                    TextField(
+                        spec.label, text: binding,
+                        prompt: Text(placeholder(stored: stored, removed: removed)).foregroundStyle(
+                            FLColor.textSecondary), axis: .vertical
+                    )
+                    .lineLimit(1...(spec.isMultiline ? 10 : 3))
                 } else {
-                    SecureField(placeholder(stored: stored, removed: removed), text: binding)
+                    SecureField(
+                        spec.label, text: binding,
+                        prompt: Text(placeholder(stored: stored, removed: removed)).foregroundStyle(
+                            FLColor.textSecondary))
                 }
             }
             .font(FLFont.mono(FLText.base))
@@ -134,6 +146,9 @@ struct ItemFormView: View {
             }
             .font(FLFont.ui(FLText.sm, weight: FLWeight.medium, relativeTo: .footnote))
             .foregroundStyle(removed ? FLColor.textLink : FLColor.danger)
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: FLSize.minTouchTarget, alignment: .leading)
+            .contentShape(Rectangle())
         }
     }
 

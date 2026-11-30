@@ -129,17 +129,21 @@ private struct SecretRow: View {
                 } else {
                     // Fixed-length dots, so the length of the secret is not leaked.
                     Text("••••••••••••").font(FLFont.mono(FLText.md)).foregroundStyle(FLColor.text)
-                        .accessibilityLabel("\(label) hidden")
+                        .accessibilityLabel("hidden")
                 }
                 if reveal.failed.contains(field) {
                     Text("Could not read this field.")
                         .font(FLFont.ui(FLText.sm, relativeTo: .footnote)).foregroundStyle(FLColor.danger)
                 }
             }
+            .frame(minHeight: FLSize.minTouchTarget, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture {
                 if let value = reveal.valueForCopy(field) { copier.copy(value, key: copyKey) }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Copies \(label.lowercased())")
+            .accessibilityAddTraits(.isButton)
             Spacer(minLength: FLSpace.s2)
             if copier.copiedKey == copyKey { CopiedMark() }
             Button {

@@ -88,14 +88,14 @@ struct FilterRail: View {
 
     /// At the accessibility sizes the chips keep their full text and the row scrolls sideways (FIG-277).
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            ScrollView(.horizontal, showsIndicators: false) { rail }
-        } else {
-            rail
+        // Equal width chips while the text fits, then the same chips at their own width in a row that scrolls.
+        ViewThatFits(in: .horizontal) {
+            rail(equalWidth: true).fixedSize(horizontal: false, vertical: true)
+            ScrollView(.horizontal, showsIndicators: false) { rail(equalWidth: false) }
         }
     }
 
-    private var rail: some View {
+    private func rail(equalWidth: Bool) -> some View {
         HStack(spacing: FLSpace.s2) {
             ForEach(chips, id: \.title) { chip in
                 let chosen = chip.scope == selection.forCompact
@@ -105,11 +105,9 @@ struct FilterRail: View {
                     Text(chip.title)
                         .font(FLFont.ui(FLText.md, weight: FLWeight.semibold))
                         .foregroundStyle(chosen ? FLColor.textOnPrimary : FLColor.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, typeSize.isAccessibilitySize ? FLSpace.s4 : 0)
+                        .padding(.horizontal, equalWidth ? FLSpace.s2 : FLSpace.s4)
                         .frame(
-                            maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, minHeight: FLSize.controlHeightMd
+                            maxWidth: equalWidth ? .infinity : nil, minHeight: FLSize.controlHeightMd
                         )
                         .background(
                             chosen ? FLColor.primary : FLColor.surface,

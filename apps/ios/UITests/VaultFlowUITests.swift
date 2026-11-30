@@ -1,0 +1,103 @@
+import XCTest
+
+/// FIG-172: the main path through the app on a simulator, from the lock screen to the lock screen again:
+/// unlock, search, edit, add, settings, lock. Runs against the made-up demo vault (`-figlock-seed-demo`).
+@MainActor
+final class VaultFlowUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-figlock-seed-demo"]
+        app.launch()
+    }
+
+    private func row(_ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    private func unlock() {
+        let field = app.secureTextFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        field.typeText("demo-password-1")
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["Unlock"].tap()
+        XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 30), "the vault list shows after unlock")
+    }
+
+    private func openSettings() {
+        let tab = app.tabBars.buttons["Settings"]
+        if tab.waitForExistence(timeout: 5) {
+            tab.tap()
+        } else {
+            app.buttons["sidebar-settings"].tap()
+        }
+    }
+
+    private func lockFromSettings() {
+        openSettings()
+        let lock = app.buttons["Lock"]
+        for _ in 0..<6 where !lock.isHittable { app.swipeUp() }
+        lock.tap()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 15), "the lock screen is back")
+    }
+
+    /// Unlock, search, edit an item, lock, unlock again: the edit survived the lock.
+    func testUnlockSearchEditLockAndUnlockAgain() {
+        unlock()
+
+        let search = app.textFields["vault-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("linear")
+        XCTAssertTrue(row("Linear").waitForExistence(timeout: 10))
+        XCTAssertFalse(row("Fastmail").exists, "search narrows the list")
+        row("Linear").tap()
+
+        app.buttons["Item actions"].tap()
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit Login"].waitForExistence(timeout: 5))
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText(" work")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Linear work"].waitForExistence(timeout: 10))
+
+        lockFromSettings()
+        unlock()
+        XCTAssertTrue(row("Linear work").exists, "the edit is still there after locking and unlocking")
+    }
+
+    /// A new note is saved and listed.
+    func testAddANote() {
+        unlock()
+        app.buttons["Add item"].tap()
+        let note = app.buttons["Note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Parking code")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(row("Parking code").waitForExistence(timeout: 10))
+    }
+
+    /// Every row of Settings is there and the ones that open a screen open it.
+    func testSettingsRowsOpen() {
+        unlock()
+        openSettings()
+        for id in [
+            "settings-face-id", "settings-password-health", "settings-appearance", "settings-import",
+            "settings-export", "about-figlock",
+        ] {
+            let element = app.buttons[id]
+            for _ in 0..<6 where !element.exists { app.swipeUp() }
+            XCTAssertTrue(element.exists, "\(id) is in Settings")
+        }
+        app.buttons["about-figlock"].tap()
+        XCTAssertTrue(app.navigationBars["About FigLock"].waitForExistence(timeout: 5))
+    }
+}
