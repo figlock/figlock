@@ -60,6 +60,14 @@ final class SyncModel {
 
     func row(id: String) -> Row? { rows.first { $0.id == id } }
 
+    /// Where a pairing invite goes: the first place this phone mirrors to (Google Drive before a folder), opened for the
+    /// invite. Nil when there is no such place or it cannot be opened right now.
+    func openPairingRemote() async -> RemoteSyncCoordinator.OpenedRemote? {
+        let entries = list.entries()
+        guard let entry = entries.first(where: { $0.kind == .drive }) ?? entries.first else { return nil }
+        return await coordinator.openRemote(entry)
+    }
+
     /// The one line for the vault list and the Settings value.
     var summary: String {
         guard !rows.isEmpty else { return "This \(DeviceNoun.current) only" }

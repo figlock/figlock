@@ -20,6 +20,7 @@ mod error;
 mod generator;
 mod health;
 mod import;
+mod invite;
 mod join;
 mod quick;
 mod recovery;
@@ -38,6 +39,7 @@ pub use generator::{
 };
 pub use health::{BreachCheck, BreachHit, HealthFinding, HealthSummary, RangeAnswer};
 pub use import::{ImportFailure, ImportPlan, ImportPreview, prepare_import};
+pub use invite::{ApprovalFiles, InviteHandle, InviteRequest, InviteStart, qr_modules};
 pub use join::{
     JoinHandle, JoinOutcome, JoinStart, RequestFile, fingerprint_of, invite_code_canonical,
     invite_code_is_valid, invite_path, start_join,

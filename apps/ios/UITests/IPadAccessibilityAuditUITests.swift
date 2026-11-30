@@ -41,7 +41,7 @@ final class IPadAccessibilityAuditUITests: XCTestCase {
     private func openSettings() {
         let settings = app.buttons["sidebar-settings"]
         if !settings.waitForExistence(timeout: 3) {
-            app.buttons["Show Sidebar"].tap()
+            app.buttons["Show Sidebar"].firstMatch.tap()
             XCTAssertTrue(settings.waitForExistence(timeout: 5))
         }
         settings.tap()

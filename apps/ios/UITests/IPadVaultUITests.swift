@@ -67,6 +67,30 @@ final class IPadVaultUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
     }
 
+    /// FIG-325: in portrait, opening the sidebar by hand must not squeeze the detail into a sliver where its labels and
+    /// values wrap a few letters to a line.
+    func testPortraitWithTheSidebarOpenKeepsTheDetailReadable() {
+        row("Fastmail").tap()
+        XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
+        // The split view settles after a rotation before its toolbar answers.
+        let toggle = app.buttons["Show Sidebar"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the sidebar button: \(app.debugDescription)")
+        toggle.tap()
+        XCTAssertTrue(app.staticTexts["Recently deleted"].waitForExistence(timeout: 5), "the sidebar opened")
+        Thread.sleep(forTimeInterval: 1)
+        attach("ipad-portrait-sidebar-open")
+        let actions = app.buttons["Item actions"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        // The detail keeps the width of the window: its action button stays at the right edge, and the username row
+        // stays one line tall instead of wrapping letters in a sliver.
+        XCTAssertGreaterThan(actions.frame.minX, app.frame.width - 120, "the detail is not pushed aside")
+        let username = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Username'")).firstMatch
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(username.frame.width, 300, "the detail keeps a readable width")
+    }
+
     func testSettingsOpensFromTheFootOfTheSidebar() {
         XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))
         app.buttons["sidebar-settings"].tap()

@@ -1,0 +1,56 @@
+import XCTest
+
+/// FIG-326: Settings > Devices > Add a device shows the pairing code and QR on the made-up demo vault, with a folder
+/// remote to hold the invite. The new device's side is covered by the `DeviceInvite` tests in `Shared`. Runs on an
+/// iPhone and an iPad. Every value is made up.
+@MainActor
+final class AddDeviceUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        // On an iPad Settings is at the foot of the sidebar, which is docked in landscape.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app = XCUIApplication()
+        app.launchArguments = ["-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-demo-remotes"]
+        app.launch()
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func openDevices() {
+        // The iPhone has a Settings tab, the iPad a button at the foot of the sidebar.
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let settings = isPad ? app.buttons["sidebar-settings"] : app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        settings.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Devices'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 10))
+    }
+
+    func testAddADeviceShowsAPairingCodeAndAQRThenCancelCloses() {
+        openDevices()
+        app.buttons["devices-add"].tap()
+        let code = app.staticTexts["add-device-code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 20))
+        // Five groups of four, like the desktop shows.
+        XCTAssertNotNil(
+            code.label.range(of: #"^[0-9A-Z]{4}(-[0-9A-Z]{4}){4}$"#, options: .regularExpression), "code: \(code.label)"
+        )
+        XCTAssertTrue(
+            app.images["QR code for the pairing code"].exists
+                || app.otherElements["QR code for the pairing code"].exists)
+        XCTAssertTrue(app.staticTexts["Waiting for the new device"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "add-device-code"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["add-device-close"].tap()
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
+        XCTAssertFalse(code.exists)
+    }
+}

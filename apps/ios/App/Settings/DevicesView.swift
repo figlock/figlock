@@ -68,6 +68,7 @@ final class DevicesModel {
 
 struct DevicesView: View {
     @State private var model: DevicesModel
+    @State private var adding = false
 
     init(context: SettingsContext) {
         _model = State(initialValue: DevicesModel(context: context))
@@ -89,7 +90,7 @@ struct DevicesView: View {
             } header: {
                 FLSectionHeader("Devices that can open your vault")
             } footer: {
-                Text("To add a device, choose Join my vault by pairing on it.")
+                Text("On the new device, choose Join my vault by pairing, then add it here.")
             }
             .flTileRows()
 
@@ -105,6 +106,22 @@ struct DevicesView: View {
         }
         .flTileList()
         .navigationTitle("Devices")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    adding = true
+                } label: {
+                    Label("Add a device", systemImage: "plus")
+                }
+                .accessibilityIdentifier("devices-add")
+            }
+        }
+        .sheet(isPresented: $adding) {
+            AddDeviceSheet(context: model.context)
+        }
+        .onChange(of: adding) { _, isAdding in
+            if !isAdding { model.reload() }
+        }
         .onAppear { model.reload() }
     }
 }

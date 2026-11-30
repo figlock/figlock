@@ -136,6 +136,10 @@ public struct SettingsService: Sendable {
         return text
     }
 
+    /// The Secret Key an approval seals for the new device: the typed one, else the one this phone keeps. Throws
+    /// `secretKeyNeeded` when neither is there or the text is not a well formed key.
+    public func approvalSecretKey(typed: String?) throws -> String { try secretKeyText(typed: typed) }
+
     /// The printable Recovery Key page for `draft` as a PDF, dated today.
     public func recoveryKitPage(_ draft: RecoveryDraft, storage: String) throws -> Data {
         let date = String(ISO8601DateFormatter().string(from: now()).prefix(10))
