@@ -27,7 +27,13 @@ final class AddDeviceUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
         settings.tap()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Devices'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        // The settings list is lazy: on an iPad the Devices row starts below the fold and does not exist yet.
+        var swipes = 0
+        while !row.waitForExistence(timeout: 2) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(row.exists)
         row.tap()
         XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 10))
     }
