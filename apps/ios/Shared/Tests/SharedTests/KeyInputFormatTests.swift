@@ -17,7 +17,14 @@ private let key = "FL1-ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789"
 }
 
 @Test func aTypedDashNeverDoublesAndThePastedKeyIsKept() {
-    #expect(FigLockCore.formattedKey("FL1-ABCD-", caret: 9).text == "FL1-ABCD")
+    #expect(FigLockCore.formattedKey("FL1-ABCD-", caret: 9).text == "FL1-ABCD-")
+    #expect(FigLockCore.formattedKey("FL1-ABCD--", caret: 10).text == "FL1-ABCD-")
+    #expect(FigLockCore.formattedKey("FL1-AB-", caret: 7).text == "FL1-AB")
+    var typed = ""
+    for character in key {
+        typed.append(character)
+        #expect(FigLockCore.formattedKey(typed, caret: typed.count).text == typed)
+    }
     #expect(FigLockCore.formattedKey(key, caret: key.count).text == key)
 }
 

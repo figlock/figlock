@@ -14,8 +14,8 @@ fn is_separator(c: char) -> bool {
 /// The formatted text and where the caret goes in it. `caret` is a count of `char`s into `text` and is
 /// clamped to its length; the returned caret is a count of `char`s into the returned text.
 ///
-/// A dash is added only once a character follows it, so Backspace over the end of the text always shortens
-/// it. Text that does not start like a key (after the first one or two letters settle it) is returned
+/// A dash is added only once a character follows it, and a typed trailing dash is kept only at a group
+/// boundary (then the caret goes to the end), so Backspace over the end of the text always shortens it. Text that does not start like a key (after the first one or two letters settle it) is returned
 /// untouched, apart from being left as typed, so nothing is ever mangled.
 pub fn format_key_input(text: &str, caret: usize) -> (String, usize) {
     let mut chars: Vec<char> = Vec::new();
@@ -56,6 +56,13 @@ pub fn format_key_input(text: &str, caret: usize) -> (String, usize) {
             out_caret = out.chars().count();
         }
     }
+    // A dash the user typed right at a group boundary is kept, so a correctly dashed key typed one
+    // character at a time is never rewritten under the keyboard. Anything else typed is dropped.
+    let at_boundary = keep >= prefix.len() && (keep - prefix.len()).is_multiple_of(4);
+    if text.ends_with('-') && at_boundary && keep < prefix.len() + body_len {
+        out.push('-');
+        out_caret = out.chars().count();
+    }
     (out, out_caret)
 }
 
@@ -79,6 +86,24 @@ mod tests {
     }
 
     #[test]
+    fn a_correctly_dashed_key_typed_with_its_dashes_is_never_rewritten() {
+        for full in [KEY, RECOVERY] {
+            let mut s = String::new();
+            for c in full.chars() {
+                s.push(c);
+                let (f, caret) = format_key_input(&s, s.chars().count());
+                // Only the dash that follows a full group may be added, never changed.
+                if f != s {
+                    assert_eq!(f, format!("{}-{}", &s[..s.len() - 1], c), "at {s}");
+                    s = f;
+                }
+                assert_eq!(caret, s.chars().count());
+            }
+            assert_eq!(s, full);
+        }
+    }
+
+    #[test]
     fn typing_one_character_at_a_time_inserts_the_dashes() {
         assert_eq!(typed(KEY), KEY);
         assert_eq!(typed(RECOVERY), RECOVERY);
@@ -89,8 +114,13 @@ mod tests {
         assert_eq!(format_key_input("FL1", 3).0, "FL1");
         assert_eq!(format_key_input("FL1-ABCD", 8).0, "FL1-ABCD");
         assert_eq!(format_key_input("FL1-ABCDE", 9).0, "FL1-ABCD-E");
-        // Backspace over the last character of a group leaves no stray dash.
-        assert_eq!(format_key_input("FL1-ABCD-", 9).0, "FL1-ABCD");
+        // Backspacing the dash itself leaves no stray dash.
+        assert_eq!(format_key_input("FL1-ABCD", 8).0, "FL1-ABCD");
+        // A typed dash is kept at a group boundary, not elsewhere or at the full length.
+        assert_eq!(format_key_input("FL1-", 4).0, "FL1-");
+        assert_eq!(format_key_input("FL1-ABCD-", 9).0, "FL1-ABCD-");
+        assert_eq!(format_key_input("FL1-AB-", 7).0, "FL1-AB");
+        assert_eq!(format_key_input(&format!("{KEY}-"), 45).0, KEY);
     }
 
     #[test]
@@ -108,8 +138,8 @@ mod tests {
 
     #[test]
     fn a_typed_dash_is_ignored_and_never_doubles() {
-        assert_eq!(format_key_input("FL1-ABCD-", 9).0, "FL1-ABCD");
-        assert_eq!(format_key_input("FL1--", 5).0, "FL1");
+        assert_eq!(format_key_input("FL1-ABCD--", 10).0, "FL1-ABCD-");
+        assert_eq!(format_key_input("FL1--", 5).0, "FL1-");
         assert_eq!(format_key_input("FL1-AB-CD-E", 11).0, "FL1-ABCD-E");
     }
 
@@ -151,9 +181,9 @@ mod tests {
         let (t, c) = format_key_input("FL1-AB-EFGH", 6);
         assert_eq!(t, "FL1-ABEF-GH");
         assert_eq!(c, 6);
-        // A caret right after a dash that a reformat removed lands before the next character.
-        let (_, c) = format_key_input("FL1-ABCD-", 9);
-        assert_eq!(c, 8);
+        // A kept trailing dash puts the caret after it; a dropped one leaves it at the end.
+        assert_eq!(format_key_input("FL1-ABCD-", 9).1, 9);
+        assert_eq!(format_key_input("FL1-AB-", 7).1, 6);
         // A caret at 0 stays at 0 and one past the end is clamped.
         assert_eq!(format_key_input(KEY, 0).1, 0);
         assert_eq!(format_key_input(KEY, 999).1, KEY.len());
