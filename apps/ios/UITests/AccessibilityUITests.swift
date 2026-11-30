@@ -1,8 +1,9 @@
 import XCTest
 
 /// FIG-173: the accessibility pass as tests. Each screen is audited by Xcode (contrast, hit area, clipped text, labels,
-/// Dynamic Type) at the default size, at the largest accessibility size and in dark mode, and a screenshot of each is
-/// attached for pixel review. Runs against the made-up demo vault.
+/// Dynamic Type) at the default size, at the largest accessibility size and in dark mode. Runs against the made-up
+/// demo vault. No screenshots are attached: the app hides itself from in-process captures on purpose (DESIGN.md 8,
+/// `SecretScreen`), so they come out blank; pixel review uses `simctl io screenshot` instead.
 @MainActor
 final class AccessibilityUITests: XCTestCase {
     private enum Mode: String, CaseIterable {
@@ -28,12 +29,6 @@ final class AccessibilityUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, _ screen: String, _ mode: Mode) throws {
-        // Let the screen settle so the attachment shows rendered content, not a loading state.
-        Thread.sleep(forTimeInterval: 0.75)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "\(screen)-\(mode.rawValue)"
-        shot.lifetime = .keepAlways
-        add(shot)
         var found: [String] = []
         // Contrast does not depend on the text size, and the audit reports false positives on the large size
         // (text fields with a tall frame), so the largest size checks everything else.
