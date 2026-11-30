@@ -22,7 +22,7 @@ class. `LocalVault` opens the folder through the Rust folder store (atomic, crea
 with every platform): the app with `.readWrite`, the extension with `.readOnly`, which cannot write or create
 anything. `status()` tells onboarding (`noVault`), a damaged `vault.json`, an unreadable file and the recovery
 screen case (`missing`) apart; a folder that vanished is never recreated empty. The device-only check of the
-protection class belongs to the on-device tests (FIG-172); the simulator does not report it.
+protection class belongs to the on-device checklist (`docs/ios-device-checklist.md`); the simulator does not report it.
 
 ## Unlock
 
