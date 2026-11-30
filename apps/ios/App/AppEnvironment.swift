@@ -14,6 +14,7 @@ final class AppEnvironment {
     let keeper: SecretKeyKeeper
     let onboarding: Onboarding
     let identitySync: CredentialIdentitySync
+    let autofill: AutofillSetup
     let drive: DriveConnection
     let sync: SyncModel
     let settings: SettingsContext
@@ -58,6 +59,12 @@ final class AppEnvironment {
         let quick = QuickUnlock(container: container, chip: SecureEnclaveChip(accessGroup: Self.keychainGroup))
         let identitySync = CredentialIdentitySync()
         self.identitySync = identitySync
+        #if DEBUG
+            autofill = AutofillSetup(
+                status: DebugAutofillStatus.fromLaunch() ?? SystemAutofillStatus(), identities: identitySync)
+        #else
+            autofill = AutofillSetup(identities: identitySync)
+        #endif
         let driveSecrets = KeychainSecretStore(accessGroup: Self.keychainGroup)
         onboarding = Onboarding(
             vault: vault, keeper: keeper, quick: quick, identities: identitySync, driveGrants: driveSecrets)
@@ -75,7 +82,7 @@ final class AppEnvironment {
         settings = SettingsContext(
             lock: lock, service: SettingsService(vault: vault, keeper: keeper), settings: deviceSettings,
             onboarding: onboarding, drive: drive, sync: sync,
-            appearance: appearance)
+            appearance: appearance, autofill: autofill)
         #if DEBUG
             DebugSeed.freshIfRequested(self)
             DebugSeed.seedIfRequested(self)
@@ -85,3 +92,16 @@ final class AppEnvironment {
         #endif
     }
 }
+
+#if DEBUG
+    /// Debug builds only: `-figlock-autofill-on` and `-figlock-autofill-off` fix what the app believes about the
+    /// system AutoFill switch, so UI tests can see both states without touching iOS Settings.
+    enum DebugAutofillStatus {
+        static func fromLaunch() -> FixedAutofillStatus? {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-figlock-autofill-on") { return FixedAutofillStatus(enabled: true) }
+            if arguments.contains("-figlock-autofill-off") { return FixedAutofillStatus(enabled: false) }
+            return nil
+        }
+    }
+#endif

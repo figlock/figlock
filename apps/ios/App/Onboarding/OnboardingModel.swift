@@ -12,6 +12,8 @@ final class OnboardingModel {
         case create, secretKey, kit, verify, recovery
         case pairCode, pairWait, pairApproved
         case drive
+        /// Last step, only while AutoFill is off (FIG-324).
+        case autofill
     }
 
     /// Where the vault is read from while onboarding: Google Drive, or a folder picked in the Files picker (iCloud
@@ -84,11 +86,13 @@ final class OnboardingModel {
     let drive: DriveConnection
     private let deviceName: String
     let copier: ClipboardCopier
+    let autofill: AutofillSetup
 
     init(
-        service: Onboarding, lock: AppLock, drive: DriveConnection, deviceName: String,
+        service: Onboarding, lock: AppLock, drive: DriveConnection, deviceName: String, autofill: AutofillSetup,
         copier: ClipboardCopier = ClipboardCopier()
     ) {
+        self.autofill = autofill
         self.copier = copier
         self.service = service
         self.lock = lock
@@ -258,22 +262,12 @@ final class OnboardingModel {
 
     // MARK: Shared
 
-    func openVault(password: String, secretKey: String?) async {
-        let outcome = await lock.unlock(password: password, secretKey: secretKey)
-        lock.vaultDidChange()
-        switch outcome {
-        case .unlocked: clearSecrets()
-        case .wrongCredentials: errorText = "That password or Secret Key isn't right. Check them and try again."
-        default: errorText = "FigLock could not open the vault. Try again."
-        }
-    }
-
     private func removeKit() {
         if let kitURL { try? FileManager.default.removeItem(at: kitURL) }
         kitURL = nil
     }
 
-    private func clearSecrets() {
+    func clearSecrets() {
         closeFolder()
         password = ""
         confirmation = ""

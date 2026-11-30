@@ -32,6 +32,8 @@ struct FigLockApp: App {
                     case .active:
                         environment.lock.appWillEnterForeground()
                         environment.sync.startForeground()
+                        // The person may have turned AutoFill on in iOS Settings: prompts go away, QuickType catches up.
+                        Task { await environment.autofill.refresh() }
                     default: break
                     }
                 }

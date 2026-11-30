@@ -13,6 +13,7 @@ struct SeededVault {
     let session: VaultSession
     let log: VaultLog
     let itemIds: [String]
+    let secretKey: String
 
     func cleanup() { try? FileManager.default.removeItem(at: container.root) }
 
@@ -52,7 +53,7 @@ struct SeededVault {
             deviceName: "Test iPhone", deviceRecords: [created.deviceRecord()], nowMs: nowMs + 1_000_000)
         return SeededVault(
             container: container, vault: vault, session: outcome.session, log: VaultLog(store: store),
-            itemIds: ids)
+            itemIds: ids, secretKey: secretKey)
     }
 
     @MainActor

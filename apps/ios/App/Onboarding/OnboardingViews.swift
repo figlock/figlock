@@ -6,10 +6,14 @@ struct OnboardingRoot: View {
     @State private var model: OnboardingModel
 
     init(environment: AppEnvironment) {
-        _model = State(
-            initialValue: OnboardingModel(
-                service: environment.onboarding, lock: environment.lock, drive: environment.drive,
-                deviceName: UIDevice.current.name))
+        let model = OnboardingModel(
+            service: environment.onboarding, lock: environment.lock, drive: environment.drive,
+            deviceName: UIDevice.current.name, autofill: environment.autofill)
+        #if DEBUG
+            // UI tests look at the last step without creating a vault first.
+            if ProcessInfo.processInfo.arguments.contains("-figlock-autofill-step") { model.path = [.autofill] }
+        #endif
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -26,6 +30,7 @@ struct OnboardingRoot: View {
                     case .pairWait: PairWaitView(model: model)
                     case .pairApproved: PairApprovedView(model: model)
                     case .drive: DriveOpenView(model: model)
+                    case .autofill: AutofillStepView(model: model)
                     }
                 }
         }
