@@ -31,7 +31,16 @@ import Testing
     try await eventually { await store.cleared == 1 }
     sync.retry()
     try await Task.sleep(for: .milliseconds(100))
-    #expect(await store.replaced.count == 2 ? (await store.replaced.last?.isEmpty ?? false) : true)
+    #expect(await store.replaced.count == 1)
+}
+
+@MainActor
+@Test func retryBeforeAnyUpdateWritesNothing() async throws {
+    let store = RecordingStore()
+    let sync = CredentialIdentitySync(store: store)
+    sync.retry()
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(await store.replaced.isEmpty)
 }
 
 @MainActor

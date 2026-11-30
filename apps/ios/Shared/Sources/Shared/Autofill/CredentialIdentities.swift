@@ -74,7 +74,7 @@ public final class CredentialIdentitySync {
     private var tail: Task<Void, Never>?
     /// The items of the last `update`, so a write that failed (AutoFill was off, the system store was busy) can be
     /// tried again without waiting for the list to change (FIG-327).
-    private var latest: [VaultItem] = []
+    private var latest: [VaultItem]?
 
     public init(store: any CredentialIdentityStoring = SystemCredentialIdentityStore()) {
         self.store = store
@@ -82,7 +82,10 @@ public final class CredentialIdentitySync {
 
     /// Try the last known list again. A no-op while the system store already holds it. Called when the app returns
     /// to the foreground and when AutoFill is found turned on, since a login made before that never reached QuickType.
-    public func retry() { update(from: latest) }
+    public func retry() {
+        guard let latest else { return }
+        update(from: latest)
+    }
 
     public func update(from items: [VaultItem]) {
         latest = items
@@ -120,7 +123,7 @@ public final class CredentialIdentitySync {
     }
 
     public func clear() {
-        latest = []
+        latest = nil
         generation += 1
         lastDigest = nil
         pendingDigest = nil
