@@ -20,4 +20,12 @@ public enum FigLockCore {
     public static func isValidSecretKey(_ text: String) -> Bool {
         secretKeyIsValid(text: text)
     }
+
+    /// A Secret Key or Recovery Key as it should read in the field once `text` is typed or pasted: dashes after
+    /// every four characters, upper case. `caret` counts characters from the start. The Rust core owns the rules
+    /// so every app formats alike (FIG-323).
+    public static func formattedKey(_ text: String, caret: Int) -> (text: String, caret: Int) {
+        let out = FigLockFFI.formatKeyInput(text: text, caret: UInt32(max(0, caret)))
+        return (out.text, Int(out.caret))
+    }
 }

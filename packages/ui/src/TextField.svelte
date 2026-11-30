@@ -19,6 +19,11 @@
     /** A control that sits to the right of the input, such as Show or Choose. */
     trailing?: Snippet;
     oninput?: () => void;
+    /**
+     * Reshape what is typed or pasted (dashes in a key, say). Gets the text and the caret position and returns
+     * the text to show and the caret in it. The rules live outside the UI so every app shares them.
+     */
+    format?: (text: string, caret: number) => Promise<{ text: string; caret: number }>;
   };
 
   let {
@@ -37,6 +42,7 @@
     focus = false,
     trailing,
     oninput,
+    format,
   }: Props = $props();
 
   const id = $props.id();
@@ -45,6 +51,25 @@
   $effect(() => {
     if (focus) input?.focus();
   });
+
+  async function reshape() {
+    if (!format || !input) return;
+    const el = input;
+    const before = el.value;
+    const out = await format(before, el.selectionStart ?? before.length);
+    // Typing went on while the answer was on its way: that newer input is formatted by its own call.
+    if (el.value !== before) return;
+    if (out.text !== before) {
+      value = out.text;
+      el.value = out.text;
+      el.setSelectionRange(out.caret, out.caret);
+    }
+  }
+
+  function handleInput() {
+    oninput?.();
+    void reshape();
+  }
 </script>
 
 <div>
@@ -62,7 +87,7 @@
       {autocomplete}
       {disabled}
       {readonly}
-      {oninput}
+      oninput={handleInput}
       spellcheck="false"
       aria-required={required ? "true" : undefined}
       aria-invalid={error ? "true" : undefined}

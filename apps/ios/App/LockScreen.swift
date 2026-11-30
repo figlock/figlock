@@ -88,9 +88,7 @@ struct LockScreen: View {
         VStack(spacing: FLSpace.s4) {
             if needsSecretKey {
                 VStack(alignment: .leading, spacing: FLSpace.s1) {
-                    TextField("Secret Key (FL1-...)", text: $secretKey)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
+                    KeyInputField("Secret Key (FL1-...)", text: $secretKey)
                         .font(FLFont.mono(FLText.md))
                         .focused($focus, equals: .secretKey)
                         .padding(.horizontal, FLSpace.s3)

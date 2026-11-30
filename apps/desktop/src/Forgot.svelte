@@ -15,6 +15,7 @@
     forgotCommit,
     forgotFind,
     forgotPrepare,
+    formatKeyInput,
     recoveryCancel,
     saveEmergencyKit,
     type Found,
@@ -171,6 +172,7 @@
         bind:value={code}
         error={fieldError.code}
         placeholder="FLR1-XXXX-XXXX-..."
+        format={formatKeyInput}
         mono
         focus
       />

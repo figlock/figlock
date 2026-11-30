@@ -163,3 +163,24 @@ pub fn render_emergency_kit(
         render_kit(&info, &key).map_err(|_| FigLockError::InvalidInput)?;
     Ok(pdf.to_vec())
 }
+
+/// A Secret Key or Recovery Key as it should look in the field, and where the caret goes.
+#[derive(uniffi::Record)]
+pub struct KeyInputFormat {
+    pub text: String,
+    /// Characters from the start of `text`.
+    pub caret: u32,
+}
+
+/// Format a Secret Key (`FL1-...`) or Recovery Key (`FLR1-...`) while it is typed or pasted: dashes after every
+/// four characters, typed dashes and spaces dropped, upper case. `caret` is characters from the start of `text`.
+/// The same rules run on every app (FIG-323); this does not check the key.
+#[uniffi::export]
+pub fn format_key_input(text: String, caret: u32) -> KeyInputFormat {
+    let text = Zeroizing::new(text);
+    let (out, caret) = figlock_core::format_key_input(&text, caret as usize);
+    KeyInputFormat {
+        text: out,
+        caret: u32::try_from(caret).unwrap_or(u32::MAX),
+    }
+}

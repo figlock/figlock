@@ -24,6 +24,7 @@ mod import;
 mod invite;
 mod items;
 mod kdf;
+mod key_input;
 mod keys;
 mod kit;
 mod merge;
@@ -63,6 +64,7 @@ pub use invite::{
 };
 pub use items::{open_field, seal_field, unwrap_item_key, wrap_item_key};
 pub use kdf::{KdfParams, derive_pw_key};
+pub use key_input::format_key_input;
 pub use keys::{
     VaultKeys, derive_auk, derive_vault_keys, epoch_key, open_epoch_key, open_quick_unlock,
     open_revoked_name, seal_quick_unlock, unwrap_vk, wrap_vk,

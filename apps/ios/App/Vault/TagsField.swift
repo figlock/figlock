@@ -71,17 +71,17 @@ private struct TagChip: View {
     }
 }
 
-private struct FillsRowKey: LayoutValueKey {
+struct FillsRowKey: LayoutValueKey {
     static let defaultValue = false
 }
 
 extension View {
     /// In a `TagFlow`, let this view take the rest of its row (the text field).
-    fileprivate func tagFlowFillsRow() -> some View { layoutValue(key: FillsRowKey.self, value: true) }
+    func tagFlowFillsRow() -> some View { layoutValue(key: FillsRowKey.self, value: true) }
 }
 
 /// Chips wrap onto new lines; the view marked `tagFlowFillsRow` takes what is left of its row, at least 100 pt.
-private struct TagFlow: Layout {
+struct TagFlow: Layout {
     var spacing: CGFloat
 
     private func place(_ subviews: Subviews, width: CGFloat) -> (frames: [CGRect], height: CGFloat) {
@@ -119,5 +119,26 @@ private struct TagFlow: Layout {
                 at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                 proposal: ProposedViewSize(frame.size))
         }
+    }
+}
+
+/// The tags of an item as read-only chips that wrap onto new lines, whatever the text size (FIG-322).
+struct TagChips: View {
+    let tags: [String]
+
+    var body: some View {
+        TagFlow(spacing: FLSpace.s2) {
+            ForEach(tags, id: \.self) { tag in
+                Text(tag)
+                    .font(FLFont.ui(FLText.sm, weight: FLWeight.medium))
+                    .foregroundStyle(FLColor.text)
+                    .padding(.horizontal, FLSpace.s2).frame(minHeight: 28)
+                    .background(FLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: FLRadius.xs))
+                    .accessibilityIdentifier("tag-chip-\(tag)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("item-tags")
     }
 }

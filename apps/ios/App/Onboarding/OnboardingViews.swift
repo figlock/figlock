@@ -338,8 +338,7 @@ struct DriveOpenView: View {
                 )
                 .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
                 LabeledField(label: "Secret Key", hint: "From your Emergency Kit. Needed once on each new device.") {
-                    TextField("FL1-...", text: $model.typedSecretKey)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    KeyInputField("FL1-...", text: $model.typedSecretKey)
                         .font(FLFont.mono(FLText.md))
                 }
                 LabeledField(label: "Password") {

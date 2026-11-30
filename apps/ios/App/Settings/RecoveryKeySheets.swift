@@ -12,9 +12,7 @@ struct CredentialsSection: View {
             // No `.password` content type: it makes iOS offer "Save Password?" when the sheet closes, over the list.
             SecureField("Password", text: $model.password)
             if model.needsSecretKey {
-                TextField("Secret Key (FL1-...)", text: $model.secretKey)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
+                KeyInputField("Secret Key (FL1-...)", text: $model.secretKey)
             }
         }
         .flTileRows()

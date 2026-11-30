@@ -261,9 +261,7 @@ private struct RevokeSheet: View {
                     SecureField("Password", text: $password)
                         .textContentType(.password)
                     if needsSecretKey {
-                        TextField("Secret Key (FL1-...)", text: $secretKey)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
+                        KeyInputField("Secret Key (FL1-...)", text: $secretKey)
                     }
                 }
                 if let errorText {
