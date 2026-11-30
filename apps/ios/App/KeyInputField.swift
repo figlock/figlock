@@ -8,7 +8,9 @@ struct KeyInputField: View {
     let title: String
     @Binding var text: String
     var axis: Axis = .horizontal
-    @State private var selection: TextSelection?
+    /// Held outside `@State` so a caret move alone never re-renders the field mid-keystroke; that drops characters
+    /// from fast typing. The box is read and written only around a reformat.
+    @State private var box = SelectionBox()
 
     init(_ title: String, text: Binding<String>, axis: Axis = .horizontal) {
         self.title = title
@@ -17,7 +19,7 @@ struct KeyInputField: View {
     }
 
     var body: some View {
-        TextField(title, text: $text, selection: $selection, axis: axis)
+        TextField(title, text: $text, selection: Binding(get: { box.value }, set: { box.value = $0 }), axis: axis)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             .onChange(of: text) { _, new in reformat(new) }
@@ -30,12 +32,12 @@ struct KeyInputField: View {
         text = formatted.text
         let spot = formatted.text.index(
             formatted.text.startIndex, offsetBy: min(formatted.caret, formatted.text.count))
-        selection = TextSelection(insertionPoint: spot)
+        box.value = TextSelection(insertionPoint: spot)
     }
 
     /// Where the caret is in `new`, counted in characters; the end when the field reports none.
     private func caretOffset(in new: String) -> Int {
-        guard let selection else { return new.count }
+        guard let selection = box.value else { return new.count }
         switch selection.indices {
         case .selection(let range):
             guard range.upperBound <= new.endIndex else { return new.count }
@@ -44,4 +46,9 @@ struct KeyInputField: View {
             return new.count
         }
     }
+}
+
+/// A plain reference holder: changing `value` does not invalidate any view.
+final class SelectionBox {
+    var value: TextSelection?
 }

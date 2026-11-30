@@ -15,8 +15,9 @@ fn is_separator(c: char) -> bool {
 /// clamped to its length; the returned caret is a count of `char`s into the returned text.
 ///
 /// A dash is added only once a character follows it, and a typed trailing dash is kept only at a group
-/// boundary (then the caret goes to the end), so Backspace over the end of the text always shortens it. Text that does not start like a key (after the first one or two letters settle it) is returned
-/// untouched, apart from being left as typed, so nothing is ever mangled.
+/// boundary (then the caret goes to the end), so Backspace over the end of the text always shortens it.
+/// Text that does not start like a key (once the first one or two letters settle it) is returned as typed,
+/// so nothing is ever mangled.
 pub fn format_key_input(text: &str, caret: usize) -> (String, usize) {
     let mut chars: Vec<char> = Vec::new();
     let mut kept_before_caret = 0usize;

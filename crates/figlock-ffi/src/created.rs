@@ -173,7 +173,7 @@ pub struct KeyInputFormat {
 }
 
 /// Format a Secret Key (`FL1-...`) or Recovery Key (`FLR1-...`) while it is typed or pasted: dashes after every
-/// four characters, typed dashes and spaces dropped, upper case. `caret` is characters from the start of `text`.
+/// four characters, misplaced dashes and spaces dropped, upper case. `caret` is characters from the start of `text`.
 /// The same rules run on every app (FIG-323); this does not check the key.
 #[uniffi::export]
 pub fn format_key_input(text: String, caret: u32) -> KeyInputFormat {
