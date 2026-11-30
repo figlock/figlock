@@ -22,6 +22,9 @@ public final class DeviceInvite: @unchecked Sendable {
         case storage
         /// The vault refused: the invite expired, or the device is already in it.
         case failed
+        /// The device is in the vault but its record or answer has not reached the storage. `approve` again to retry
+        /// only the uploads; the invite stays open.
+        case uploadPending
     }
 
     /// `XXXX-XXXX-XXXX-XXXX-XXXX`, as text and as the QR code. Held only while the invite is open.
@@ -37,6 +40,7 @@ public final class DeviceInvite: @unchecked Sendable {
     private let releaseOnce: @Sendable () -> Void
     private let now: @Sendable () -> Date
     private var opened: Request?
+    private var pending: ApprovalFiles?
 
     private init(
         start: InviteStart, qrRows: [String], session: VaultSession, remote: any BlobStoreFfi,
@@ -109,8 +113,11 @@ public final class DeviceInvite: @unchecked Sendable {
     }
 
     /// Approve the opened request: the signed record first, then the sealed answer, then the inbox files go.
-    /// `secretKey` is the vault's (`SettingsService.approvalSecretKey`). The invite ends afterwards.
+    /// `secretKey` is the vault's (`SettingsService.approvalSecretKey`). The invite ends afterwards. If an upload
+    /// fails after the vault accepted the device, this throws `uploadPending` and the invite stays open: calling
+    /// `approve` again only repeats the uploads.
     public func approve(secretKey: String) throws {
+        if let pending { return try upload(pending) }
         guard opened != nil else { throw Failure.failed }
         let files: ApprovalFiles
         do {
@@ -122,15 +129,23 @@ public final class DeviceInvite: @unchecked Sendable {
         } catch {
             throw Failure.failed
         }
-        defer { releaseOnce() }
+        pending = files
+        try upload(files)
+    }
+
+    private func upload(_ files: ApprovalFiles) throws {
         do {
             try remote.putReplace(path: files.record.path, bytes: files.record.bytes)
             try local?.putReplace(path: files.record.path, bytes: files.record.bytes)
-            try remote.putNew(path: files.response.path, bytes: files.response.bytes)
+            do {
+                try remote.putNew(path: files.response.path, bytes: files.response.bytes)
+            } catch StoreFailure.Exists {}
         } catch {
-            throw Failure.storage
+            throw Failure.uploadPending
         }
+        pending = nil
         for path in files.remove { try? remote.delete(path: path) }
+        releaseOnce()
     }
 
     /// The person cancelled, declined, or the invite ran out: take its files out of the inbox.

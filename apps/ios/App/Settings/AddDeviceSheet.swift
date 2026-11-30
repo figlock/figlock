@@ -16,6 +16,8 @@ final class AddDeviceModel {
         case added(String)
         case expired
         case failed(String)
+        /// The device is in the vault but its answer has not reached the storage yet.
+        case uploadFailed(String)
     }
 
     private(set) var phase: Phase = .preparing
@@ -121,6 +123,8 @@ final class AddDeviceModel {
             if failure == .secretKeyNeeded {
                 phase = .asking(request)
                 approvalError = "That Secret Key is not well formed. It starts with FL1-."
+            } else if failure == .uploadPending {
+                phase = .uploadFailed(request.deviceName)
             } else {
                 finishInvite()
                 phase = .failed(Self.words(for: failure))
@@ -128,6 +132,22 @@ final class AddDeviceModel {
         } catch {
             finishInvite()
             phase = .failed(Self.words(for: .failed))
+        }
+    }
+
+    /// Repeat only the uploads after the device was added; the request is not approved a second time.
+    func retryUploads() async {
+        guard let invite, case .uploadFailed(let name) = phase else { return }
+        phase = .approving
+        do {
+            try await Task.detached { try invite.approve(secretKey: "") }.value
+            typedSecretKey = ""
+            self.invite = nil
+            remote = nil
+            phase = .added(name)
+            context.sync.noteLocalWrite()
+        } catch {
+            phase = .uploadFailed(name)
         }
     }
 
@@ -155,6 +175,8 @@ final class AddDeviceModel {
         case .notAllowed:
             return "This \(DeviceNoun.current) cannot add devices right now. It may have been removed from the vault."
         case .storage: return "FigLock could not reach where your vault is kept. Check your connection and try again."
+        case .uploadPending:
+            return "The device was added, but its answer has not reached where your vault is kept yet. Try again."
         case .failed: return "FigLock could not add the device. Nothing was changed. Try again with a new code."
         }
     }
@@ -224,6 +246,13 @@ struct AddDeviceSheet: View {
             Retry(text: "The code ran out. Make a new one.", model: model)
         case .failed(let text):
             Retry(text: text, model: model)
+        case .uploadFailed:
+            VStack(spacing: FLSpace.s4) {
+                Notice(text: AddDeviceModel.words(for: .uploadPending), isError: true)
+                Button("Try again") { Task { await model.retryUploads() } }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("add-device-retry-upload")
+            }
         }
     }
 }

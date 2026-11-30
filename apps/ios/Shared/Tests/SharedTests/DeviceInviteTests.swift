@@ -150,6 +150,48 @@ private struct Pairing {
     #expect(try pairing.remote.list(prefix: "inbox/").isEmpty)
 }
 
+@MainActor
+@Test func aFailedUploadKeepsTheInviteOpenAndRetryingDoesNotApproveAgain() async throws {
+    let pairing = try Pairing.make()
+    defer { pairing.cleanup() }
+    try pairing.seedRemote()
+    let flaky = FlakyResponseStore(wrapping: pairing.remote)
+    let invite = try DeviceInvite.open(session: pairing.seeded.session, remote: flaky, now: pairing.now)
+    let start = try pairing.join(code: invite.code, name: "Test iPad")
+    _ = try invite.checkForRequest()
+
+    flaky.failResponse = true
+    #expect(throws: DeviceInvite.Failure.uploadPending) { try invite.approve(secretKey: pairing.seeded.secretKey) }
+    #expect(try pairing.seeded.session.devices().count == 2, "the device was added once")
+    let inbox = try pairing.remote.list(prefix: "inbox/")
+    #expect(inbox.contains { $0.path.hasSuffix(".inv") }, "the invite is still open")
+
+    flaky.failResponse = false
+    try invite.approve(secretKey: "")
+    #expect(try pairing.seeded.session.devices().count == 2, "approve did not run again")
+    #expect(try pairing.remote.list(prefix: "inbox/").map(\.path) == [start.handle.responsePath()])
+    let records = try pairing.remote.list(prefix: "devices/").compactMap { try? pairing.remote.get(path: $0.path) }
+    let outcome = try start.handle.finish(
+        response: try pairing.remote.get(path: start.handle.responsePath()),
+        vaultJson: try pairing.remote.get(path: "vault.json"),
+        records: records, password: SeededVault.password, nowMs: UInt64(pairing.now().timeIntervalSince1970 * 1000) + 5)
+    #expect(outcome.secretKeyText == pairing.seeded.secretKey)
+}
+
+private final class FlakyResponseStore: BlobStoreFfi, @unchecked Sendable {
+    let inner: any BlobStoreFfi
+    var failResponse = false
+    init(wrapping inner: any BlobStoreFfi) { self.inner = inner }
+    func get(path: String) throws -> Data { try inner.get(path: path) }
+    func putNew(path: String, bytes: Data) throws {
+        if failResponse && path.hasSuffix(".resp") { throw StoreFailure.Unavailable }
+        try inner.putNew(path: path, bytes: bytes)
+    }
+    func putReplace(path: String, bytes: Data) throws { try inner.putReplace(path: path, bytes: bytes) }
+    func list(prefix: String) throws -> [BlobEntry] { try inner.list(prefix: prefix) }
+    func delete(path: String) throws { try inner.delete(path: path) }
+}
+
 private final class ClockBox: @unchecked Sendable {
     var date: Date
     init(_ date: Date) { self.date = date }
