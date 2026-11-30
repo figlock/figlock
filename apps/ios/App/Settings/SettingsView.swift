@@ -27,6 +27,23 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            // Only while FigLock is not a password provider; it goes away once the person turns it on (FIG-324).
+            if context.autofill.needsSetup {
+                Section {
+                    Button {
+                        Task { await context.autofill.openSystemSettings() }
+                    } label: {
+                        SettingsRow(symbol: "key.viewfinder", title: "Turn on AutoFill", value: "Off")
+                    }
+                    .accessibilityIdentifier("settings-autofill")
+                } header: {
+                    FLSectionHeader("AutoFill")
+                } footer: {
+                    Text("Fill your logins in Safari and other apps.")
+                }
+                .flTileRows()
+            }
+
             Section {
                 NavigationLink {
                     AutoLockView(context: context)

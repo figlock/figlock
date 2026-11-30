@@ -7,7 +7,7 @@ import Testing
 /// The AutoFill extension's logic: matching, the QuickType identities and the read-only Face ID open. Every
 /// value is generated for these tests.
 
-private func item(
+func autofillItem(
     _ id: String, kind: ItemKind = .login, user: String = "ada", urls: [String], deleted: Bool = false,
     updated: TimeInterval = 0
 ) -> VaultItem {
@@ -27,14 +27,14 @@ private func item(
 
 @Test func aLoginMatchesItsHostAndSubdomainsButNotSiblingsOrLookalikes() {
     let items = [
-        item("exact", urls: ["https://example.com"]),
-        item("parent", urls: ["example.com"], updated: 5),
-        item("sibling", urls: ["https://mail.example.com"]),
-        item("lookalike", urls: ["https://notexample.com"]),
-        item("evil", urls: ["https://example.com.evil.net"]),
-        item("tld", urls: ["https://com"]),
-        item("note", kind: .note, urls: ["https://example.com"]),
-        item("gone", urls: ["https://example.com"], deleted: true),
+        autofillItem("exact", urls: ["https://example.com"]),
+        autofillItem("parent", urls: ["example.com"], updated: 5),
+        autofillItem("sibling", urls: ["https://mail.example.com"]),
+        autofillItem("lookalike", urls: ["https://notexample.com"]),
+        autofillItem("evil", urls: ["https://example.com.evil.net"]),
+        autofillItem("tld", urls: ["https://com"]),
+        autofillItem("note", kind: .note, urls: ["https://example.com"]),
+        autofillItem("gone", urls: ["https://example.com"], deleted: true),
     ]
     let ids = ServiceMatch.matches(items, identifiers: ["accounts.example.com"]).map(\.id)
     #expect(ids == ["parent", "exact"])
@@ -48,17 +48,17 @@ private func item(
 
 @Test func exactHostsComeBeforeSubdomainMatches() {
     let items = [
-        item("sub", urls: ["https://accounts.example.com"], updated: 9),
-        item("exact", urls: ["https://example.com"], updated: 1),
+        autofillItem("sub", urls: ["https://accounts.example.com"], updated: 9),
+        autofillItem("exact", urls: ["https://example.com"], updated: 1),
     ]
     #expect(ServiceMatch.matches(items, identifiers: ["example.com"]).map(\.id) == ["exact", "sub"])
 }
 
 @Test func noMatchFallsBackToEveryLoginNewestFirstAndNamesTheSite() {
     let logins = [
-        item("old", urls: ["https://other.org"], updated: 1),
-        item("new", urls: [], updated: 9),
-        item("note", kind: .note, urls: [], updated: 99),
+        autofillItem("old", urls: ["https://other.org"], updated: 1),
+        autofillItem("new", urls: [], updated: 9),
+        autofillItem("note", kind: .note, urls: [], updated: 99),
     ]
     let none = ServiceMatch.suggestions(logins, identifiers: ["https://house.example.com/login"])
     #expect(none.items.map(\.id) == ["new", "old"])
@@ -71,7 +71,7 @@ private func item(
 
 /// Wait for a write that runs in a task of its own; fails the test if it never arrives. The budget is generous
 /// because CI runs the whole suite in parallel and a starved main actor can take tens of seconds to get to it.
-private func eventually(_ condition: @Sendable () async -> Bool) async throws {
+func eventually(_ condition: @Sendable () async -> Bool) async throws {
     for _ in 0..<2400 {
         if await condition() { return }
         try await Task.sleep(for: .milliseconds(50))
@@ -79,7 +79,7 @@ private func eventually(_ condition: @Sendable () async -> Bool) async throws {
     Issue.record("the condition never became true")
 }
 
-private actor RecordingStore: CredentialIdentityStoring {
+actor RecordingStore: CredentialIdentityStoring {
     private(set) var replaced: [[CredentialIdentity]] = []
     private(set) var cleared = 0
     private var succeeds = true
@@ -93,10 +93,10 @@ private actor RecordingStore: CredentialIdentityStoring {
 
 @Test func identitiesCarryDomainAndUsernameNeverASecret() {
     let identities = CredentialIdentity.identities(for: [
-        item("a", user: "ada", urls: ["https://www.example.com", "example.com", "https://other.org"]),
-        item("nouser", user: "", urls: ["https://example.com"]),
-        item("token", kind: .token, urls: ["https://example.com"]),
-        item("gone", urls: ["https://example.com"], deleted: true),
+        autofillItem("a", user: "ada", urls: ["https://www.example.com", "example.com", "https://other.org"]),
+        autofillItem("nouser", user: "", urls: ["https://example.com"]),
+        autofillItem("token", kind: .token, urls: ["https://example.com"]),
+        autofillItem("gone", urls: ["https://example.com"], deleted: true),
     ])
     #expect(
         identities == [
@@ -109,10 +109,10 @@ private actor RecordingStore: CredentialIdentityStoring {
 @Test func theSystemStoreIsWrittenOnlyWhenTheIdentitiesChange() async throws {
     let store = RecordingStore()
     let sync = CredentialIdentitySync(store: store)
-    let items = [item("a", urls: ["https://example.com"])]
+    let items = [autofillItem("a", urls: ["https://example.com"])]
     sync.update(from: items)
     sync.update(from: items)
-    sync.update(from: items + [item("b", urls: ["https://other.org"])])
+    sync.update(from: items + [autofillItem("b", urls: ["https://other.org"])])
     try await eventually { await store.replaced.count == 2 }
     sync.clear()
     try await eventually { await store.cleared == 1 }
@@ -125,7 +125,7 @@ private actor RecordingStore: CredentialIdentityStoring {
     let store = RecordingStore()
     await store.setSucceeds(false)
     let sync = CredentialIdentitySync(store: store)
-    let items = [item("a", urls: ["https://example.com"])]
+    let items = [autofillItem("a", urls: ["https://example.com"])]
     sync.update(from: items)
     try await eventually { await store.replaced.count == 1 }
     await store.setSucceeds(true)
@@ -143,7 +143,7 @@ private actor RecordingStore: CredentialIdentityStoring {
     defer { phone.cleanup() }
     let store = RecordingStore()
     let sync = CredentialIdentitySync(store: store)
-    let items = [item("a", urls: ["https://example.com"])]
+    let items = [autofillItem("a", urls: ["https://example.com"])]
     sync.update(from: items)
     try await eventually { await store.replaced.count == 1 }
     try await Task.sleep(for: .milliseconds(100))
@@ -169,7 +169,7 @@ private actor SlowOrderedStore: CredentialIdentityStoring {
 @Test func aClearDuringASlowWriteRunsAfterItAndTheSameVaultIsWrittenAgain() async throws {
     let store = SlowOrderedStore()
     let sync = CredentialIdentitySync(store: store)
-    let items = [item("a", urls: ["https://example.com"])]
+    let items = [autofillItem("a", urls: ["https://example.com"])]
     sync.update(from: items)
     try await eventually { await store.events == ["replace-start"] }
     sync.clear()

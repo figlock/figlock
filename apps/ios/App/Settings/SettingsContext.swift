@@ -43,10 +43,11 @@ final class SettingsContext {
     let drive: DriveConnection
     let sync: SyncModel
     let appearance: AppearanceModel
+    let autofill: AutofillSetup
 
     init(
         lock: AppLock, service: SettingsService, settings: DeviceSettings, onboarding: Onboarding,
-        drive: DriveConnection, sync: SyncModel, appearance: AppearanceModel
+        drive: DriveConnection, sync: SyncModel, appearance: AppearanceModel, autofill: AutofillSetup
     ) {
         self.lock = lock
         self.service = service
@@ -55,6 +56,7 @@ final class SettingsContext {
         self.drive = drive
         self.sync = sync
         self.appearance = appearance
+        self.autofill = autofill
     }
 
     /// The Drive store while this iPhone is signed in to Google, otherwise nil.

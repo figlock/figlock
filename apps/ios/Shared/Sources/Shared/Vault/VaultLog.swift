@@ -20,6 +20,16 @@ public struct VaultLog: Sendable {
     /// The stored `vault.json`, for the session to see whether it removes this device (FIG-318).
     func vaultJson() -> Data? { try? store.get(path: "vault.json") }
 
+    /// Show the session every device record in `devices/`, so a device that joined, or came back with new keys, on
+    /// another device shows in this one's list without a new unlock (FIG-321). A record the session already knows,
+    /// or one that does not verify, is skipped without a word.
+    func learnDevices(into session: VaultSession) {
+        guard let entries = try? store.list(prefix: "devices/") else { return }
+        for entry in entries {
+            if let bytes = try? store.get(path: entry.path) { try? session.addDeviceRecord(bytes: bytes) }
+        }
+    }
+
     /// Apply every file not yet applied. `applied` maps a device id to the highest sequence number already in the
     /// session, and is updated.
     public func apply(

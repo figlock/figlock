@@ -58,6 +58,7 @@ public final class VaultBrowser {
             }
             // A synced vault.json that names this device in its revoked list stops its writes at once.
             if let json = log?.vaultJson() { try? session.noteVaultJson(bytes: json) }
+            log?.learnDevices(into: session)
             let removed = (try? session.removedAtMs()).flatMap { $0 }
             let listing = try? session.items(includeDeleted: true)
             // Building the index is the slow part of the first search; do it now.
