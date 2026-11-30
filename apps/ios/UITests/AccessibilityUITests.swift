@@ -154,6 +154,9 @@ final class AccessibilityUITests: XCTestCase {
                 let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
                 scrollTo(app, element)
                 element.tap()
+                // Let the push transition finish: the audit reads colours mid-animation and reports false contrast issues.
+                XCTAssertTrue(app.navigationBars.buttons["Settings"].waitForExistence(timeout: 5))
+                Thread.sleep(forTimeInterval: 1)
                 try audit(app, name, mode)
                 app.navigationBars.buttons["Settings"].tap()
             }
