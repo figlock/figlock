@@ -10,6 +10,7 @@ const core = vi.hoisted(() => ({
   forgotPrepare: vi.fn(),
   forgotCommit: vi.fn(),
   forgotCancel: vi.fn(),
+  formatKeyInput: vi.fn(async (text: string, caret: number) => ({ text, caret })),
   checkKitKey: vi.fn(),
   recoveryPrepare: vi.fn(),
   recoveryCheck: vi.fn(),
@@ -81,6 +82,16 @@ async function toForgot() {
   await screen.findByDisplayValue("/Users/test/Vault");
   return user;
 }
+
+test("what is typed in the Recovery Key field is shaped by the core and the caret follows", async () => {
+  core.formatKeyInput.mockImplementationOnce(async () => ({ text: "FLR1-ABCD", caret: 9 }));
+  const user = await toForgot();
+  const field = screen.getByLabelText<HTMLInputElement>("Recovery Key");
+  await user.type(field, "x");
+  await waitFor(() => expect(field.value).toBe("FLR1-ABCD"));
+  expect(core.formatKeyInput).toHaveBeenCalledWith("x", 1);
+  expect(field.selectionStart).toBe(9);
+});
 
 async function openWithCode(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Recovery Key"), CODE);

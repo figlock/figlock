@@ -48,8 +48,7 @@ struct ItemDetailView: View {
             }
             if !item.tags.isEmpty {
                 Section {
-                    Text(item.tags.joined(separator: ", "))
-                        .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.text)
+                    TagChips(tags: item.tags)
                 } header: {
                     Text("Tags")
                 }

@@ -288,6 +288,20 @@ async fn forgot_commit(desk: State<'_, Desk>, touch_id: bool) -> CmdRes<VaultSta
     desk.forgot_commit(touch_id)
 }
 
+/// A Secret Key or Recovery Key as it should read once typed or pasted, with the caret in it (FIG-323). The
+/// rules are the core's, the same ones the iPhone and iPad apps run.
+#[tauri::command]
+fn format_key_input(text: String, caret: usize) -> KeyInputFormat {
+    let (text, caret) = figlock_core::format_key_input(&text, caret);
+    KeyInputFormat { text, caret }
+}
+
+#[derive(serde::Serialize)]
+struct KeyInputFormat {
+    text: String,
+    caret: usize,
+}
+
 #[tauri::command]
 async fn forgot_cancel(desk: State<'_, Desk>) -> CmdRes<()> {
     desk.forgot_cancel();
@@ -1091,6 +1105,7 @@ pub fn run() {
             forgot_prepare,
             forgot_commit,
             forgot_cancel,
+            format_key_input,
             recovery_prepare,
             recovery_check,
             save_recovery_kit,

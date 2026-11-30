@@ -240,3 +240,7 @@ export const forgotPrepare = (newPassword: string, newRecoveryKey: boolean) =>
 /** Stores the new credentials and unlocks. Needs the new Emergency Kit confirmed first. */
 export const forgotCommit = (touchId: boolean) => invoke<VaultState>("forgot_commit", { touchId });
 export const forgotCancel = () => invoke<void>("forgot_cancel");
+
+/** A Secret Key or Recovery Key as it should read once typed or pasted, and the caret in it. The core owns the rules. */
+export const formatKeyInput = (text: string, caret: number) =>
+  invoke<{ text: string; caret: number }>("format_key_input", { text, caret });

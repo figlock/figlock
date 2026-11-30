@@ -10,6 +10,7 @@ const core = vi.hoisted(() => ({
   forgotPrepare: vi.fn(),
   forgotCommit: vi.fn(),
   forgotCancel: vi.fn(),
+  formatKeyInput: vi.fn(async (text: string, caret: number) => ({ text, caret })),
   checkKitKey: vi.fn(),
   recoveryPrepare: vi.fn(),
   recoveryCheck: vi.fn(),

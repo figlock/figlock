@@ -78,8 +78,7 @@ struct ForgotPasswordView: View {
                 "The code you saved when you turned it on."
         ) {
             LabeledField(label: "Recovery Key", hint: "Starts with FLR1, then 14 groups of four characters.") {
-                TextField("FLR1-...", text: $model.recoveryKey, axis: .vertical)
-                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                KeyInputField("FLR1-...", text: $model.recoveryKey, axis: .vertical)
                     .font(FLFont.mono(FLText.md)).lineLimit(1...4)
                     .accessibilityLabel("Recovery Key")
             }
