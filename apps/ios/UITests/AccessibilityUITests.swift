@@ -1,9 +1,8 @@
 import XCTest
 
 /// FIG-173: the accessibility pass as tests. Each screen is audited by Xcode (contrast, hit area, clipped text, labels,
-/// Dynamic Type) at the default size, at the largest accessibility size and in dark mode. The app hides itself from
-/// in-process screenshots on purpose (design/DESIGN.md 8), so none are attached; pixel review uses `simctl io`.
-/// Runs against the made-up demo vault.
+/// Dynamic Type) at the default size, at the largest accessibility size and in dark mode, and a screenshot of each is
+/// attached for pixel review. Runs against the made-up demo vault.
 @MainActor
 final class AccessibilityUITests: XCTestCase {
     private enum Mode: String, CaseIterable {
@@ -29,6 +28,12 @@ final class AccessibilityUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, _ screen: String, _ mode: Mode) throws {
+        // Let the screen settle so the attachment shows rendered content, not a loading state.
+        Thread.sleep(forTimeInterval: 0.75)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "\(screen)-\(mode.rawValue)"
+        shot.lifetime = .keepAlways
+        add(shot)
         var found: [String] = []
         // Contrast does not depend on the text size, and the audit reports false positives on the large size
         // (text fields with a tall frame), so the largest size checks everything else.
@@ -100,9 +105,9 @@ final class AccessibilityUITests: XCTestCase {
             let app = launch(mode, ["-figlock-seed-demo", "-figlock-unlock-demo"])
             let fastmail = row(app, "Fastmail")
             XCTAssertTrue(app.textFields["vault-search"].waitForExistence(timeout: 30))
+            scrollTo(app, fastmail)
             Thread.sleep(forTimeInterval: 1.5)
             try audit(app, "vault", mode)
-            scrollTo(app, fastmail)
             fastmail.tap()
             XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
             try audit(app, "item", mode)
@@ -119,6 +124,7 @@ final class AccessibilityUITests: XCTestCase {
         for mode in Mode.allCases {
             let app = launch(mode, ["-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-seed-health"])
             XCTAssertTrue(app.textFields["vault-search"].waitForExistence(timeout: 30))
+            Thread.sleep(forTimeInterval: 1.5)
             app.tabBars.buttons["Settings"].tap()
             try audit(app, "settings", mode)
             for (id, name) in [
