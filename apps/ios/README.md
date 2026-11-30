@@ -54,7 +54,8 @@ simulator. The views are in `App/Vault`.
 ## iPad layout
 
 On a regular width window `VaultRootView` shows `VaultSplitView`: a sidebar (All, kinds, tags, Recently deleted,
-Settings at the foot), the item list and the detail. On compact width (iPhone, Split View 1/3, Slide Over) it shows
+Settings at the foot), the item list and the detail. The sidebar docks only in a landscape window wide enough for three columns and below the accessibility text sizes
+(`SplitLayout` in Shared, minimum column widths included); otherwise it slides over (`prominentDetail`, FIG-325). On compact width (iPhone, Split View 1/3, Slide Over) it shows
 the phone's tabs and stack. A window can cross that line at any time, so what the person is looking at (sidebar
 choice, search, selected item, list anchor) is one `VaultNavigation` per window that both layouts read and write
 (ADR-0048 decision 2); nothing in it is written to disk. The browser, the writer and the copier belong to the unlock,
@@ -128,7 +129,10 @@ AutoFill is found on. `VaultBrowser.reload` feeds the `devices/` records that ar
 `Shared/Sources/Shared/Settings` is the logic behind Settings, the screens are in `App/Settings` (the gear in the
 vault list). `DeviceSettings` keeps this phone's auto-lock time (5 minutes by default, no "never"), the appearance
 (System, Light or Dark; System by default, applied app-wide with `preferredColorScheme`) and device
-nicknames in the device folder. `SettingsService` revokes a device (`VaultSession.revokeDevice` in the Rust core,
+nicknames in the device folder. Settings > Devices > Add a device (`DeviceInvite`, the trusted side of pairing, `create_invite` and
+`InviteHandle` in `figlock-ffi`) shows the code and QR for a new device, asks Face ID or Touch ID before approving, and
+stores the invite in the first remote; a failed upload after approving is retried without approving again.
+`SettingsService` revokes a device (`VaultSession.revokeDevice` in the Rust core,
 ADR-0018: needs the password and the Secret Key, which the vault checks; the new files are written snapshot,
 records, `vault.json` last, then pushed when this phone is signed in to Drive), renders the Emergency Kit again from
 the kept Secret Key (`SecretKeyReveal`: Face ID or passcode first, the key masks after 10 s), and deletes the Drive
