@@ -15,6 +15,7 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 20))
         settings.tap()
         let row = app.buttons["settings-import"]
+        for _ in 0..<3 where !row.exists || !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.navigationBars["Import"].waitForExistence(timeout: 10))
