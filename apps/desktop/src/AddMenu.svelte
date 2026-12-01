@@ -49,7 +49,8 @@
 
 <svelte:window
   onpointerdown={(e) => {
-    if (menu && e.target instanceof Node && !menu.contains(e.target)) onclose();
+    const host = menu?.parentElement;
+    if (host && e.target instanceof Node && !host.contains(e.target)) onclose();
   }}
 />
 
