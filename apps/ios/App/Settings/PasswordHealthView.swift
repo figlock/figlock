@@ -48,7 +48,7 @@ struct PasswordHealthView: View {
                 FLSectionHeader("Known breaches")
             } footer: {
                 Text(
-                    "FigLock sends only the first 5 characters of a scrambled (SHA-1) fingerprint of each password to Have I Been Pwned, which replies with every match for that start. The match is made on this \(DeviceNoun.current), so neither your passwords nor their full fingerprints are sent."
+                    "Only the first 5 characters of a scrambled fingerprint of each password go to Have I Been Pwned. The match is made on this \(DeviceNoun.current)."
                 )
             }
             .flTileRows()
@@ -106,9 +106,7 @@ struct PasswordHealthView: View {
             } header: {
                 FLSectionHeader("Needs attention")
             } footer: {
-                Text(
-                    "\(count(health.rows.count, "item needs", "items need")) attention, out of \(count(health.checked, "password", "passwords"))."
-                )
+                Text("\(health.rows.count) of \(count(health.checked, "password", "passwords")) need attention.")
             }
             .flTileRows()
         }
@@ -125,7 +123,7 @@ struct PasswordHealthView: View {
     }
 }
 
-/// One item that needs attention: its title and a badge for each problem.
+/// One item that needs attention: its title and one line naming each problem.
 private struct HealthItemRow: View {
     let item: VaultItem
     let row: HealthRow
@@ -133,96 +131,35 @@ private struct HealthItemRow: View {
     var body: some View {
         HStack(spacing: FLSpace.s3) {
             TypeTile(kind: item.kind, size: 40)
-            VStack(alignment: .leading, spacing: FLSpace.s1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(FLFont.ui(FLText.md, weight: FLWeight.semibold)).foregroundStyle(FLColor.text).lineLimit(1)
-                FlowBadges(badges: badges)
+                Text(problems.joined(separator: " \u{B7} "))
+                    .font(FLFont.ui(FLText.sm, relativeTo: .footnote))
+                    .foregroundStyle(isSevere ? FLColor.danger : FLColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, FLSpace.s3)
+        .padding(.vertical, FLSpace.s2)
         .frame(minHeight: FLSize.controlHeightLg)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(item.title), \(badges.map(\.text).joined(separator: ", "))")
+        .accessibilityLabel("\(item.title), \(problems.joined(separator: ", "))")
     }
 
-    private var badges: [HealthBadge] {
-        var out: [HealthBadge] = []
-        if let times = row.breached {
-            let text = times == 1 ? "In 1 known breach" : "In \(times) known breaches"
-            out.append(HealthBadge(text: text, danger: true))
-        }
-        if row.weakBits != nil { out.append(HealthBadge(text: "Weak", danger: true)) }
+    /// Breached or weak passwords are the urgent ones; reused and old ones read as plain notes.
+    private var isSevere: Bool { row.breached != nil || row.weakBits != nil }
+
+    private var problems: [String] {
+        var out: [String] = []
+        if let times = row.breached { out.append(times == 1 ? "In 1 known breach" : "In \(times) known breaches") }
+        if row.weakBits != nil { out.append("Weak") }
         if row.reusedWith > 0 {
-            out.append(
-                HealthBadge(
-                    text: "Reused with \(row.reusedWith == 1 ? "1 other item" : "\(row.reusedWith) other items")",
-                    danger: false))
+            out.append("Reused with \(row.reusedWith == 1 ? "1 other item" : "\(row.reusedWith) other items")")
         }
         if let days = row.oldDays {
-            let text = days >= 730 ? "Unchanged for \(days / 365) years" : "Unchanged for \(days / 30) months"
-            out.append(HealthBadge(text: text, danger: false))
+            out.append(days >= 730 ? "Unchanged for \(days / 365) years" : "Unchanged for \(days / 30) months")
         }
         return out
-    }
-}
-
-private struct HealthBadge: Hashable {
-    let text: String
-    let danger: Bool
-}
-
-/// Badges that wrap onto more lines when they do not fit, instead of squeezing.
-private struct FlowBadges: View {
-    let badges: [HealthBadge]
-
-    var body: some View {
-        FlowLayout(spacing: FLSpace.s1) {
-            ForEach(badges, id: \.self) { badge in
-                Text(badge.text)
-                    .font(FLFont.ui(FLText.xs, weight: FLWeight.medium, relativeTo: .caption1))
-                    .foregroundStyle(badge.danger ? FLColor.danger : FLColor.warning)
-                    .padding(.horizontal, FLSpace.s2).padding(.vertical, 2)
-                    .background(
-                        badge.danger ? FLColor.dangerSubtle : FLColor.warningSubtle, in: Capsule())
-            }
-        }
-    }
-}
-
-/// A left-to-right layout that starts a new line when the next view does not fit.
-private struct FlowLayout: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(width: proposal.width ?? .infinity, subviews: subviews).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let placed = arrange(width: bounds.width, subviews: subviews)
-        for (subview, origin) in zip(subviews, placed.origins) {
-            subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
-        }
-    }
-
-    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, origins: [CGPoint]) {
-        var origins: [CGPoint] = []
-        var cursorX: CGFloat = 0
-        var cursorY: CGFloat = 0
-        var lineHeight: CGFloat = 0
-        var widest: CGFloat = 0
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if cursorX > 0, cursorX + size.width > width {
-                cursorX = 0
-                cursorY += lineHeight + spacing
-                lineHeight = 0
-            }
-            origins.append(CGPoint(x: cursorX, y: cursorY))
-            cursorX += size.width + spacing
-            lineHeight = max(lineHeight, size.height)
-            widest = max(widest, cursorX - spacing)
-        }
-        return (CGSize(width: widest, height: cursorY + lineHeight), origins)
     }
 }
 
