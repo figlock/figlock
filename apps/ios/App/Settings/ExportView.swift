@@ -80,7 +80,7 @@ struct ExportView: View {
                         .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
                 }
                 .buttonStyle(PrimaryActionStyle())
-                .disabled(working)
+                .disabled(working || browser == nil || selection.count == 0)
                 .accessibilityIdentifier("export-button")
             }
             .listRowBackground(Color.clear)
@@ -114,14 +114,12 @@ struct ExportView: View {
     }
 
     private func export() async {
-        guard let session = context.lock.session else { return }
+        guard let session = context.lock.session, let browser, selection.count > 0 else { return }
         message = nil
         working = true
         defer { working = false }
         // The chosen items, and with the toggle on every deleted one: the file holds exactly these.
-        let ids = browser.map {
-            selection.ids(in: $0) + (includeDeleted ? $0.deletedItems.map(\.id) : [])
-        }
+        let ids = selection.ids(in: browser) + (includeDeleted ? browser.deletedItems.map(\.id) : [])
         let outcome = await exporter.prepare(
             session: session, includeSecrets: includeSecrets, includeDeleted: includeDeleted, itemIds: ids)
         switch outcome {
