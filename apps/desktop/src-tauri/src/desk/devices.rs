@@ -99,6 +99,9 @@ impl Desk {
             .vault
             .devices()
             .iter()
+            // The same device added again hides its earlier entry (ADR-0044). Revoked entries stay listed and
+            // the device in use is always shown.
+            .filter(|d| d.replaced_by.is_none() || d.revoked_at.is_some() || d.device_id == this)
             .map(|d| row(d, &this, session.ignored_changes(&d.device_id)))
             .collect();
         // Live devices before revoked ones, this device first; the sort is stable so the core's order stays.

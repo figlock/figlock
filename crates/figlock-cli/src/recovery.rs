@@ -244,7 +244,7 @@ pub fn forgot(a: ForgotArgs, json: bool) -> Res<()> {
         if set_up {
             Ok(config::load_device()?)
         } else {
-            Ok(DeviceKeys::generate()?)
+            Ok(config::new_device_keys_for(&vault_json)?)
         }
     };
     let opens_nothing = || {

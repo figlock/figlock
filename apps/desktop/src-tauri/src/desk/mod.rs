@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-use figlock_core::{Created, DeviceKeys, KdfParams, SecretKey, Vault, verify_kit_groups};
+use figlock_core::{Created, KdfParams, SecretKey, Vault, verify_kit_groups};
 use figlock_session::config::{self, Config, Place, Remote};
 use figlock_session::error::{Fail, FailKind, Res};
 use figlock_session::session::{Session, Ui, now_ms};
@@ -760,7 +760,7 @@ impl Desk {
             e => Fail::from(e).into(),
         })?;
         Vault::unlock_key(&vault_json, password, &key).map_err(|_| wrong_credentials())?;
-        let device = DeviceKeys::generate().map_err(Fail::from)?;
+        let device = config::new_device_keys_for(&vault_json)?;
         let cfg = Config {
             place,
             device_name: Self::device_name(),

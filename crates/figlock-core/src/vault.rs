@@ -971,7 +971,11 @@ impl Vault {
             agree_pub: req.agree_pub,
             added_at: now_ms,
             epoch_added: self.epoch,
-            replaces: None,
+            // The joining device's claim is a hint for the list: kept only when it names another device,
+            // never this one (a list always shows the device in use) and never the device itself.
+            replaces: req
+                .replaces
+                .filter(|old| *old != req.device_id && *old != self.device.device_id),
         };
         let record = Committed {
             path: record_path(&req.device_id),

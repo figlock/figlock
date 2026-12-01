@@ -93,6 +93,7 @@ extension Onboarding {
             throw Failure.invalidCode
         }
         let keys = try DeviceKeysHandle.generate()
+        markEarlierEntry(of: keys, vaultJson: vaultJson)
         let start: JoinStart
         do {
             start = try startJoin(
@@ -108,6 +109,15 @@ extension Onboarding {
             throw Self.map(failure)
         }
         return Pairing(handle: start.handle, keys: keys, remote: remote, onboarding: self, entry: entry)
+    }
+
+    /// A phone that had this vault before and was removed from it says which entry was its own, so the trusted
+    /// device writes `replaces` and the device lists show one phone (ADR-0044, FIG-331).
+    private func markEarlierEntry(of keys: DeviceKeysHandle, vaultJson: Data) {
+        guard let vaultId = try? vaultIdentity(vaultJson: vaultJson).vaultId,
+            let earlier = try? keeper.earlierDeviceId(vaultId: vaultId), earlier != keys.deviceId()
+        else { return }
+        try? keys.setReplaces(oldId: earlier)
     }
 
     /// Store what a finished join produced: the vault files, this phone's keys and the Secret Key. All or nothing.

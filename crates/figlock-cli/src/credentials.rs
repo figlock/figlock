@@ -229,6 +229,7 @@ pub fn device_list(json: bool) -> Res<()> {
                     "revoked": d.revoked_at.is_some(),
                     "ignored_changes": session.ignored_changes(&d.device_id),
                     "this_device": d.device_id == this,
+                    "replaced_by": d.replaced_by.map(hex::encode),
                 })
             })
             .collect();
@@ -239,6 +240,10 @@ pub fn device_list(json: bool) -> Res<()> {
         eprintln!("{}", figlock_session::removed_message(at));
     }
     for d in &devices {
+        // The same device added again hides its earlier entry (ADR-0044); `device revoke <id>` still reaches it.
+        if is_replaced(d, &this) {
+            continue;
+        }
         let mark = if d.device_id == this {
             " (this device)"
         } else {
@@ -259,6 +264,12 @@ pub fn device_list(json: bool) -> Res<()> {
         );
     }
     Ok(())
+}
+
+/// An entry another live device replaced: the same device added again. Revoked entries stay listed, and the
+/// device in use is always shown.
+fn is_replaced(d: &DeviceInfo, this: &DeviceId) -> bool {
+    d.replaced_by.is_some() && d.revoked_at.is_none() && d.device_id != *this
 }
 
 /// A live device by id prefix (4+ hex digits).
