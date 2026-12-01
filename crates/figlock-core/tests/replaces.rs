@@ -234,10 +234,8 @@ fn a_forged_replaces_in_a_join_request_hides_nothing_it_should_not() {
 }
 
 #[test]
-fn a_join_request_with_a_malformed_replaces_is_refused() {
+fn a_join_request_carries_replaces_to_the_opener() {
     use figlock_core::{Invite, JoinAttempt};
-    // A request with a 5th member that is not 16 bytes cannot be produced by `begin`; check the opener rejects
-    // other shapes by tampering is covered in pairing.rs. Here: a well formed request opens fine.
     let (laptop, _c) = new_vault();
     let (mut invite, offer) = Invite::create(laptop.vault_id(), T0).unwrap();
     let mut keys = DeviceKeys::generate().unwrap();
