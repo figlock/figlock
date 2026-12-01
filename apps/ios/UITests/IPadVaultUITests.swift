@@ -101,7 +101,14 @@ final class IPadVaultUITests: XCTestCase {
     func testSyncSettingsOffersBothRemotesInsideTheFormColumn() {
         XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))
         app.buttons["sidebar-settings"].tap()
-        app.staticTexts["Sync"].firstMatch.tap()
+        // The settings list is lazy: the Sync row starts below the fold in the iPad sheet and does not exist yet.
+        let syncRow = app.staticTexts["Sync"].firstMatch
+        var swipes = 0
+        while !syncRow.waitForExistence(timeout: 2) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        syncRow.tap()
         let folder = app.buttons["Add an iCloud Drive folder"]
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sign in to Google Drive"].exists)
