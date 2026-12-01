@@ -121,7 +121,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings-import")
                 NavigationLink {
-                    ExportView(context: context)
+                    ExportView(context: context, browser: browser)
                 } label: {
                     SettingsRow(symbol: "square.and.arrow.up", title: "Export")
                 }

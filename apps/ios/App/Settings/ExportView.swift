@@ -6,6 +6,11 @@ import SwiftUI
 /// share sheet closes.
 struct ExportView: View {
     let context: SettingsContext
+    let browser: VaultBrowser?
+
+    /// Step one chooses the items (FIG-332); step two is the options and the Export button.
+    @State private var selection = ExportSelection()
+    @State private var choosing = true
 
     @State private var exporter = VaultExporter(authenticator: ExportView.authenticator())
     @State private var includeSecrets = false
@@ -31,9 +36,28 @@ struct ExportView: View {
     }
 
     var body: some View {
+        if choosing, let browser {
+            ExportItemPicker(selection: selection, browser: browser) { choosing = false }
+        } else {
+            options
+        }
+    }
+
+    private var options: some View {
         List {
             Section {
-                Toggle("Include recently deleted", isOn: $includeDeleted)
+                Button {
+                    choosing = true
+                } label: {
+                    LabeledContent(
+                        "Items", value: selection.count == 1 ? "1 item chosen" : "\(selection.count) items chosen")
+                }
+                .accessibilityIdentifier("export-change-items")
+            }
+            .flTileRows()
+
+            Section {
+                Toggle("Also include all recently deleted", isOn: $includeDeleted)
                     .accessibilityIdentifier("export-include-deleted")
                 Toggle("Include passwords and other secrets", isOn: $includeSecrets)
                     .accessibilityIdentifier("export-include-secrets")
@@ -94,8 +118,12 @@ struct ExportView: View {
         message = nil
         working = true
         defer { working = false }
+        // The chosen items, and with the toggle on every deleted one: the file holds exactly these.
+        let ids = browser.map {
+            selection.ids(in: $0) + (includeDeleted ? $0.deletedItems.map(\.id) : [])
+        }
         let outcome = await exporter.prepare(
-            session: session, includeSecrets: includeSecrets, includeDeleted: includeDeleted)
+            session: session, includeSecrets: includeSecrets, includeDeleted: includeDeleted, itemIds: ids)
         switch outcome {
         case .ready: sharing = true
         case .notConfirmed:

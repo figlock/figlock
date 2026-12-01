@@ -31,7 +31,10 @@ public final class VaultExporter {
         self.folder = folder
     }
 
-    public func prepare(session: VaultSession, includeSecrets: Bool, includeDeleted: Bool) async -> Outcome {
+    /// `itemIds` limits the file to those items (FIG-332); nil writes everything.
+    public func prepare(
+        session: VaultSession, includeSecrets: Bool, includeDeleted: Bool, itemIds: [String]? = nil
+    ) async -> Outcome {
         cleanUp()
         let started = generation
         if includeSecrets {
@@ -39,7 +42,8 @@ public final class VaultExporter {
             guard confirmed, started == generation, !Task.isCancelled else { return .notConfirmed }
         }
         guard
-            let text = try? session.exportJson(includeSecrets: includeSecrets, includeDeleted: includeDeleted),
+            let text = try? session.exportJson(
+                includeSecrets: includeSecrets, includeDeleted: includeDeleted, itemIds: itemIds),
             started == generation
         else { return .failed }
         let url = folder.appendingPathComponent("figlock-export.json")

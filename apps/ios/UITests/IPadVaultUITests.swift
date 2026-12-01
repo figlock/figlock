@@ -97,6 +97,23 @@ final class IPadVaultUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 
+    // FIG-332: Export starts with choosing items; Continue waits for a choice and then the options follow.
+    func testExportStartsWithChoosingItems() {
+        XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))
+        app.buttons["sidebar-settings"].tap()
+        let row = app.buttons["settings-export"]
+        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Choose items"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["export-continue"].isEnabled)
+        XCTAssertEqual(app.staticTexts["export-count"].label, "0 items selected")
+        app.buttons["export-select-all"].tap()
+        XCTAssertTrue(app.buttons["export-continue"].isEnabled)
+        app.buttons["export-continue"].tap()
+        XCTAssertTrue(app.buttons["export-button"].waitForExistence(timeout: 10))
+    }
+
     // FIG-273: Sync settings on an iPad offers both remotes, and its text wraps inside the form column.
     func testSyncSettingsOffersBothRemotesInsideTheFormColumn() {
         XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))

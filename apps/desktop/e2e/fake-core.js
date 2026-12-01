@@ -635,7 +635,7 @@
       core.kitsSaved.push(secretKey ?? KEY);
       return true;
     },
-    export_vault: ({ includeSecrets, includeDeleted, password, secretKey }) => {
+    export_vault: ({ includeSecrets, includeDeleted, itemIds, password, secretKey }) => {
       if (includeSecrets) {
         if (password) {
           if (core.keyNotKept && !secretKey)
@@ -654,7 +654,12 @@
           return fail("not_confirmed", "Nothing was exported because Touch ID was not confirmed.");
         }
       }
-      core.exports.push({ includeSecrets, includeDeleted, password: password ?? null });
+      core.exports.push({
+        includeSecrets,
+        includeDeleted,
+        itemIds: itemIds ?? null,
+        password: password ?? null,
+      });
       return !core.kitDialogCancelled;
     },
     import_choose: ({ source }) => {

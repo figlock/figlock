@@ -645,7 +645,19 @@ pub fn generate(a: GenerateArgs, json: bool) -> Res<()> {
 pub fn export(a: ExportArgs) -> Res<()> {
     crate::sync_cmd::pull_first();
     let mut s = Session::open(prompt::terminal())?;
-    let items = s.items(a.include_deleted);
+    let mut items = s.items(a.include_deleted);
+    if !a.items.is_empty() {
+        let mut ids = Vec::new();
+        for reference in &a.items {
+            let found = match s.resolve(reference, false) {
+                Ok(item) => item,
+                Err(_) if a.include_deleted => s.resolve(reference, true)?,
+                Err(e) => return Err(e),
+            };
+            ids.push(found.id);
+        }
+        items = figlock_core::select_items(items, &ids);
+    }
     if a.include_secrets {
         eprintln!("warning: this output contains secrets in plain text");
     }

@@ -803,6 +803,9 @@ pub struct ExportArgs {
     /// Include items in the trash.
     #[arg(long)]
     pub include_deleted: bool,
+    /// Export only this item (an id, a unique id prefix or a search that finds one item). Repeat for more.
+    #[arg(long = "item", value_name = "ITEM")]
+    pub items: Vec<String>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]

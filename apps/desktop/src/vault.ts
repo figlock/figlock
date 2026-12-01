@@ -131,12 +131,14 @@ export const saveEmergencyKitAgain = (password?: string, secretKey?: string) =>
 export const exportVault = (
   includeSecrets: boolean,
   includeDeleted: boolean,
+  itemIds?: string[],
   password?: string,
   secretKey?: string,
 ) =>
   invoke<boolean>("export_vault", {
     includeSecrets,
     includeDeleted,
+    itemIds: itemIds ?? null,
     password: password ?? null,
     secretKey: secretKey ?? null,
   });

@@ -4,7 +4,7 @@
 use serde_json::{Map, Value, json};
 use zeroize::Zeroizing;
 
-use crate::{ItemView, is_secret_field};
+use crate::{ItemId, ItemView, is_secret_field};
 
 /// The `format` value of an export document.
 pub const EXPORT_FORMAT: &str = "figlock-export-1";
@@ -32,6 +32,13 @@ pub fn item_json(item: &ItemView, reveal: bool) -> Value {
         "fields": fields,
         "secret_fields": secret_fields,
     })
+}
+
+/// Keep only the items whose id is in `ids`, in their original order (FIG-332). This is the one place the
+/// desktop app, the iOS app and `figlock export --item` narrow an export, so an unselected item never reaches
+/// `export_value` and its title and secrets cannot end up in the document.
+pub fn select_items(items: Vec<ItemView>, ids: &[ItemId]) -> Vec<ItemView> {
+    items.into_iter().filter(|i| ids.contains(&i.id)).collect()
 }
 
 /// The export document as a JSON value.

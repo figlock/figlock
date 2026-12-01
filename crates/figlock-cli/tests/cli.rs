@@ -221,6 +221,64 @@ fn edit_delete_restore_and_export() {
     assert!(e.ok(&["find", "bank"]).contains("Bank"));
 }
 
+/// FIG-332: `export --item` writes only the chosen items. An unchosen item's title, id and secret never appear,
+/// with or without secrets, and an unknown item is an error rather than an empty export.
+#[test]
+fn export_item_writes_only_the_chosen_items() {
+    let e = Env::init();
+    let keep = e.add_login("Chosen bank", &[]);
+    let other = e.add_login("Unchosen forum", &[]);
+    let third = e.add_login("Chosen mail", &[]);
+
+    for args in [
+        vec!["export", "--item", &keep, "--item", &third],
+        vec![
+            "export",
+            "--include-secrets",
+            "--item",
+            &keep,
+            "--item",
+            &third,
+        ],
+    ] {
+        let out = e.run(&args);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        let body = text(&out.stdout);
+        let doc: Value = serde_json::from_str(&body).unwrap();
+        let mut ids: Vec<_> = doc["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["id"].as_str().unwrap().to_owned())
+            .collect();
+        ids.sort();
+        let mut want = [keep.clone(), third.clone()];
+        want.sort();
+        assert_eq!(ids, want);
+        assert!(
+            !body.contains("Unchosen") && !body.contains(&other),
+            "{body}"
+        );
+        assert_eq!(body.contains(SECRET), args.contains(&"--include-secrets"));
+    }
+
+    // A unique title works as a reference, like the other commands.
+    let by_title: Value =
+        serde_json::from_str(&e.ok(&["export", "--item", "Chosen bank"])).unwrap();
+    assert_eq!(by_title["items"].as_array().unwrap().len(), 1);
+
+    let missing = e.run(&["export", "--item", "no such item anywhere"]);
+    assert!(!missing.status.success());
+    assert!(text(&missing.stdout).is_empty());
+
+    // Trashed items are reachable only with --include-deleted.
+    e.ok(&["edit", &other, "--delete"]);
+    assert!(!e.run(&["export", "--item", &other]).status.success());
+    let doc: Value =
+        serde_json::from_str(&e.ok(&["export", "--include-deleted", "--item", &other])).unwrap();
+    assert_eq!(doc["items"].as_array().unwrap().len(), 1);
+}
+
 #[test]
 fn restore_finds_a_trashed_item_by_title() {
     let e = Env::init();

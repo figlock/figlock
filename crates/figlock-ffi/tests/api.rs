@@ -288,7 +288,7 @@ fn a_locked_session_refuses_everything() {
     assert_eq!(s.epoch().err(), locked);
     assert_eq!(s.revision().err(), locked);
     assert_eq!(s.has_pending().err(), locked);
-    assert_eq!(s.export_json(true, true).err(), locked);
+    assert_eq!(s.export_json(true, true, None).err(), locked);
 }
 
 #[test]
@@ -646,7 +646,7 @@ fn the_export_is_the_cli_document_and_holds_secrets_only_when_asked() {
     s.delete_item(gone, T0 + 3).unwrap();
 
     let plain: serde_json::Value =
-        serde_json::from_str(&s.export_json(false, false).unwrap()).unwrap();
+        serde_json::from_str(&s.export_json(false, false, None).unwrap()).unwrap();
     assert_eq!(plain["format"], "figlock-export-1");
     assert_eq!(plain["secrets_included"], false);
     assert_eq!(plain["items"].as_array().unwrap().len(), 1);
@@ -656,11 +656,26 @@ fn the_export_is_the_cli_document_and_holds_secrets_only_when_asked() {
     assert!(!plain.to_string().contains(SECRET));
 
     let with_deleted: serde_json::Value =
-        serde_json::from_str(&s.export_json(false, true).unwrap()).unwrap();
+        serde_json::from_str(&s.export_json(false, true, None).unwrap()).unwrap();
     assert_eq!(with_deleted["items"].as_array().unwrap().len(), 2);
 
     let full: serde_json::Value =
-        serde_json::from_str(&s.export_json(true, false).unwrap()).unwrap();
+        serde_json::from_str(&s.export_json(true, false, None).unwrap()).unwrap();
     assert_eq!(full["secrets_included"], true);
     assert_eq!(full["items"][0]["fields"]["password"], SECRET);
+
+    // FIG-332: a list of ids narrows the file to those items. The deleted one is left out unless it is named,
+    // and a malformed id is refused rather than ignored.
+    let only: serde_json::Value =
+        serde_json::from_str(&s.export_json(true, true, Some(vec![id.clone()])).unwrap()).unwrap();
+    assert_eq!(only["items"].as_array().unwrap().len(), 1);
+    assert_eq!(only["items"][0]["id"], id);
+    assert!(!only.to_string().contains("old-note-body"));
+    assert_eq!(
+        s.export_json(false, false, Some(vec!["nope".into()])).err(),
+        Some(FigLockError::InvalidInput)
+    );
+    let none: serde_json::Value =
+        serde_json::from_str(&s.export_json(false, false, Some(vec![])).unwrap()).unwrap();
+    assert!(none["items"].as_array().unwrap().is_empty());
 }
