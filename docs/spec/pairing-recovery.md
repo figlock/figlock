@@ -81,8 +81,9 @@ invite_id  = HKDF(s, salt = vault_id, info = "figlock/v1/invite-id", L = 16)    
    K_resp = HKDF(ikm = shared || s, salt = invite_id, info = "figlock/v1/invite-resp", L = 32)
    ```
 3. `N` writes `inbox/<invite_id>.req` = `En_pub || seal(K_req, cbor({device_id, device_name, sign_pub,
-   agree_pub}), aad("invite-req", vault_id, invite_id))`. `device_id` is the 16 random bytes `N` chose for
-   itself, so that `T` can write `devices/<device_id>.json` and `N` can check the response against it.
+   agree_pub[, replaces]}), aad("invite-req", vault_id, invite_id))`. `replaces` (16 bytes, optional, ADR-0044
+   amendment) is the id `N` had before it was removed from this vault; `T` copies it into the device record.
+   `device_id` is the 16 random bytes `N` chose for itself, so that `T` can write `devices/<device_id>.json` and `N` can check the response against it.
 4. `T` reads it, derives the same keys from `En_pub`, `Et_priv` and `s`, opens the request and shows the
    device name and the fingerprint of `sign_pub` to the user. The fingerprint is
    `Crockford(SHA-256("figlock/v1/device-fingerprint" || 0x00 || sign_pub)[0..10])`: 16 characters shown as
@@ -93,7 +94,8 @@ invite_id  = HKDF(s, salt = vault_id, info = "figlock/v1/invite-id", L = 16)    
 
 Properties:
 
-- The request and response plaintexts are CBOR maps with exactly the members named above, nothing else;
+- The request and response plaintexts are CBOR maps with exactly the members named above (`replaces` only when
+  present), nothing else;
   anything else is rejected. `secret_key` in the response is the 16 raw Secret Key bytes.
 - A storage attacker sees `Et_pub`, `En_pub` and sealed blobs but not `s`, so cannot derive `K_req` or
   `K_resp` and cannot read the device name or the Secret Key. An attacker who swaps `Et_pub` learns nothing
@@ -176,7 +178,7 @@ in the device list on the next sync, from where it can be revoked.
    invite code", "Keep reading my copy" and "Remove this vault from this Mac"; reading shows a banner with the
    same message. Removing the vault from the device forgets its config, device keys, kept Secret Key and quick
    unlock entry, and leaves the vault folder and the storage copy alone. An app MAY keep the device's own id (never a key)
-   so that adding the vault again writes a record with `replaces` for it (ADR-0044); the iPhone app does. The desktop has no export of the readable
+   so that adding the vault again writes a record with `replaces` for it (ADR-0044); the iPhone, desktop and CLI apps do, and send it in the join request too (3.3). The desktop has no export of the readable
    copy yet: "Keep reading my copy" is how to get at the data there, and `figlock export` reads it from the CLI.
    iPhone and iPad: after every sync and unlock the app reads the stored `vault.json`; when its `revoked` list names this device (a hint only, step 7) the session refuses every write (`DeviceRemoved`), edit, delete and restore controls turn off, and a banner on every screen shows the message with "Remove vault from this iPhone" (join again from the first screen with a new invite). Reading keeps working (FIG-318).
 

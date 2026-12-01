@@ -57,6 +57,22 @@
       }
     },
     {
+      "name": "invite-req-replaces",
+      "spec": "pairing-recovery.md 3.3 step 3, ADR-0044",
+      "inputs": {
+        "en_pub": "fbfe51ed36217f61a33d3da4fa362ebab3de23892f68fd8f250e25aeaeed284d",
+        "k_req": "eeeb5e498d42111bb88466db41deaf95c51791bbaa6d7eccdf6db20333bf1c40",
+        "plaintext_cbor": "a5687265706c61636573505abca34fa4386bc48d52bfa2e18166f1687369676e5f707562582001010101010101010101010101010101010101010101010101010101010101016961677265655f70756258200202020202020202020202020202020202020202020202020202020202020202696465766963655f696450bb8b7895c05bf9f375d4217069c7ff4a6b6465766963655f6e616d656c576f726b204d6163426f6f6b",
+        "vault_id": "cc632b71c60671f8fbe6eeed081b626c",
+        "invite_id": "ee13454475a4dd292fb58cdce589e66f",
+        "nonce": "73a7f6aa7ee19ab9d6f2cc6fe79f09c1a3a856122383dd5f"
+      },
+      "expected": {
+        "req_file": "fbfe51ed36217f61a33d3da4fa362ebab3de23892f68fd8f250e25aeaeed284d0173a7f6aa7ee19ab9d6f2cc6fe79f09c1a3a856122383dd5f5d1623d7fd8b937e03f5bc328b2c9bf0fb10d4ad1bd69b4993dce27f7273fa8bdfe0e1623f7ada1a8f06da1d4970a51830466bc84885db24ef883f22e1fb7287d74dbc826fb3cfd40d0f39c524c0461da051edf607f301a9eb46269c798ce8787ba9af642ffc19caaf394f16a304fd2a0dd285b7e6478a2f4d03bfca42d62873e8ecb02a391fc5dec950127d85f28927438b382a2e8d9694d79c867226c971dc9b2c6384a9ceb15cb8494271bd0c1d1b17e8a5b723b9"
+      },
+      "note": "optional fifth member: the 16 byte id this device had before it was removed"
+    },
+    {
       "name": "device-fingerprint",
       "spec": "pairing-recovery.md 3.3 step 4",
       "inputs": {

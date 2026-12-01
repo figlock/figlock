@@ -4,7 +4,7 @@
 - Date: 2026-11-25
 - Decision: D44 in `docs/decisions.md`
 - Amends: `crypto.md` 7.4 (device records), `pairing-recovery.md` 4 step 8 (removing the vault from a device)
-- Task: FIG-232
+- Task: FIG-232, amended by FIG-331 (2026-12-02)
 
 ## Context
 
@@ -48,10 +48,9 @@ a full unlock, which is far too much for the same phone coming back.
   device, which hides that entry from the list. It cannot revoke it or touch any data, and the entry is still
   there to revoke by id in the CLI.
 - Entries that already exist from earlier re-adds are not linked; they can be revoked by hand.
-- The desktop and the CLI do the same when they remove a vault (follow-up); until then their re-adds still
-  make a new entry.
-- Not covered: joining again with a new invite (`pairing-recovery.md` 3), which writes the record from the
-  trusted device. A follow-up can carry the hint in the join request.
+- The desktop and the CLI keep the old id when they remove a vault and use it on the next join or `open`
+  (amendment below).
+- Joining again with a new invite is covered by the amendment below (FIG-331).
 
 ## Alternatives considered
 
@@ -63,3 +62,34 @@ a full unlock, which is far too much for the same phone coming back.
   itself either.
 - **Match entries by name.** Two phones may share a name, and a renamed phone would not match.
 - **Delete the old record on removal.** Sync is a set union with no deletes, so it would come back.
+
+## Amendment (FIG-331, 2026-12-02): the join request carries the hint
+
+Re-adding a removed device by pairing (`pairing-recovery.md` 3) wrote a new record with no `replaces`, because the
+trusted device writes it. Now:
+
+1. The join request (`pairing-recovery.md` 3.3 step 3) may carry one more member, `replaces`: the 16 byte id the
+   device had before it was removed from this vault. It is sent only when the device kept that id (iPhone and iPad:
+   keychain; desktop and CLI: `earlier-device.json` in the device's private config folder, written when the vault is
+   removed from the device; an id and no key material). Otherwise the request has the four members it always had.
+2. The trusted device writes the id into the new record's `replaces` (`crypto.md` 7.4) unless it equals the new
+   device's own id or the trusted device's own id. It is untrusted input to a hint: it changes no key, grants
+   nothing and revokes nothing, so a forged one can at worst hide another live entry from the lists, which any holder
+   of `VK` could already do (see Consequences). The user still approves the request with its name and fingerprint.
+3. A device that has no earlier id, or that is added with the password and Secret Key (`open`) uses the same id
+   source: `open` writes the record itself with `replaces`.
+4. **Revoked entries stay listed.** A device that was revoked and pairs again shows its old row as removed next to
+   the new live row. The revocation is a signed record the person may want to see, and a hint must not hide it.
+   Lists on every platform keep revoked rows and hide only live entries that another live device replaces. The
+   device in use is always shown.
+5. The CLI hides a replaced entry in `device list` (text); `device list --json` keeps every row and adds
+   `replaced_by`. `device revoke <id>` still reaches a hidden entry.
+
+Compatibility: a request with `replaces` has five members. A trusted device older than this amendment refuses it
+as malformed (the request format is strict), and the person updates that device and asks for a new invite. Only a
+device that was removed and is added again sends the member. `min_format_version` does not change.
+
+Test vectors: `pairing.json` gains `invite-req-replaces`. Tests: `figlock-core/tests/replaces.rs` (paired again,
+forged hint), `figlock-cli/tests/pairing.rs` (forget then join again lists once; revoked then join again keeps the
+revoked row), iOS `DeviceInviteTests`.
+

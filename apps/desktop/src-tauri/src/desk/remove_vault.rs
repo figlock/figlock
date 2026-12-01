@@ -22,6 +22,9 @@ impl Desk {
         }
         let vault = peek_vault_id().ok();
         self.inner().drop_session();
+        if let Some(vault) = vault.as_deref() {
+            config::remember_earlier_device(vault);
+        }
         forget_keys(vault.as_deref());
         config::forget();
         Ok(())

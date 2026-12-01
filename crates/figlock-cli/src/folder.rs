@@ -192,6 +192,9 @@ pub fn forget(yes: bool, json: bool) -> Res<()> {
             return Err(Fail::new("nothing was removed"));
         }
     }
+    if let Ok(vault) = figlock_session::session::peek_vault_id() {
+        config::remember_earlier_device(&vault);
+    }
     config::remove_device()?;
     if json {
         println!("{}", json!({ "status": "forgotten" }));

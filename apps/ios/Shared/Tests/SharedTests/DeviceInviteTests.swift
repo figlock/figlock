@@ -34,12 +34,12 @@ private struct Pairing {
     }
 
     /// The new device reads the invite from the storage with the code and leaves its request there.
-    func join(code: String, name: String) throws -> JoinStart {
+    func join(code: String, name: String, keys: DeviceKeysHandle? = nil) throws -> JoinStart {
         let vaultJson = try remote.get(path: "vault.json")
         let path = try invitePath(code: code, vaultJson: vaultJson)
         let inv = try remote.get(path: path)
         let start = try startJoin(
-            code: code, inviteBytes: inv, device: try DeviceKeysHandle.generate(), deviceName: name,
+            code: code, inviteBytes: inv, device: try keys ?? DeviceKeysHandle.generate(), deviceName: name,
             nowMs: UInt64(now().timeIntervalSince1970 * 1000))
         try remote.putNew(path: start.request.path, bytes: start.request.bytes)
         return start
@@ -205,4 +205,30 @@ private final class FailingStore: BlobStoreFfi, @unchecked Sendable {
     func putReplace(path: String, bytes: Data) throws { try inner.putReplace(path: path, bytes: bytes) }
     func list(prefix: String) throws -> [BlobEntry] { try inner.list(prefix: prefix) }
     func delete(path: String) throws { try inner.delete(path: path) }
+}
+
+@MainActor
+@Test func aDevicePairedAgainWithAnEarlierIdIsListedOnce() async throws {
+    let pairing = try Pairing.make()
+    defer { pairing.cleanup() }
+    try pairing.seedRemote()
+
+    let firstKeys = try DeviceKeysHandle.generate()
+    let first = try DeviceInvite.open(session: pairing.seeded.session, remote: pairing.remote, now: pairing.now)
+    _ = try pairing.join(code: first.code, name: "Test iPad", keys: firstKeys)
+    _ = try #require(try first.checkForRequest())
+    try first.approve(secretKey: pairing.seeded.secretKey)
+
+    // The iPad was removed from the vault and joins again with new keys, saying which entry was its own.
+    let newKeys = try DeviceKeysHandle.generate()
+    try newKeys.setReplaces(oldId: firstKeys.deviceId())
+    let second = try DeviceInvite.open(session: pairing.seeded.session, remote: pairing.remote, now: pairing.now)
+    _ = try pairing.join(code: second.code, name: "Test iPad", keys: newKeys)
+    _ = try #require(try second.checkForRequest())
+    try second.approve(secretKey: pairing.seeded.secretKey)
+
+    let rows = DeviceList.rows(entries: try pairing.seeded.session.devices(), nicknames: [:])
+    #expect(rows.map(\.displayName).sorted() == ["Test iPad", "Test iPhone"])
+    #expect(rows.first { $0.displayName == "Test iPad" }?.id == newKeys.deviceId())
+    #expect(rows.allSatisfy { !$0.isRevoked })
 }

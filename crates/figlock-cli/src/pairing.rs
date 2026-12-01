@@ -164,7 +164,7 @@ pub fn open(a: OpenArgs, json: bool) -> Res<()> {
     };
     settle(
         &cfg,
-        &DeviceKeys::generate()?,
+        &config::new_device_keys_for(&vault_json)?,
         &password,
         secret_key,
         &a.at,

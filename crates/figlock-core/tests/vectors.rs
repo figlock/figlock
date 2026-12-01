@@ -529,7 +529,7 @@ fn pairing() {
                 e["fingerprint"].as_str().unwrap(),
                 "{n}"
             ),
-            "invite-req" => {
+            "invite-req" | "invite-req-replaces" => {
                 let a = fc::aad(
                     "invite-req",
                     &[&bytes(&i["vault_id"]), &bytes(&i["invite_id"])],

@@ -32,6 +32,7 @@ impl Desk {
         inner.drop_session();
         drop(inner);
         if let Some(vault) = vault {
+            config::remember_earlier_device(&vault);
             if let Ok(keys) = secret_key_store::system() {
                 let _ = keys.forget(&vault);
             }

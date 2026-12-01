@@ -437,6 +437,50 @@ pub fn device_id() -> Option<[u8; 16]> {
     hex::decode(id).ok()?.try_into().ok()
 }
 
+fn earlier_device_path(home: &Path) -> PathBuf {
+    home.join("earlier-device.json")
+}
+
+/// Keep this device's own id (never a key) for `vault` before the vault is removed from the device, so that adding
+/// the vault again says which entry of the device list it replaces (ADR-0044). Best effort: without it the
+/// device list shows the old entry too, which is only untidy.
+pub fn remember_earlier_device(vault: &str) {
+    if let (Ok(home), Some(id)) = (home(), device_id()) {
+        let _ = remember_earlier_device_in(&home, vault, &id);
+    }
+}
+
+pub(crate) fn remember_earlier_device_in(home: &Path, vault: &str, id: &[u8; 16]) -> Res<()> {
+    private_dir(home)?;
+    let mut all = fs::read(earlier_device_path(home))
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default();
+    all.insert(vault.to_owned(), json!(hex::encode(id)));
+    let path = earlier_device_path(home);
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, Value::Object(all).to_string())?;
+    fs::rename(&tmp, &path)?;
+    Ok(())
+}
+
+pub(crate) fn earlier_device_in(home: &Path, vault: &str) -> Option<[u8; 16]> {
+    let raw = fs::read(earlier_device_path(home)).ok()?;
+    let v = serde_json::from_slice::<Value>(&raw).ok()?;
+    hex::decode(v.get(vault)?.as_str()?).ok()?.try_into().ok()
+}
+
+/// New keys for this device joining the vault in `vault_json`. When this device had the vault before and it was
+/// removed, the keys carry the id it had, so the record written for it replaces the old entry (ADR-0044).
+pub fn new_device_keys_for(vault_json: &[u8]) -> Res<DeviceKeys> {
+    let mut keys = DeviceKeys::generate()?;
+    if let (Ok(home), Ok(vault)) = (home(), crate::session::vault_id_of(vault_json)) {
+        keys.replaces = earlier_device_in(&home, &vault).filter(|old| *old != keys.device_id);
+    }
+    Ok(keys)
+}
+
 /// Undo [`save`] after a later step of `init` failed.
 pub fn forget() {
     if let Ok(home) = home() {
@@ -1302,5 +1346,20 @@ mod tests {
         )
         .unwrap();
         assert!(load_in(d.path()).is_err());
+    }
+}
+
+#[cfg(test)]
+mod earlier_device_tests {
+    use super::*;
+
+    #[test]
+    fn the_earlier_id_is_kept_per_vault() {
+        let dir = tempfile::tempdir().unwrap();
+        remember_earlier_device_in(dir.path(), "aa", &[1; 16]).unwrap();
+        remember_earlier_device_in(dir.path(), "bb", &[2; 16]).unwrap();
+        assert_eq!(earlier_device_in(dir.path(), "aa"), Some([1; 16]));
+        assert_eq!(earlier_device_in(dir.path(), "bb"), Some([2; 16]));
+        assert_eq!(earlier_device_in(dir.path(), "cc"), None);
     }
 }

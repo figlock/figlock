@@ -2,7 +2,7 @@
 //! trusted device to answer, then unlock with the password. Nothing is saved on this device until the
 //! answer has opened and the vault has unlocked, so an abandoned join leaves no trace but the request file.
 
-use figlock_core::{DeviceKeys, JoinAttempt, Joined, device_fingerprint, invite_path};
+use figlock_core::{JoinAttempt, Joined, device_fingerprint, invite_path};
 use figlock_store::{BlobStore, StoreError};
 
 use crate::config::{Config, Place};
@@ -37,7 +37,7 @@ pub fn begin(place: Place, code: &str, device_name: &str, now_ms: u64) -> Res<Jo
         StoreError::NotFound => bad_invite(),
         e => e.into(),
     })?;
-    let device = DeviceKeys::generate()?;
+    let device = crate::config::new_device_keys_for(&vault_json)?;
     let fingerprint = device_fingerprint(&device.sign_public());
     let own_record = format!("devices/{}.json", hex::encode(device.device_id));
     let (attempt, request) =

@@ -528,6 +528,15 @@ def pairing():
                       {"en_pub": x(en_pub), "k_req": x(k_n["k_req"]), "plaintext_cbor": x(req_plain),
                        "vault_id": x(VAULT_ID), "invite_id": x(k_n["invite_id"]), "nonce": x(nonce)},
                       {"req_file": x(req_file)}))
+    old_id = fill("earlier-device", 16)
+    req_plain_r = cbor2.dumps({"device_id": DEVICE_B, "device_name": "Work MacBook", "sign_pub": b"\x01" * 32,
+                               "agree_pub": b"\x02" * 32, "replaces": old_id}, canonical=True)
+    nonce_r = fill("nonce-req-replaces", 24)
+    cases.append(case("invite-req-replaces", "pairing-recovery.md 3.3 step 3, ADR-0044",
+                      {"en_pub": x(en_pub), "k_req": x(k_n["k_req"]), "plaintext_cbor": x(req_plain_r),
+                       "vault_id": x(VAULT_ID), "invite_id": x(k_n["invite_id"]), "nonce": x(nonce_r)},
+                      {"req_file": x(en_pub + r.seal(k_n["k_req"], req_plain_r, ia, nonce_r))},
+                      note="optional fifth member: the 16 byte id this device had before it was removed"))
     cases.append(case("device-fingerprint", "pairing-recovery.md 3.3 step 4", {"sign_pub": x(b"\x01" * 32)},
                       {"fingerprint": r.device_fingerprint(b"\x01" * 32)}))
     resp_plain = cbor2.dumps({"secret_key": SK, "device_id": DEVICE_B}, canonical=True)
@@ -944,7 +953,7 @@ def verify_case(fname: str, c: dict) -> None:
             assert (k1["invite_id"], k1["k_req"], k1["k_resp"]) == (b(e["invite_id"]), b(e["k_req"]), b(e["k_resp"]))
         elif name == "device-fingerprint":
             assert r.device_fingerprint(b(i["sign_pub"])) == e["fingerprint"]
-        elif name == "invite-req":
+        elif name in ("invite-req", "invite-req-replaces"):
             a = r.aad("invite-req", b(i["vault_id"]), b(i["invite_id"]))
             assert b(i["en_pub"]) + r.seal(b(i["k_req"]), b(i["plaintext_cbor"]), a, b(i["nonce"])) == b(e["req_file"])
         elif name == "invite-resp":

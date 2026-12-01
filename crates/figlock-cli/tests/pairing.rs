@@ -362,3 +362,93 @@ fn a_revoked_device_is_listed_with_its_name() {
         .expect("revoked row");
     assert_eq!(row["name"], "second", "{row}");
 }
+
+/// Join `second` to the vault with a fresh invite from the first machine.
+fn join_second(v: &Vault, second: &Machine, name: &str) {
+    let store = v.store.path().to_str().unwrap();
+    let (adder, code) = invite(v, &["--yes"]);
+    let joined = second.run(
+        &[
+            "join",
+            &code,
+            "--store",
+            store,
+            "--device-name",
+            name,
+            "--no-quick-unlock",
+        ],
+        &v.password,
+        None,
+    );
+    assert!(joined.status.success(), "{}", text(&joined.stderr));
+    let added = adder.wait_with_output().unwrap();
+    assert!(added.status.success(), "{}", text(&added.stderr));
+}
+
+/// FIG-331 (ADR-0044 amendment): a device removed from the vault and paired again with a new invite is one entry
+/// in `device list`, not two.
+#[test]
+fn a_device_paired_again_after_removal_is_listed_once() {
+    let v = vault();
+    let sk = Some(v.secret_key.as_str());
+    let second = Machine::new();
+    join_second(&v, &second, "second");
+    let gone = second.run(&["forget", "--yes"], &v.password, sk);
+    assert!(gone.status.success(), "{}", text(&gone.stderr));
+    join_second(&v, &second, "second");
+
+    let list = v.first.run(&["device", "list"], &v.password, sk);
+    assert_eq!(
+        text(&list.stdout).lines().count(),
+        2,
+        "{}",
+        text(&list.stdout)
+    );
+    // The machine that was paired again sees the same list, and JSON still carries every entry.
+    let own = second.run(&["device", "list"], &v.password, sk);
+    assert_eq!(
+        text(&own.stdout).lines().count(),
+        2,
+        "{}",
+        text(&own.stdout)
+    );
+    let json = second.run(&["device", "list", "--json"], &v.password, sk);
+    let rows: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(
+        rows.iter().filter(|r| !r["replaced_by"].is_null()).count(),
+        1
+    );
+    // Nothing was revoked by the hint.
+    assert!(rows.iter().all(|r| r["revoked"] == false));
+}
+
+/// A device that was revoked and then paired again keeps its revoked entry: it records the removal.
+#[test]
+fn a_revoked_device_paired_again_keeps_its_revoked_entry() {
+    let v = vault();
+    let sk = Some(v.secret_key.as_str());
+    let second = Machine::new();
+    join_second(&v, &second, "second");
+    let list = v.first.run(&["device", "list"], &v.password, sk);
+    let id = text(&list.stdout)
+        .lines()
+        .find(|l| !l.contains("(this device)"))
+        .and_then(|l| l.split_whitespace().next())
+        .unwrap()
+        .to_owned();
+    let revoked = v.first.run(&["device", "revoke", &id], &v.password, sk);
+    assert!(revoked.status.success(), "{}", text(&revoked.stderr));
+    let gone = second.run(&["forget", "--yes"], &v.password, sk);
+    assert!(gone.status.success(), "{}", text(&gone.stderr));
+    join_second(&v, &second, "second");
+    let list = v.first.run(&["device", "list"], &v.password, sk);
+    let out = text(&list.stdout);
+    assert_eq!(out.lines().count(), 3, "{out}");
+    assert_eq!(
+        out.lines().filter(|l| l.contains("revoked")).count(),
+        1,
+        "{out}"
+    );
+}

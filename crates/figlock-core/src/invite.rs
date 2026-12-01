@@ -223,8 +223,13 @@ impl Invite {
         if !valid_name(&device_name) {
             return Err(Error);
         }
+        let replaces = match get(&m, "replaces") {
+            Ok(v) => Some(arr::<16>(v)?),
+            Err(_) => None,
+        };
         self.consumed = true;
         Ok(JoinRequest {
+            replaces,
             device_id: arr(get(&m, "device_id")?)?,
             device_name,
             sign_pub,
@@ -256,8 +261,23 @@ impl Invite {
 }
 
 fn check_request_keys(m: &[(Value, Value)]) -> Result<()> {
-    check_keys(m, &["device_id", "device_name", "sign_pub", "agree_pub"])?;
-    if m.len() != 4 {
+    // `replaces` is optional (ADR-0044 amendment, FIG-331): 4 members, or 5 with it.
+    let has_replaces = m.iter().any(|(k, _)| k.as_text() == Some("replaces"));
+    if has_replaces {
+        check_keys(
+            m,
+            &[
+                "device_id",
+                "device_name",
+                "sign_pub",
+                "agree_pub",
+                "replaces",
+            ],
+        )?;
+    } else {
+        check_keys(m, &["device_id", "device_name", "sign_pub", "agree_pub"])?;
+    }
+    if m.len() != 4 + usize::from(has_replaces) {
         return Err(Error);
     }
     Ok(())
@@ -269,6 +289,9 @@ pub struct JoinRequest {
     pub device_name: String,
     pub sign_pub: [u8; 32],
     pub agree_pub: [u8; 32],
+    /// The id this device had before it was removed from the vault, as it claims (ADR-0044). A hint only:
+    /// it is untrusted until the approving device checks it.
+    pub replaces: Option<[u8; 16]>,
     invite_id: [u8; 16],
     pub(crate) k_resp: Key,
 }
@@ -321,7 +344,7 @@ impl JoinAttempt {
         }
         let en_priv = Key::random()?;
         let keys = invite_keys(&s, &inv.vault_id, &en_priv, &inv.et_pub)?;
-        let plain = encode_map(vec![
+        let mut members = vec![
             ("device_id", Value::Bytes(device.device_id.to_vec())),
             ("device_name", text(device_name)),
             ("sign_pub", Value::Bytes(device.sign_public().to_vec())),
@@ -329,7 +352,11 @@ impl JoinAttempt {
                 "agree_pub",
                 Value::Bytes(x25519_public(&device.agree_priv).to_vec()),
             ),
-        ]);
+        ];
+        if let Some(old) = device.replaces.filter(|old| *old != device.device_id) {
+            members.push(("replaces", Value::Bytes(old.to_vec())));
+        }
+        let plain = encode_map(members);
         let mut bytes = x25519_public(&en_priv).to_vec();
         bytes.extend_from_slice(&seal(
             &keys.k_req,
