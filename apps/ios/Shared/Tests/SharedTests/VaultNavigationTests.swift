@@ -66,3 +66,19 @@ private func item(_ title: String, _ type: String, tags: [String] = []) -> (Stri
     #expect(VaultScope.tag("work").forCompact == .tag("work"))
     #expect(VaultScope.chips.map(\.title) == ["All", "Logins", "Notes", "Other"])
 }
+
+// FIG-325: which iPad windows dock three columns.
+@Test func theSidebarDocksOnlyInAWideLandscapeWindowWithRoomForTheDetail() {
+    // 11 inch and 13 inch landscape, and a 13 inch window split in half in landscape.
+    #expect(SplitLayout.dockedSidebar(width: 1194, height: 834, largeText: false))
+    #expect(SplitLayout.dockedSidebar(width: 1366, height: 1024, largeText: false))
+    // Portrait never docks, whatever the size: the detail would be a sliver.
+    #expect(!SplitLayout.dockedSidebar(width: 834, height: 1194, largeText: false))
+    #expect(!SplitLayout.dockedSidebar(width: 1024, height: 1366, largeText: false))
+    // A landscape window too narrow for three columns (Split View, Stage Manager).
+    #expect(!SplitLayout.dockedSidebar(width: 900, height: 700, largeText: false))
+    #expect(SplitLayout.dockedSidebar(width: SplitLayout.threeColumnsWidth, height: 700, largeText: false))
+    #expect(!SplitLayout.dockedSidebar(width: SplitLayout.threeColumnsWidth - 1, height: 700, largeText: false))
+    // Accessibility text sizes hide it even in a wide window.
+    #expect(!SplitLayout.dockedSidebar(width: 1194, height: 834, largeText: true))
+}

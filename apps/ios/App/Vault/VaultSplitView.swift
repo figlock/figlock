@@ -9,35 +9,41 @@ struct VaultSplitView: View {
     let sync: SyncModel
 
     @State private var columns = NavigationSplitViewVisibility.automatic
-    @State private var isLandscape = true
+    @State private var windowSize = CGSize(width: 1194, height: 834)
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let browser = unlocked.browser {
             NavigationSplitView(columnVisibility: $columns) {
                 SidebarColumn(browser: browser, navigation: navigation, sync: sync)
+                    .navigationSplitViewColumnWidth(
+                        min: SplitLayout.sidebarMinWidth, ideal: 280, max: 340)
             } content: {
                 ItemListColumn(
                     browser: browser, navigation: navigation, copier: unlocked.copier,
-                    showsChips: columns != .all)
+                    showsChips: columns != .all
+                )
+                .navigationSplitViewColumnWidth(min: SplitLayout.listMinWidth, ideal: 380, max: 460)
             } detail: {
                 DetailColumn(browser: browser, navigation: navigation, copier: unlocked.copier)
             }
-            .navigationSplitViewStyle(.balanced)
+            // Landscape shares the width between the columns. Portrait keeps the detail at full width and lets the
+            // sidebar slide over the list, so opening it by hand never squeezes the detail into a sliver (FIG-325).
+            .modifier(SplitStyle(sharesWidth: Self.docked(windowSize, largeText: typeSize.isAccessibilitySize)))
             // Wide windows dock the sidebar; a tall one (11 inch portrait) starts with it hidden (ADR-0048), and so does
             // any window at an accessibility text size, where a docked sidebar is too narrow for its own labels
             // (FIG-319). A rotation, resize or text size change applies the same rule; opening the sidebar by hand
             // holds until the next change.
-            .onGeometryChange(for: Bool.self) {
-                $0.size.width > $0.size.height
-            } action: { landscape in
-                isLandscape = landscape
-                let large = typeSize.isAccessibilitySize
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: { size in
+                windowSize = size
+                let docked = Self.docked(size, largeText: typeSize.isAccessibilitySize)
                 // The next turn of the run loop: the split view ignores a change made before its first layout.
-                Task { @MainActor in columns = Self.visibility(landscape: landscape, largeText: large) }
+                Task { @MainActor in columns = Self.visibility(docked: docked) }
             }
             .onChange(of: typeSize.isAccessibilitySize) { _, large in
-                columns = Self.visibility(landscape: isLandscape, largeText: large)
+                columns = Self.visibility(docked: Self.docked(windowSize, largeText: large))
             }
             .sheet(isPresented: $navigation.showsSettings) {
                 NavigationStack {
@@ -56,9 +62,27 @@ struct VaultSplitView: View {
     }
 }
 
+/// The column style for the window: balanced while there is room for three columns, otherwise the detail stays put and
+/// the other columns overlay it.
+private struct SplitStyle: ViewModifier {
+    let sharesWidth: Bool
+
+    func body(content: Content) -> some View {
+        if sharesWidth {
+            content.navigationSplitViewStyle(.balanced)
+        } else {
+            content.navigationSplitViewStyle(.prominentDetail)
+        }
+    }
+}
+
 extension VaultSplitView {
-    fileprivate static func visibility(landscape: Bool, largeText: Bool) -> NavigationSplitViewVisibility {
-        landscape && !largeText ? .all : .doubleColumn
+    fileprivate static func docked(_ size: CGSize, largeText: Bool) -> Bool {
+        SplitLayout.dockedSidebar(width: size.width, height: size.height, largeText: largeText)
+    }
+
+    fileprivate static func visibility(docked: Bool) -> NavigationSplitViewVisibility {
+        docked ? .all : .doubleColumn
     }
 }
 

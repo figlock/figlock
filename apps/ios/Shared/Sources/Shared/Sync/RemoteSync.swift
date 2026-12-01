@@ -75,6 +75,26 @@ public actor RemoteSyncCoordinator {
         self.dependencies = dependencies
     }
 
+    /// A remote opened for a short job outside a sync, such as the pairing inbox. Close it when done: a folder holds
+    /// its security scope until then.
+    public struct OpenedRemote: @unchecked Sendable {
+        public let store: any BlobStoreFfi
+        private let folder: OpenedFolder?
+
+        fileprivate init(store: any BlobStoreFfi, folder: OpenedFolder?) {
+            self.store = store
+            self.folder = folder
+        }
+
+        public func close() { folder?.close() }
+    }
+
+    /// `entry` opened for use, or nil when it cannot be (signed out, folder missing or moved).
+    public func openRemote(_ entry: RemoteEntry) -> OpenedRemote? {
+        guard case .success(let opened) = Self.open(entry, dependencies) else { return nil }
+        return OpenedRemote(store: opened.0, folder: opened.1)
+    }
+
     /// The state of `id`, with the last sync time read from the device's record.
     public func state(of entry: RemoteEntry) -> RemoteState {
         var state = states[entry.id] ?? RemoteState()
