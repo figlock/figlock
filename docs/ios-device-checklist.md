@@ -12,7 +12,7 @@ fresh one), never real logins. Record the result of a run as a comment on the re
 | Unlock, wrong password, pause | `LockScreenUITests` |
 | Search, edit, add, lock and unlock again, settings rows | `VaultFlowUITests` |
 | Item detail, tags, import, export, health, deleted items | the other `*UITests` files |
-| Accessibility audit, largest text size, dark mode | `AccessibilityUITests` |
+| Accessibility audit, largest text size, dark mode | paused (FIG-328); do the manual part below |
 | iPad layout and keyboard | `IPadVaultUITests`, `IPadKeyboardUITests` |
 
 ## AutoFill (the extension cannot be driven in the simulator)
@@ -66,7 +66,7 @@ same iCloud Drive folder).
 
 ## Accessibility (manual part)
 
-`AccessibilityUITests` runs Xcode's audit. These still need a person:
+The automated Xcode audit is paused while it is made reliable on CI (FIG-328), so this section is now the only accessibility check. Also look at contrast, clipped text and tap-target size on each screen at the default and the largest text size, and in dark mode:
 
 1. VoiceOver on: every screen reads in a sensible order, buttons say what they do, secret values read as hidden until
    revealed and are never spoken while hidden.
