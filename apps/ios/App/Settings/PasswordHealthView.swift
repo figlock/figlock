@@ -113,7 +113,7 @@ struct PasswordHealthView: View {
     }
 
     private var emptyDetail: String {
-        if health.checked == 0 { return "Logins and documents with a password show up here." }
+        if health.checked == 0 { return "Passwords and documents with a password show up here." }
         let checks = health.breaches == .checked ? ", and for known breaches" : ""
         return "Checked \(count(health.checked, "password", "passwords")) for weak, reused and old ones\(checks)."
     }

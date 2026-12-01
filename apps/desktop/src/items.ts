@@ -15,47 +15,57 @@ export const KINDS: {
 }[] = [
   {
     kind: "login",
-    label: "Login",
-    plural: "Logins",
+    label: "Password",
+    plural: "Passwords",
     icon: "globe",
-    desc: "A website sign-in with a password and an optional one-time code",
-  },
-  {
-    kind: "token",
-    label: "API token",
-    plural: "API tokens",
-    icon: "key-round",
-    desc: "A token for an API, with the hosts agents may use it for",
-  },
-  {
-    kind: "env",
-    label: "Env bundle",
-    plural: "Env bundles",
-    icon: "braces",
-    desc: "NAME and value pairs for a .env file, used by figlock run",
-  },
-  {
-    kind: "ssh",
-    label: "SSH key",
-    plural: "SSH keys",
-    icon: "key",
-    desc: "A private key with its public key and passphrase",
+    desc: "A login for a site or app",
   },
   {
     kind: "note",
     label: "Secure note",
     plural: "Notes",
     icon: "sticky-note",
-    desc: "Private text, up to 256 KB",
+    desc: "Private text, like a recovery code",
   },
   {
     kind: "doc",
     label: "Document",
     plural: "Documents",
     icon: "file-text",
-    desc: "Up to 8 files, encrypted on this device",
+    desc: "A PDF or scan, kept encrypted",
+  },
+  {
+    kind: "token",
+    label: "API token",
+    plural: "API tokens",
+    icon: "key-round",
+    desc: "Hosts agents may use it for",
+  },
+  {
+    kind: "env",
+    label: "Env bundle",
+    plural: "Env bundles",
+    icon: "braces",
+    desc: "Variables for figlock run",
+  },
+  {
+    kind: "ssh",
+    label: "SSH key",
+    plural: "SSH keys",
+    icon: "key",
+    desc: "Private key and passphrase",
   },
 ];
+
+/** The three types everyone uses, in menu order. The rest are developer types, behind "More". */
+export const COMMON_KINDS: Kind[] = ["login", "note", "doc"];
+export const DEVELOPER_KINDS: Kind[] = ["token", "env", "ssh"];
+export const isDeveloperKind = (kind: string) => (DEVELOPER_KINDS as string[]).includes(kind);
+
+/** What the sidebar lists besides All and Recently deleted: Passwords, Notes, and Other (everything else). */
+export type KindFilter = "login" | "note" | "other";
+export const filterOf = (kind: string): KindFilter =>
+  kind === "login" ? "login" : kind === "note" ? "note" : "other";
 
 export const kindInfo = (kind: string) => KINDS.find((k) => k.kind === kind) ?? KINDS[0];
 

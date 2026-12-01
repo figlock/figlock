@@ -164,7 +164,8 @@ export function validate(d: Draft): Errors {
   const s = d.scalars;
   if (!d.title.trim()) e.title = "Add a title so you can find this item later.";
   if (d.kind === "login") {
-    if (!s.password && !keeps(d, "password")) e.password = "Add a password. Login items need one.";
+    if (!s.password && !keeps(d, "password"))
+      e.password = "Add a password. A Password item needs one.";
     if (d.totpOn && !s.totp.trim() && !keeps(d, "totp"))
       e.totp = "Paste the setup key, or turn off one-time code.";
   }

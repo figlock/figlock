@@ -13,7 +13,7 @@ test.describe("items", () => {
   }) => {
     await openApp(page);
     await page.getByRole("banner").getByRole("button", { name: "New item" }).click();
-    await page.getByRole("button", { name: /^Login\b/ }).click();
+    await page.getByRole("button", { name: /^Password\./ }).click();
 
     await page.getByLabel("Title").fill("Example bank");
     await page.getByLabel("Username").fill("me@example.test");
@@ -42,7 +42,7 @@ test.describe("items", () => {
   test("saving without a title shows the error and focuses the field", async ({ page }) => {
     await openApp(page);
     await page.getByRole("banner").getByRole("button", { name: "New item" }).click();
-    await page.getByRole("button", { name: /^Login\b/ }).click();
+    await page.getByRole("button", { name: /^Password\./ }).click();
     await page.getByRole("button", { name: "Add item" }).click();
     await expect(page.getByLabel("Title")).toBeFocused();
     await expect(page.getByLabel("Title")).toHaveAttribute("aria-invalid", "true");
@@ -138,7 +138,7 @@ test.describe("items", () => {
   test("the sidebar filters by type and counts follow", async ({ page }) => {
     await openApp(page, { items: [GITHUB, STRIPE, NOTE] });
     await expect(page.getByRole("button", { name: "All items" })).toContainText("3");
-    await page.getByRole("button", { name: "API tokens" }).click();
+    await page.getByRole("button", { name: "Other" }).click();
     await expect(page.getByRole("button", { name: /^Stripe key/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^GitHub/ })).toHaveCount(0);
   });

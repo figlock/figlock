@@ -2,7 +2,15 @@
   import { Alert, Button, ConfirmDialog, Icon } from "@figlock/ui";
   import { tick } from "svelte";
 
-  import { kindInfo, restoreAll, type ItemSummary } from "./items";
+  import {
+    COMMON_KINDS,
+    DEVELOPER_KINDS,
+    filterOf,
+    kindInfo,
+    restoreAll,
+    type ItemSummary,
+    type Kind,
+  } from "./items";
   import type { Filter } from "./nav.svelte";
   import { toast } from "./toast.svelte";
   import { ageText, plural } from "./util";
@@ -23,14 +31,20 @@
   const searching = $derived(library.query.trim() !== "");
   const source = $derived(filter === "deleted" ? library.deleted : library.hits);
   const rows = $derived(
-    filter === "all" || filter === "deleted" ? source : source.filter((i) => i.kind === filter),
+    filter === "all" || filter === "deleted"
+      ? source
+      : source.filter((i) => filterOf(i.kind) === filter),
   );
   const name = $derived(
     filter === "all"
       ? "items"
       : filter === "deleted"
         ? "deleted items"
-        : kindInfo(filter).plural.toLowerCase(),
+        : filter === "login"
+          ? "passwords"
+          : filter === "note"
+            ? "notes"
+            : "other items",
   );
   // A big vault draws only the rows in view (fixed height, so the scroll bar stays true), which keeps the
   // list and search fast at 10,000 items. Small lists draw everything at their natural height.
@@ -85,6 +99,12 @@
     measure();
   }
 
+  const EMPTY_DESC: Partial<Record<Kind, string>> = {
+    login: "Save a login for a site or app",
+    note: "Keep private text safe",
+    doc: "Store a PDF or scan",
+  };
+
   const vaultEmpty = $derived(
     library.loaded && library.all.length === 0 && library.deleted.length === 0,
   );
@@ -126,12 +146,10 @@
     }
   }
 
-  const add = () =>
-    nav.go(
-      filter !== "all" && filter !== "deleted"
-        ? { p: "edit", kind: filter, from: filter }
-        : { p: "pick", from: filter },
-    );
+  const create = (kind: Kind) => nav.go({ p: "edit", kind, from: filter });
+  /** A filter with a single type adds that type; Other has several, so the menu's top row is the default. */
+  const addKind = (): Kind => (filter === "note" ? "note" : "login");
+  let more = $state(false);
 </script>
 
 {#if !library.loaded}
@@ -149,12 +167,55 @@
       Your vault is empty
     </h2>
     <p class="max-w-95">
-      Add a login, API token, note or document. FigLock encrypts every item on this device before it
-      syncs.
+      FigLock encrypts every item on this device before it syncs. Start with one of these.
     </p>
-    <Button variant="primary" onclick={() => nav.go({ p: "pick", from: "all" })}>
-      <Icon name="plus" />New item
-    </Button>
+    <ul class="grid w-full max-w-130 grid-cols-3 gap-3 max-[720px]:grid-cols-1">
+      {#each COMMON_KINDS as kind (kind)}
+        {@const k = kindInfo(kind)}
+        <li>
+          <button
+            type="button"
+            onclick={() => create(kind)}
+            class="flex h-full w-full flex-col items-center gap-2 rounded-(--radius-md) border border-border bg-surface p-4 text-center hover:bg-surface-sunken"
+          >
+            <span
+              class="grid size-10 place-items-center rounded-(--radius-md) bg-surface-sunken text-text-secondary"
+              ><Icon name={k.icon} size={20} /></span
+            >
+            <span class="font-semibold text-text">{kind === "note" ? "Note" : k.label}</span>
+            <span class="text-(length:--text-sm)">{EMPTY_DESC[kind]}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+    <button
+      type="button"
+      onclick={() => (more = !more)}
+      aria-expanded={more}
+      aria-controls="empty-developer-types"
+      class="inline-flex h-8 items-center gap-1 rounded-(--radius-sm) px-2 text-(length:--text-sm) font-medium hover:bg-surface-sunken"
+    >
+      <Icon name={more ? "chevron-down" : "chevron-right"} size={16} />More
+    </button>
+    <div id="empty-developer-types" hidden={!more}>
+      {#if more}
+        <h3 class="text-(length:--text-xs) leading-4 font-medium text-text-tertiary">Developer</h3>
+        <ul class="mt-1 flex flex-wrap justify-center gap-2">
+          {#each DEVELOPER_KINDS as kind (kind)}
+            <li>
+              <Button onclick={() => create(kind)}>{kindInfo(kind).label}</Button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+    <button
+      type="button"
+      onclick={() => nav.go({ p: "settings", page: "import" })}
+      class="text-(length:--text-sm) font-medium text-primary hover:underline"
+    >
+      Import from a file
+    </button>
   </div>
 {:else if rows.length === 0}
   <div class="flex flex-col items-center gap-3 px-6 py-16 text-center text-text-secondary">
@@ -180,7 +241,7 @@
       {/if}
     </p>
     {#if !searching && filter !== "deleted"}
-      <Button onclick={add}><Icon name="plus" />New item</Button>
+      <Button onclick={() => create(addKind())}><Icon name="plus" />New item</Button>
     {/if}
   </div>
 {:else}

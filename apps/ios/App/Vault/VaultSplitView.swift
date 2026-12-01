@@ -101,10 +101,11 @@ private struct SidebarColumn: View {
         List(selection: selection) {
             row("All", symbol: "square.stack.3d.up", scope: .all, count: browser.count(in: .all))
             Section("Kinds") {
-                ForEach(ItemKind.allCases) { kind in
-                    let count = browser.count(in: .kind(kind))
-                    if count > 0 || navigation.scope == .kind(kind) {
-                        row(kind.pluralName, symbol: kind.symbol, scope: .kind(kind), count: count)
+                // Passwords, Notes and Other: the developer types and documents live under Other (FIG-330).
+                ForEach(Array(VaultScope.chips.dropFirst()), id: \.title) { chip in
+                    let count = browser.count(in: chip.scope)
+                    if count > 0 || navigation.scope == chip.scope {
+                        row(chip.title, symbol: chip.scope.symbol, scope: chip.scope, count: count)
                     }
                 }
             }
@@ -161,6 +162,15 @@ private struct SidebarColumn: View {
 }
 
 extension VaultScope {
+    /// The sidebar icon of a kind filter.
+    fileprivate var symbol: String {
+        switch self {
+        case .kind(let kind): kind.symbol
+        case .otherKinds: "square.grid.2x2"
+        default: "square.stack.3d.up"
+        }
+    }
+
     fileprivate var isTag: Bool {
         if case .tag = self { return true }
         return false
@@ -201,9 +211,12 @@ private struct ItemListColumn: View {
                     .listRowSeparator(.hidden)
             }
             if rows.isEmpty {
-                EmptyState(isSearching: navigation.isSearching, hasItems: !browser.items.isEmpty)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                EmptyState(
+                    isSearching: navigation.isSearching, hasItems: !browser.items.isEmpty,
+                    onPick: editor == nil ? nil : { navigation.creatingKind = $0 }
+                )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
                 Text(rows.count == 1 ? "1 item" : "\(rows.count) items")
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
@@ -243,11 +256,8 @@ private struct ItemListColumn: View {
         .modifier(ItemManagementToolbar(browser: browser, copier: copier, listsDeleted: false))
     }
 
-    /// All, then the kinds this vault has.
-    private var chips: [(title: String, scope: VaultScope)] {
-        [("All", VaultScope.all)]
-            + ItemKind.allCases.filter { browser.count(in: .kind($0)) > 0 }.map { ($0.pluralName, .kind($0)) }
-    }
+    /// All, Passwords, Notes, Other.
+    private var chips: [(title: String, scope: VaultScope)] { VaultScope.chips }
 }
 
 // MARK: Detail

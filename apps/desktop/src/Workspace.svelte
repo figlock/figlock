@@ -16,10 +16,10 @@
   import ItemEditor from "./ItemEditor.svelte";
   import ItemList from "./ItemList.svelte";
   import ItemPage from "./ItemPage.svelte";
-  import { KINDS, kindInfo } from "./items";
+  import { filterOf, isDeveloperKind, type Kind } from "./items";
+  import AddMenu from "./AddMenu.svelte";
   import { Library } from "./library.svelte";
   import { Nav, type Filter } from "./nav.svelte";
-  import NewItem from "./NewItem.svelte";
   import { toast } from "./toast.svelte";
   import { updates } from "./updates.svelte";
   import { setWorkspace } from "./workspace";
@@ -76,8 +76,14 @@
     import: "Import",
     about: "About FigLock",
   };
-  const NAMES: Record<string, string> = { all: "All items", deleted: "Recently deleted" };
-  const nameOf = (f: Filter) => NAMES[f] ?? kindInfo(f).plural;
+  const NAMES: Record<Filter, string> = {
+    all: "All items",
+    login: "Passwords",
+    note: "Notes",
+    other: "Other",
+    deleted: "Recently deleted",
+  };
+  const nameOf = (f: Filter) => NAMES[f];
   const title = $derived(
     route.p === "generator"
       ? "Generator"
@@ -87,7 +93,7 @@
           ? "Agents"
           : route.p === "settings"
             ? (SETTINGS_TITLES[route.page ?? ""] ?? "Settings")
-            : route.p === "pick" || (route.p === "edit" && !route.id)
+            : route.p === "edit" && !route.id
               ? "New item"
               : route.p === "edit"
                 ? "Edit item"
@@ -99,11 +105,13 @@
       ? library.all.length
       : f === "deleted"
         ? library.deleted.length
-        : library.all.filter((i) => i.kind === f).length;
+        : library.all.filter((i) => filterOf(i.kind) === f).length;
 
   const entries: { f: Filter; label: string; icon: IconName }[] = [
     { f: "all", label: "All items", icon: "layers" },
-    ...KINDS.map((k) => ({ f: k.kind as Filter, label: k.plural, icon: k.icon })),
+    { f: "login", label: "Passwords", icon: "globe" },
+    { f: "note", label: "Notes", icon: "sticky-note" },
+    { f: "other", label: "Other", icon: "folder" },
     { f: "deleted", label: "Recently deleted", icon: "trash" },
   ];
 
@@ -162,10 +170,21 @@
     if (query && route.p !== "list") nav.go({ p: "list", f: "all" });
   }
 
-  const add = () =>
-    section !== null && section !== "all" && section !== "deleted"
-      ? nav.go({ p: "edit", kind: section, from: section })
-      : nav.go({ p: "pick", from: section ?? "all" });
+  /** The Add menu under the New item button. */
+  let menu = $state(false);
+  let addButton = $state<HTMLElement>();
+  /** More opens expanded when the vault already holds a developer item. */
+  const hasDeveloper = $derived(library.all.some((i) => isDeveloperKind(i.kind)));
+  const from = $derived<Filter>(section ?? "all");
+
+  function create(kind: Kind) {
+    menu = false;
+    nav.go({ p: "edit", kind, from });
+  }
+  function closeMenu() {
+    menu = false;
+    addButton?.focus();
+  }
 
   const typing = (t: EventTarget | null) =>
     t instanceof HTMLElement &&
@@ -191,14 +210,15 @@
       return;
     }
     if (!e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.shiftKey && e.key.toLowerCase() !== "n") return;
     const act: Record<string, () => void> = {
       "[": () => nav.back(),
       "]": () => nav.forward(),
       f: () => search?.focus(),
-      n: add,
+      n: () => (e.shiftKey ? (menu = !menu) : create("login")),
       l: onlock,
     };
-    const run = act[e.key];
+    const run = act[e.key.toLowerCase()];
     if (run) {
       e.preventDefault();
       run();
@@ -229,10 +249,10 @@
         <button
           type="button"
           onclick={() => select(e.f)}
-          aria-current={section === e.f && route.p !== "pick" ? "page" : undefined}
+          aria-current={section === e.f ? "page" : undefined}
           title={e.label}
           class="flex h-8 w-full items-center gap-2 rounded-(--radius-sm) px-2 text-left font-medium max-[860px]:justify-center max-[860px]:px-0 {section ===
-            e.f && route.p !== 'pick'
+          e.f
             ? 'bg-primary-subtle text-primary'
             : 'text-text hover:bg-border'}"
         >
@@ -380,9 +400,21 @@
           class="h-8 w-full rounded-(--radius-sm) border border-border-strong bg-surface pr-3 pl-9 text-text placeholder:text-text-tertiary"
         />
       </div>
-      <Button variant="primary" onclick={add}>
-        <Icon name="plus" /><span class="max-[720px]:sr-only">New item</span>
-      </Button>
+      <div class="relative flex-none">
+        <button
+          bind:this={addButton}
+          type="button"
+          onclick={() => (menu = !menu)}
+          aria-haspopup="dialog"
+          aria-expanded={menu}
+          class="inline-flex h-(--control-height-md) items-center justify-center gap-2 rounded-(--radius-sm) bg-primary px-4 text-(length:--text-sm) font-medium text-text-on-primary transition-colors duration-(--duration-fast) hover:bg-primary-hover"
+        >
+          <Icon name="plus" /><span class="max-[720px]:sr-only">New item</span>
+        </button>
+        {#if menu}
+          <AddMenu expanded={hasDeveloper} onpick={create} onclose={closeMenu} />
+        {/if}
+      </div>
     </header>
 
     <div>
@@ -442,8 +474,6 @@
               <AgentsPage />
             {:else if route.p === "settings"}
               <Settings />
-            {:else if route.p === "pick"}
-              <NewItem from={route.from} />
             {:else}
               <ItemEditor id={route.id} kind={route.kind} from={route.from} />
             {/if}

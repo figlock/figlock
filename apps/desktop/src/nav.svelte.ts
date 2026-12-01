@@ -1,4 +1,4 @@
-import type { Kind } from "./items";
+import type { Kind, KindFilter } from "./items";
 
 /** The screens one level below the Settings list. */
 export type SettingsPage =
@@ -13,12 +13,11 @@ export type SettingsPage =
   | "about";
 
 /** What the sidebar lists. */
-export type Filter = "all" | Kind | "deleted";
+export type Filter = "all" | KindFilter | "deleted";
 
 export type Route =
   | { p: "list"; f: Filter; sel?: string }
   | { p: "item"; id: string; from: Filter }
-  | { p: "pick"; from: Filter }
   | { p: "generator" }
   | { p: "health" }
   | { p: "agents" }
@@ -81,12 +80,10 @@ export class Nav {
     if (this.canForward) this.attempt(() => this.index++);
   }
 
-  /** After a save or delete: close the editor or item page, and the type picker that led to it, then
-   * show `route` if given, else the page before. */
+  /** After a save or delete: close the editor or item page, then show `route` if given, else the page
+   * before. */
   leave(route?: Route) {
-    let end = this.index;
-    if (this.stack[end - 1]?.p === "pick") end--;
-    const kept = this.stack.slice(0, Math.max(end, 1));
+    const kept = this.stack.slice(0, Math.max(this.index, 1));
     this.stack = route ? [...kept, route] : kept;
     this.index = this.stack.length - 1;
     this.#forget();

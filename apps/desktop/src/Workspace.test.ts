@@ -149,10 +149,10 @@ test("the sidebar counts every type and the list shows what each item is", async
   expect(await screen.findByRole("button", { name: "Cloudflare, ops@example.test" })).toBeTruthy();
   const nav = screen.getByRole("navigation", { name: "Vault" });
   expect(within(nav).getByRole("button", { name: /^All items/ }).textContent).toContain("3");
-  expect(within(nav).getByRole("button", { name: /^Logins/ }).textContent).toContain("1");
+  expect(within(nav).getByRole("button", { name: /^Passwords/ }).textContent).toContain("1");
   expect(within(nav).getByRole("button", { name: /^Recently deleted/ }).textContent).toContain("1");
 
-  await userEvent.click(within(nav).getByRole("button", { name: /^API tokens/ }));
+  await userEvent.click(within(nav).getByRole("button", { name: /^Other/ }));
   expect(
     screen.getByRole("button", { name: "GitHub token, GitHub - api.github.com" }),
   ).toBeTruthy();
@@ -223,15 +223,72 @@ test("a deleted item can be restored but not edited", async () => {
   expect(await screen.findByText("Restored Old forum")).toBeTruthy();
 });
 
+test("the New item menu leads with the three common types and tucks developer types under More", async () => {
+  const user = userEvent.setup();
+  core.state.live = core.state.live.filter((i) => i.kind === "login");
+  open();
+  await user.click(await screen.findByRole("button", { name: /New item/ }));
+  const menu = await screen.findByRole("dialog", { name: "New item" });
+  const names = within(menu)
+    .getAllByRole("button")
+    .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  expect(names.slice(0, 3)).toEqual([
+    "Password. A login for a site or app",
+    "Secure note. Private text, like a recovery code",
+    "Document. A PDF or scan, kept encrypted",
+  ]);
+  expect(within(menu).queryByRole("button", { name: /^SSH key/ })).toBeNull();
+
+  const more = within(menu).getByRole("button", { name: /^More/ });
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  await user.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  expect(within(menu).getByRole("heading", { name: "Developer" })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: /^API token\./ })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: /^Env bundle\./ })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: /^SSH key\./ })).toBeTruthy();
+});
+
+test("More opens expanded when the vault already holds a developer item", async () => {
+  const user = userEvent.setup();
+  open();
+  await user.click(await screen.findByRole("button", { name: /New item/ }));
+  const menu = await screen.findByRole("dialog", { name: "New item" });
+  expect(within(menu).getByRole("button", { name: /^More/ }).getAttribute("aria-expanded")).toBe(
+    "true",
+  );
+});
+
+test("Escape closes the New item menu, and Cmd+N starts a Password directly", async () => {
+  const user = userEvent.setup();
+  open();
+  await user.click(await screen.findByRole("button", { name: /New item/ }));
+  await screen.findByRole("dialog", { name: "New item" });
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull();
+
+  await user.keyboard("{Meta>}n{/Meta}");
+  expect(await screen.findByLabelText(/^Title/)).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull();
+});
+
+test("Shift+Cmd+N opens the menu", async () => {
+  const user = userEvent.setup();
+  open();
+  await screen.findByRole("button", { name: /New item/ });
+  await user.keyboard("{Meta>}{Shift>}n{/Shift}{/Meta}");
+  expect(await screen.findByRole("dialog", { name: "New item" })).toBeTruthy();
+});
+
 test("a new login is validated, saved with schema field ids, and shown", async () => {
   const user = userEvent.setup();
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  await user.click(await screen.findByRole("button", { name: /^Login\./ }));
+  await user.click(await screen.findByRole("button", { name: /^Password\./ }));
 
   await user.click(screen.getByRole("button", { name: "Add item" }));
   expect(await screen.findByText("Add a title so you can find this item later.")).toBeTruthy();
-  expect(screen.getByText("Add a password. Login items need one.")).toBeTruthy();
+  expect(screen.getByText("Add a password. A Password item needs one.")).toBeTruthy();
   expect(core.addItem).not.toHaveBeenCalled();
 
   await user.type(screen.getByLabelText(/^Title/), "Linear");
@@ -259,7 +316,7 @@ test("leaving an edit with unsaved changes asks before dropping them", async () 
   const user = userEvent.setup();
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  await user.click(await screen.findByRole("button", { name: /^Login\./ }));
+  await user.click(await screen.findByRole("button", { name: /^Password\./ }));
   await user.type(screen.getByLabelText(/^Title/), "Half done");
 
   await user.click(screen.getByRole("button", { name: "Back" }));
@@ -271,7 +328,7 @@ test("leaving an edit with unsaved changes asks before dropping them", async () 
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard changes" }),
   );
-  expect(await screen.findByRole("heading", { name: "New item" })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByLabelText(/^Title/)).toBeNull());
   expect(core.clearStaged).toHaveBeenCalled();
 });
 
@@ -332,6 +389,13 @@ test("a vault with nothing in it offers to add the first item", async () => {
   core.listItems.mockResolvedValue([]);
   open();
   expect(await screen.findByText("Your vault is empty")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Password Save a login/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Note Keep/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Document Store/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^SSH key/ })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /^More/ }));
+  expect(screen.getByRole("button", { name: "SSH key" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Import from a file" })).toBeTruthy();
 });
 
 test("a save that failed leaves the editor open with the message, and the vault unlocked", async () => {
@@ -419,7 +483,7 @@ test("the item editor generates a password inline and saves the one it used", as
   const user = userEvent.setup();
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  await user.click(await screen.findByRole("button", { name: /^Login\./ }));
+  await user.click(await screen.findByRole("button", { name: /^Password\./ }));
 
   await user.click(screen.getByRole("button", { name: "Generate a password" }));
   await user.click(await screen.findByRole("button", { name: "Use this password" }));

@@ -9,6 +9,8 @@ struct VaultListView: View {
     let copier: ClipboardCopier
     let sync: SyncModel
 
+    @Environment(VaultEditor.self) private var editor: VaultEditor?
+
     var body: some View {
         List {
             VaultHeader(sync: sync, query: $navigation.query, searchRequest: navigation.searchRequest)
@@ -48,9 +50,12 @@ struct VaultListView: View {
                     .listRowSeparator(.hidden)
             }
             if rows.isEmpty {
-                EmptyState(isSearching: navigation.isSearching, hasItems: !browser.items.isEmpty)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                EmptyState(
+                    isSearching: navigation.isSearching, hasItems: !browser.items.isEmpty,
+                    onPick: editor == nil ? nil : { navigation.creatingKind = $0 }
+                )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
             ForEach(rows) { item in
                 NavigationLink(value: item.id) { ItemRow(item: item) }
@@ -103,6 +108,8 @@ struct FilterRail: View {
                     selection = chip.scope
                 } label: {
                     Text(chip.title)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .font(FLFont.ui(FLText.md, weight: FLWeight.semibold))
                         .foregroundStyle(chosen ? FLColor.textOnPrimary : FLColor.text)
                         .padding(.horizontal, equalWidth ? FLSpace.s2 : FLSpace.s4)
@@ -225,34 +232,6 @@ struct TypeTile: View {
                 in: RoundedRectangle(cornerRadius: FLRadius.sm)
             )
             .accessibilityHidden(true)
-    }
-}
-
-struct EmptyState: View {
-    let isSearching: Bool
-    let hasItems: Bool
-
-    var body: some View {
-        VStack(spacing: FLSpace.s2) {
-            Image(systemName: isSearching ? "magnifyingglass" : "tray")
-                .font(.system(size: 32))
-                .foregroundStyle(FLColor.textTertiary)
-                .accessibilityHidden(true)
-            Text(title).font(FLFont.ui(FLText.lg, weight: FLWeight.semibold, relativeTo: .headline))
-                .foregroundStyle(FLColor.text)
-            Text(detail).font(FLFont.ui(FLText.base, relativeTo: .callout))
-                .foregroundStyle(FLColor.textSecondary).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, FLSpace.s8)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var title: String { isSearching ? "No matches" : hasItems ? "Nothing of this type" : "No items yet" }
-    private var detail: String {
-        isSearching
-            ? "Try a different search."
-            : hasItems ? "Choose All to see everything." : "Tap + to add one."
     }
 }
 

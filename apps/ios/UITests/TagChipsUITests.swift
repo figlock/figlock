@@ -18,7 +18,7 @@ final class TagChipsUITests: XCTestCase {
         row.tap()
         app.buttons["Item actions"].tap()
         app.buttons["Edit"].tap()
-        XCTAssertTrue(app.navigationBars["Edit Login"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Edit Password"].waitForExistence(timeout: 5))
     }
 
     private func tagsInput() -> XCUIElement {

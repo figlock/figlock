@@ -8,6 +8,8 @@ import UIKit
 /// biometrics.
 struct VaultActions {
     let newItem: () -> Void
+    /// Opens the Add item menu (Shift+Cmd+N).
+    let openAddMenu: () -> Void
     let find: () -> Void
     let openSettings: () -> Void
     /// Nil when no item is open (or it is deleted).
@@ -110,6 +112,11 @@ struct FigLockCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: .command)
             .disabled(actions == nil)
+            Button("New Item Menu") {
+                actions?.openAddMenu()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .disabled(actions == nil)
             Button("Lock FigLock") { environment.lock.lock() }
                 .keyboardShortcut("l", modifiers: .command)
                 .disabled(!environment.lock.isUnlocked)
@@ -146,6 +153,9 @@ func vaultActions(
     return VaultActions(
         newItem: {
             if canEdit { navigation.creatingKind = .login }
+        },
+        openAddMenu: {
+            if canEdit { navigation.showsAddMenu = true }
         },
         find: {
             navigation.showsSettings = false

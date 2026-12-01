@@ -24,7 +24,7 @@ public enum VaultScope: Hashable, Sendable {
 
     /// The iPhone chips, in order.
     public static let chips: [(title: String, scope: VaultScope)] = [
-        ("All", .all), ("Logins", .kind(.login)), ("Notes", .kind(.note)), ("Other", .otherKinds),
+        ("All", .all), ("Passwords", .kind(.login)), ("Notes", .kind(.note)), ("Other", .otherKinds),
     ]
 
     public var title: String {
@@ -58,6 +58,8 @@ public final class VaultNavigation {
     public var creatingKind: ItemKind?
     public var isEditing = false
     public var showsSettings = false
+    /// The Add item menu (popover or sheet) is open; Shift+Cmd+N sets it (FIG-330).
+    public var showsAddMenu = false
     /// Bumped by "Find" (Cmd+F); the list's search field takes focus when it changes.
     public private(set) var searchRequest = 0
 
@@ -77,12 +79,51 @@ extension ItemKind {
     /// "Logins", "API tokens": the sidebar row for the kind.
     public var pluralName: String {
         switch self {
-        case .login: "Logins"
+        case .login: "Passwords"
         case .token: "Tokens"
         case .note: "Notes"
         case .env: "Environments"
         case .ssh: "SSH keys"
         case .document: "Documents"
+        }
+    }
+
+    /// The three types most people use, in the Add item menu's order. The rest are developer types, behind "More".
+    public static let common: [ItemKind] = [.login, .note, .document]
+    public static let developer: [ItemKind] = [.token, .env, .ssh]
+    public var isDeveloper: Bool { Self.developer.contains(self) }
+
+    /// The row title in the Add item menu (FIG-330).
+    public var menuTitle: String {
+        switch self {
+        case .login: "Password"
+        case .note: "Secure note"
+        case .document: "Document"
+        case .token: "API token"
+        case .env: "Env bundle"
+        case .ssh: "SSH key"
+        }
+    }
+
+    /// The line on a card of the empty vault.
+    public var emptyDescription: String {
+        switch self {
+        case .login: "Save a login for a site or app"
+        case .note: "Keep private text safe"
+        case .document: "Store a PDF or scan"
+        default: menuDescription
+        }
+    }
+
+    /// The line under the title in the Add item menu.
+    public var menuDescription: String {
+        switch self {
+        case .login: "A login for a site or app"
+        case .note: "Private text, like a recovery code"
+        case .document: "A PDF or scan, kept encrypted"
+        case .token: "Hosts agents may use it for"
+        case .env: "Variables for figlock run"
+        case .ssh: "Private key and passphrase"
         }
     }
 }

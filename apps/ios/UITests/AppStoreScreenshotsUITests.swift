@@ -77,7 +77,7 @@ final class AppStoreScreenshotsUITests: XCTestCase {
         stripe.tap()
         XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
         try capture("03-vault")
-        let logins = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Logins,")).firstMatch
+        let logins = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Passwords,")).firstMatch
         logins.tap()
         let fastmail = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Fastmail,")).firstMatch
         XCTAssertTrue(fastmail.waitForExistence(timeout: 10))

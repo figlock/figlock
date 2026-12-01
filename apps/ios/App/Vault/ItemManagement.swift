@@ -26,6 +26,19 @@ struct ItemManagementToolbar: ViewModifier {
         Binding(get: { navigation?.creatingKind }, set: { navigation?.creatingKind = $0 })
     }
 
+    private var showsAddMenu: Binding<Bool> {
+        Binding(get: { navigation?.showsAddMenu ?? false }, set: { navigation?.showsAddMenu = $0 })
+    }
+
+    /// Close the menu, then open the form: a sheet cannot appear while the popover is still leaving.
+    private func pick(_ kind: ItemKind) {
+        showsAddMenu.wrappedValue = false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            navigation?.creatingKind = kind
+        }
+    }
+
     func body(content: Content) -> some View {
         content
             .toolbar {
@@ -45,17 +58,17 @@ struct ItemManagementToolbar: ViewModifier {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        ForEach(ItemKind.allCases) { kind in
-                            Button {
-                                navigation?.creatingKind = kind
-                            } label: {
-                                Label(kind.displayName, systemImage: kind.symbol)
-                            }
-                        }
+                    Button {
+                        showsAddMenu.wrappedValue = true
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .modifier(
+                        AddItemMenuPresentation(
+                            isPresented: showsAddMenu,
+                            hasDeveloperItems: browser.items.contains { $0.kind.isDeveloper },
+                            onPick: pick)
+                    )
                     .disabled(editor == nil)
                     .accessibilityLabel("Add item")
                     .flMinTouchTarget()
