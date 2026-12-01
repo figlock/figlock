@@ -82,8 +82,8 @@ invite_id  = HKDF(s, salt = vault_id, info = "figlock/v1/invite-id", L = 16)    
    ```
 3. `N` writes `inbox/<invite_id>.req` = `En_pub || seal(K_req, cbor({device_id, device_name, sign_pub,
    agree_pub[, replaces]}), aad("invite-req", vault_id, invite_id))`. `replaces` (16 bytes, optional, ADR-0044
-   amendment) is the id `N` had before it was removed from this vault; `T` copies it into the device record. `device_id` is the 16 random bytes `N` chose for
-   itself, so that `T` can write `devices/<device_id>.json` and `N` can check the response against it.
+   amendment) is the id `N` had before it was removed from this vault; `T` copies it into the device record.
+   `device_id` is the 16 random bytes `N` chose for itself, so that `T` can write `devices/<device_id>.json` and `N` can check the response against it.
 4. `T` reads it, derives the same keys from `En_pub`, `Et_priv` and `s`, opens the request and shows the
    device name and the fingerprint of `sign_pub` to the user. The fingerprint is
    `Crockford(SHA-256("figlock/v1/device-fingerprint" || 0x00 || sign_pub)[0..10])`: 16 characters shown as
