@@ -112,7 +112,7 @@ test.describe("three-column vault screen", () => {
   test("a new item opens beside the list after it is saved", async ({ page }) => {
     await openApp(page, { items: [GITHUB] });
     await page.getByRole("banner").getByRole("button", { name: "New item" }).click();
-    await page.getByRole("button", { name: /^Login\b/ }).click();
+    await page.getByRole("button", { name: /^Password\./ }).click();
     await page.getByLabel("Title").fill("Example bank");
     await page.getByRole("textbox", { name: "Password" }).fill("generated-demo-pass");
     await page.getByRole("button", { name: "Add item" }).click();

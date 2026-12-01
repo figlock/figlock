@@ -32,7 +32,7 @@ final class IPadKeyboardUITests: XCTestCase {
     func testCmdNOpensANewLoginForm() {
         XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 15))
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["New Login"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["New Password"].waitForExistence(timeout: 5))
     }
 
     func testCmdFFocusesTheSearchField() throws {
@@ -54,10 +54,10 @@ final class IPadKeyboardUITests: XCTestCase {
     func testCmdEEditsTheSelectedItemAndDoesNothingWithoutOne() {
         XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 15))
         app.typeKey("e", modifierFlags: .command)
-        XCTAssertFalse(app.navigationBars["Edit Login"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.navigationBars["Edit Password"].waitForExistence(timeout: 2))
         select("Fastmail")
         app.typeKey("e", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Edit Login"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Edit Password"].waitForExistence(timeout: 5))
     }
 
     func testCmdCommaOpensSettings() throws {
@@ -125,7 +125,7 @@ final class ScreenExposureUITests: XCTestCase {
         let add = app.buttons["Add item"]
         if add.exists {
             add.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertFalse(app.buttons["Login"].waitForExistence(timeout: 2))
+            XCTAssertFalse(app.buttons["Password"].waitForExistence(timeout: 2))
         }
     }
 

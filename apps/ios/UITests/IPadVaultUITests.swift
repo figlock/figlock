@@ -24,7 +24,7 @@ final class IPadVaultUITests: XCTestCase {
         app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
     }
 
-    /// A sidebar row ("Logins, 2").
+    /// A sidebar row ("Passwords, 2").
     private func sidebar(_ title: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
     }
@@ -47,7 +47,7 @@ final class IPadVaultUITests: XCTestCase {
     func testTheSidebarFiltersTheListAndSearchNarrowsIt() {
         XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 15))
         XCTAssertTrue(row("Stripe API key").exists)
-        sidebar("Logins").tap()
+        sidebar("Passwords").tap()
         XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 5))
         XCTAssertFalse(row("Stripe API key").exists)
         let search = app.searchFields.firstMatch
@@ -146,10 +146,10 @@ final class IPadVaultUITests: XCTestCase {
     func testANewItemIsAFormSheetWithAGeneratorPopover() {
         XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 15))
         app.buttons["Add item"].tap()
-        app.buttons["Login"].tap()
-        XCTAssertTrue(app.navigationBars["New Login"].waitForExistence(timeout: 5))
+        app.buttons["Password"].tap()
+        XCTAssertTrue(app.navigationBars["New Password"].waitForExistence(timeout: 5))
         // A form sheet is narrower than the window; a full height page would fill it.
-        XCTAssertLessThan(app.navigationBars["New Login"].frame.width, app.windows.firstMatch.frame.width - 100)
+        XCTAssertLessThan(app.navigationBars["New Password"].frame.width, app.windows.firstMatch.frame.width - 100)
         app.buttons["Generate a password"].tap()
         XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 5))
     }

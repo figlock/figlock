@@ -28,7 +28,7 @@ public enum ItemKind: String, Sendable, CaseIterable, Identifiable {
 
     public var displayName: String {
         switch self {
-        case .login: "Login"
+        case .login: "Password"
         case .token: "API token"
         case .note: "Note"
         case .env: "Environment"

@@ -64,7 +64,29 @@ private func item(_ title: String, _ type: String, tags: [String] = []) -> (Stri
 @Test func compactLayoutHasNoTrashChip() {
     #expect(VaultScope.deleted.forCompact == .all)
     #expect(VaultScope.tag("work").forCompact == .tag("work"))
-    #expect(VaultScope.chips.map(\.title) == ["All", "Logins", "Notes", "Other"])
+    #expect(VaultScope.chips.map(\.title) == ["All", "Passwords", "Notes", "Other"])
+}
+
+// FIG-330: the Add item menu.
+@Test func theAddMenuLeadsWithThePasswordNoteAndDocumentAndTucksDeveloperTypesAway() {
+    #expect(ItemKind.common == [.login, .note, .document])
+    #expect(ItemKind.developer == [.token, .env, .ssh])
+    #expect(Set(ItemKind.common + ItemKind.developer) == Set(ItemKind.allCases))
+    #expect(ItemKind.developer.allSatisfy { $0.isDeveloper })
+    #expect(!ItemKind.common.contains { $0.isDeveloper })
+    #expect(
+        (ItemKind.common + ItemKind.developer).map(\.menuTitle)
+            == ["Password", "Secure note", "Document", "API token", "Env bundle", "SSH key"])
+    #expect(ItemKind.login.menuDescription == "A login for a site or app")
+    // Only the display name changed: the wire name of a password item is still `login`.
+    #expect(ItemKind.login.wire == "login")
+    #expect(ItemKind.login.displayName == "Password")
+}
+
+@Test func theOtherFilterHoldsDocumentsAndEveryDeveloperType() {
+    let item = { (kind: ItemKind) in VaultItem(id: "a", kind: kind, updated: .now, fields: [:], secretFields: []) }
+    for kind in [ItemKind.document, .token, .env, .ssh] { #expect(VaultScope.otherKinds.matches(item(kind))) }
+    for kind in [ItemKind.login, .note] { #expect(!VaultScope.otherKinds.matches(item(kind))) }
 }
 
 // FIG-325: which iPad windows dock three columns.

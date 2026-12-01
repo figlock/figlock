@@ -92,7 +92,7 @@
         </p>
         <p class="max-w-95">
           {#if report.checked === 0}
-            Logins and documents with a password show up here.
+            Passwords and documents with a password show up here.
           {:else}
             Checked {plural(report.checked, "password", "passwords")} for weak, reused and old ones{report.breachChecked
               ? ", and for known breaches"

@@ -57,11 +57,20 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
 
   test("every item type's editor", async ({ page }) => {
     await openApp(page);
-    await page.getByRole("banner").getByRole("button", { name: "New item" }).click();
+    const menu = page.getByRole("dialog", { name: "New item" });
+    const open = () => page.getByRole("banner").getByRole("button", { name: "New item" }).click();
+    await open();
     await expectAccessible(page);
-    const kinds = ["Login", "API token", "Env bundle", "SSH key", "Secure note", "Document"];
+    await menu.getByRole("button", { name: /^More/ }).click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    const kinds = ["Password", "API token", "Env bundle", "SSH key", "Secure note", "Document"];
     for (const kind of kinds) {
-      await page.getByRole("button", { name: new RegExp(`^${kind}\\b`) }).click();
+      await open();
+      if (["API token", "Env bundle", "SSH key"].includes(kind)) {
+        await menu.getByRole("button", { name: /^More/ }).click();
+      }
+      await menu.getByRole("button", { name: new RegExp(`^${kind}\\.`) }).click();
       await expectAccessible(page);
       await page.getByRole("button", { name: "Back" }).first().click();
     }

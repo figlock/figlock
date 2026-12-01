@@ -58,7 +58,7 @@ final class VaultFlowUITests: XCTestCase {
 
         app.buttons["Item actions"].tap()
         app.buttons["Edit"].tap()
-        XCTAssertTrue(app.navigationBars["Edit Login"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Edit Password"].waitForExistence(timeout: 5))
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
@@ -75,7 +75,7 @@ final class VaultFlowUITests: XCTestCase {
     func testAddANote() {
         unlock()
         app.buttons["Add item"].tap()
-        let note = app.buttons["Note"]
+        let note = app.buttons["Secure note"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.tap()
         let name = app.textFields["Name"]
@@ -83,6 +83,28 @@ final class VaultFlowUITests: XCTestCase {
         name.typeText("Parking code")
         app.buttons["Save"].tap()
         XCTAssertTrue(row("Parking code").waitForExistence(timeout: 10))
+    }
+
+    /// FIG-330: the Add item menu leads with Password, Secure note and Document, and keeps the developer types behind
+    /// a "More" row. The demo vault already holds developer items, so More opens expanded.
+    func testAddMenuTucksDeveloperTypesUnderMore() {
+        unlock()
+        app.buttons["Add item"].tap()
+        XCTAssertTrue(app.buttons["Password"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Secure note"].exists)
+        XCTAssertTrue(app.buttons["Document"].exists)
+        let more = app.buttons["add-menu-more"]
+        XCTAssertTrue(more.exists)
+        XCTAssertEqual(more.value as? String, "expanded", "the vault holds a developer item")
+        for name in ["API token", "Env bundle", "SSH key"] {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), name)
+        }
+        more.tap()
+        XCTAssertEqual(more.value as? String, "collapsed")
+        XCTAssertFalse(app.buttons["SSH key"].waitForExistence(timeout: 1))
+        more.tap()
+        app.buttons["SSH key"].tap()
+        XCTAssertTrue(app.navigationBars["New SSH key"].waitForExistence(timeout: 5))
     }
 
     /// Every row of Settings is there and the ones that open a screen open it.
