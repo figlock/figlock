@@ -57,7 +57,7 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
 
   test("every item type's editor", async ({ page }) => {
     await openApp(page);
-    const menu = page.getByRole("dialog", { name: "New item" });
+    const menu = page.getByRole("dialog", { name: "New secret" });
     const open = () => page.getByRole("banner").getByRole("button", { name: "New item" }).click();
     await open();
     await expectAccessible(page);

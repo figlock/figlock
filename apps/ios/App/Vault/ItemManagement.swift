@@ -30,13 +30,9 @@ struct ItemManagementToolbar: ViewModifier {
         Binding(get: { navigation?.showsAddMenu ?? false }, set: { navigation?.showsAddMenu = $0 })
     }
 
-    /// Close the menu, then open the form: a sheet cannot appear while the popover is still leaving.
+    /// The sheet has left by now (`AddItemMenuPresentation` waits for its dismissal), so the form can open.
     private func pick(_ kind: ItemKind) {
-        showsAddMenu.wrappedValue = false
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            navigation?.creatingKind = kind
-        }
+        navigation?.creatingKind = kind
     }
 
     func body(content: Content) -> some View {
