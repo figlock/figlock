@@ -9,32 +9,30 @@ public struct DeviceRow: Identifiable, Equatable, Sendable {
     /// The name given on this iPhone, if any.
     public let nickname: String?
     public let fingerprint: String
-    public let revokedAt: Date?
+    /// When the vault recorded the device; nil when it did not say.
+    public let addedAt: Date?
     public let isThisDevice: Bool
 
     /// What the list shows.
     public var displayName: String { nickname ?? vaultName ?? "Unnamed device" }
-    public var isRevoked: Bool { revokedAt != nil }
 }
 
 public enum DeviceList {
-    /// Live devices first (this iPhone at the top), then revoked ones, newest revocation first. A live entry that a
-    /// later entry of the same device replaces (the phone was removed and added again, ADR-0044) is not listed.
+    /// The devices with access to the vault, this iPhone at the top and the rest by name. A revoked device has no
+    /// access any more and is not listed. A live entry that a later entry of the same device replaces (the phone was
+    /// removed and added again, ADR-0044) is not listed either.
     public static func rows(entries: [DeviceEntry], nicknames: [String: String]) -> [DeviceRow] {
-        let rows = entries.filter { $0.replacedBy == nil || $0.revokedMs != nil }.map { entry in
+        entries.filter { $0.revokedMs == nil && $0.replacedBy == nil }.map { entry in
             DeviceRow(
                 id: entry.id,
                 vaultName: entry.name,
                 nickname: nicknames[entry.id],
                 fingerprint: entry.fingerprint,
-                revokedAt: entry.revokedMs.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) },
+                addedAt: entry.addedMs.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) },
                 isThisDevice: entry.isThisDevice)
-        }
-        let live = rows.filter { !$0.isRevoked }.sorted {
+        }.sorted {
             if $0.isThisDevice != $1.isThisDevice { return $0.isThisDevice }
             return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
         }
-        let gone = rows.filter(\.isRevoked).sorted { ($0.revokedAt ?? .distantPast) > ($1.revokedAt ?? .distantPast) }
-        return live + gone
     }
 }

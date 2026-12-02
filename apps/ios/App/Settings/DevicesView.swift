@@ -80,40 +80,32 @@ struct DevicesView: View {
                 Notice(text: notice, isError: false).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             Section {
-                ForEach(model.rows.filter { !$0.isRevoked }) { row in
+                AddDeviceBanner { adding = true }
+            }
+            .listRowBackground(FLColor.surface)
+            .listRowInsets(EdgeInsets(top: FLSpace.s6, leading: FLSpace.s5, bottom: FLSpace.s6, trailing: FLSpace.s5))
+
+            Section {
+                ForEach(model.rows) { row in
                     NavigationLink {
                         DeviceDetailView(model: model, id: row.id)
                     } label: {
                         DeviceRowView(row: row)
                     }
                 }
+            } header: {
+                FLSectionHeader("Your devices")
             } footer: {
-                Text("Devices with access to this vault.")
+                Label("Your vault is end-to-end encrypted on all of your devices.", systemImage: "lock.fill")
+                    .font(FLFont.ui(FLText.sm, relativeTo: .footnote))
+                    .foregroundStyle(FLColor.textSecondary)
+                    .padding(.top, FLSpace.s2)
+                    .accessibilityIdentifier("devices-footer")
             }
             .flTileRows()
-
-            let revoked = model.rows.filter(\.isRevoked)
-            if !revoked.isEmpty {
-                Section {
-                    ForEach(revoked) { row in DeviceRowView(row: row) }
-                } header: {
-                    FLSectionHeader("Revoked")
-                }
-                .flTileRows()
-            }
         }
         .flTileList()
         .navigationTitle("Devices")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    adding = true
-                } label: {
-                    Label("Add a device", systemImage: "plus")
-                }
-                .accessibilityIdentifier("devices-add")
-            }
-        }
         .sheet(isPresented: $adding) {
             AddDeviceSheet(context: model.context)
         }
@@ -124,39 +116,88 @@ struct DevicesView: View {
     }
 }
 
+/// The top of Settings > Devices: what adding a device means, and the button that starts it.
+private struct AddDeviceBanner: View {
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: FLSpace.s4) {
+            DevicesIllustration()
+            Text("You can add other devices to your vault. Each one is approved here and keeps the vault encrypted.")
+                .font(FLFont.ui(FLText.md, relativeTo: .body))
+                .foregroundStyle(FLColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: action) {
+                Text("Add device")
+            }
+            .buttonStyle(PrimaryActionStyle())
+            .accessibilityIdentifier("devices-add")
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A phone and a laptop on a soft disc with a lock between them. Drawn from SF Symbols so it follows the colours,
+/// the text size and both appearances; the whole is decoration, so VoiceOver skips it.
+private struct DevicesIllustration: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(FLColor.primarySubtle)
+            HStack(alignment: .bottom, spacing: FLSpace.s2) {
+                Image(systemName: "laptopcomputer").font(.system(size: 44, weight: .regular))
+                Image(systemName: "iphone").font(.system(size: 34, weight: .regular))
+            }
+            .foregroundStyle(FLColor.primary)
+            .offset(y: 4)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(FLColor.textOnPrimary)
+                .frame(width: 28, height: 28)
+                .background(FLColor.primary, in: Circle())
+                .overlay(Circle().stroke(FLColor.surface, lineWidth: 3))
+                .offset(x: 34, y: -30)
+        }
+        .frame(width: 112, height: 112)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct DeviceRowView: View {
     let row: DeviceRow
 
     var body: some View {
         HStack(spacing: FLSpace.s3) {
-            FLIconTile(symbol: DeviceNoun.symbol, color: row.isRevoked ? FLColor.textTertiary : FLColor.primary)
+            FLIconTile(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.displayName)
                     .font(FLFont.ui(FLRowText.title))
-                    .foregroundStyle(row.isRevoked ? FLColor.textSecondary : FLColor.text)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(FLFont.ui(FLRowText.subtitle, relativeTo: .subheadline))
-                        .foregroundStyle(FLColor.textSecondary)
-                        .lineLimit(1)
-                }
+                    .foregroundStyle(FLColor.text)
+                Text(subtitle)
+                    .font(FLFont.ui(FLRowText.subtitle, relativeTo: .subheadline))
+                    .foregroundStyle(row.isThisDevice ? FLColor.success : FLColor.textSecondary)
             }
             Spacer(minLength: FLSpace.s2)
-            if row.isThisDevice {
-                Text("This \(DeviceNoun.current)")
-                    .font(FLFont.ui(FLRowText.subtitle, weight: FLWeight.medium, relativeTo: .subheadline))
-                    .foregroundStyle(FLColor.success)
-            }
         }
         .padding(.vertical, FLRow.verticalPadding)
         .frame(minHeight: FLSize.controlHeightLg)
         .accessibilityElement(children: .combine)
     }
 
-    /// The name is what a person goes by; the fingerprint is for the detail screen, not the list.
-    private var subtitle: String? {
-        guard let revokedAt = row.revokedAt else { return nil }
-        return "Revoked \(revokedAt.formatted(date: .abbreviated, time: .omitted))"
+    /// This device is the one in hand; the others say when they were added. The fingerprint is for the detail screen.
+    private var subtitle: String {
+        if row.isThisDevice { return "This \(DeviceNoun.current)" }
+        guard let added = row.addedAt else { return "Added to this vault" }
+        return "Added \(added.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    /// The icon follows what the device calls itself (iPhone, iPad, Mac), and falls back to this device's own.
+    private var symbol: String {
+        let name = row.displayName.lowercased()
+        if name.contains("ipad") { return "ipad" }
+        if name.contains("iphone") { return "iphone" }
+        if name.contains("mac") || name.contains("laptop") { return "laptopcomputer" }
+        return row.isThisDevice ? DeviceNoun.symbol : "desktopcomputer"
     }
 }
 
@@ -171,7 +212,7 @@ struct DeviceDetailView: View {
 
     var body: some View {
         Group {
-            if let row = model.row(id: id), !row.isRevoked {
+            if let row = model.row(id: id) {
                 List {
                     Section {
                         LabeledContent("Name", value: row.displayName)
@@ -238,8 +279,8 @@ struct DeviceDetailView: View {
             }
         }
         .background(FLColor.bg)
-        // A revoked device has nothing left to manage: go back to the list, which shows it as revoked.
-        .onChange(of: model.row(id: id)?.isRevoked ?? true) { _, gone in
+        // A revoked device has nothing left to manage: go back to the list, which no longer shows it.
+        .onChange(of: model.row(id: id) == nil) { _, gone in
             if gone { dismiss() }
         }
         .navigationTitle(model.row(id: id)?.displayName ?? "Device")

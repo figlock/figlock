@@ -40,6 +40,7 @@ const mac: Device = {
   id: "aa",
   name: "Work Mac",
   fingerprint: "1A2B-3C4D",
+  addedMs: 1_700_000_000_000,
   thisDevice: true,
   revoked: false,
   ignoredChanges: 0,
@@ -48,6 +49,7 @@ const phone: Device = {
   id: "bb",
   name: "Phone",
   fingerprint: "5E6F-7A8B",
+  addedMs: 1_700_100_000_000,
   thisDevice: false,
   revoked: false,
   ignoredChanges: 0,
@@ -100,22 +102,29 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 
 test("this Mac has no revoke button, another device does", async () => {
   await toDevices();
-  expect(screen.getByText("Devices with access to this vault.")).toBeTruthy();
-  expect(screen.getByText(/\(this Mac\)/)).toBeTruthy();
+  expect(screen.getByText("Your devices")).toBeTruthy();
+  expect(screen.getByText("This Mac")).toBeTruthy();
+  expect(screen.getByText(/^Added /)).toBeTruthy();
+  expect(
+    screen.getByText("Your vault is end-to-end encrypted on all of your devices."),
+  ).toBeTruthy();
+  expect(screen.queryByText(/\(this Mac\)/)).toBeNull();
   expect(screen.getAllByRole("button", { name: /^Revoke/ })).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Revoke Phone" })).toBeTruthy();
 });
 
-test("a revoked device shows how many of its later changes were ignored", async () => {
+test("a revoked device is not listed", async () => {
   core.listDevices.mockResolvedValue([
     mac,
     { ...phone, name: null, revoked: true, ignoredChanges: 2 },
   ]);
   await toDevices();
-  expect(screen.getByText("2 later changes ignored")).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.queryByText("Revoked")).toBeNull();
+  expect(screen.queryByText(/later changes ignored/)).toBeNull();
 });
 
-test("revoking asks for the credentials and then shows the device as revoked", async () => {
+test("revoking asks for the credentials and then drops the device from the list", async () => {
   const user = await toDevices();
   await user.click(screen.getByRole("button", { name: "Revoke Phone" }));
   core.revokeDevice.mockResolvedValue([mac, { ...phone, name: null, revoked: true }]);
@@ -123,7 +132,7 @@ test("revoking asks for the credentials and then shows the device as revoked", a
   await user.click(within(dialog).getByRole("button", { name: "Revoke device" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(core.revokeDevice).toHaveBeenCalledWith("bb", "correct horse battery 42", KEY, null);
-  expect(screen.getByText("Revoked")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Revoke Phone" })).toBeNull();
   expect(screen.getByText("Phone is revoked.")).toBeTruthy();
 });
 

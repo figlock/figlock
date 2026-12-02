@@ -71,25 +71,25 @@ private func entry(
     _ id: String, name: String?, revoked: UInt64? = nil, current: Bool = false, replacedBy: String? = nil
 ) -> DeviceEntry {
     DeviceEntry(
-        id: id, name: name, fingerprint: "fp-\(id)", revokedMs: revoked, isThisDevice: current, replacedBy: replacedBy)
+        id: id, name: name, fingerprint: "fp-\(id)", addedMs: name == nil ? nil : 1_700_000_000_000, revokedMs: revoked,
+        isThisDevice: current, replacedBy: replacedBy)
 }
 
-@Test func theDeviceListPutsThisPhoneFirstAndRevokedLast() {
+@Test func theDeviceListPutsThisPhoneFirstAndLeavesRevokedOnesOut() {
     let rows = DeviceList.rows(
         entries: [
             entry("c", name: "Work Mac"), entry("r1", name: nil, revoked: 1_000), entry("a", name: "iPad"),
             entry("r2", name: "Old Mac", revoked: 2_000), entry("b", name: "iPhone", current: true),
         ],
         nicknames: ["a": "Kitchen iPad"])
-    #expect(rows.map(\.id) == ["b", "a", "c", "r2", "r1"])
+    #expect(rows.map(\.id) == ["b", "a", "c"], "a revoked device has no access and is not listed")
     #expect(rows[1].displayName == "Kitchen iPad")
     #expect(rows[1].vaultName == "iPad")
-    #expect(rows[4].displayName == "Unnamed device", "a revoked device from before ADR-0036 has no name")
-    #expect(rows[3].isRevoked && !rows[0].isRevoked)
+    #expect(rows[0].addedAt == Date(timeIntervalSince1970: 1_700_000_000))
 }
 
 @Test func aPhoneAddedAgainShowsOnceAndItsEarlierEntriesAreNotListed() {
-    // The same iPhone added to the vault three times (ADR-0044): one row, the older live ones are not listed.
+    // The same iPhone added to the vault three times (ADR-0044): one row, the older entries are not listed.
     let rows = DeviceList.rows(
         entries: [
             entry("p1", name: "iPhone", replacedBy: "p2"), entry("p2", name: "iPhone", replacedBy: "p3"),
@@ -97,9 +97,7 @@ private func entry(
             entry("old", name: "iPhone", revoked: 1_000, replacedBy: "p3"),
         ],
         nicknames: [:])
-    #expect(rows.map(\.id) == ["p3", "m", "old"])
-    #expect(rows.filter { !$0.isRevoked }.map(\.id) == ["p3", "m"])
-    #expect(rows[2].isRevoked, "a revoked entry stays in the revoked list")
+    #expect(rows.map(\.id) == ["p3", "m"])
 }
 
 // MARK: Revoking

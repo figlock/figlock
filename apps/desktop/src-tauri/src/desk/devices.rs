@@ -19,6 +19,8 @@ pub struct DeviceRow {
     pub name: Option<String>,
     /// Short fingerprint to compare with what the other device shows.
     pub fingerprint: String,
+    /// Milliseconds since the Unix epoch when the device was added; unknown for a revoked device.
+    pub added_ms: Option<u64>,
     pub this_device: bool,
     pub revoked: bool,
     /// For a revoked device: how many of its later changes were skipped, as the CLI shows them.
@@ -34,6 +36,7 @@ fn row(d: &DeviceInfo, this: &DeviceId, ignored_changes: usize) -> DeviceRow {
         id: hex::encode(d.device_id),
         name: d.name.clone(),
         fingerprint: d.fingerprint.clone(),
+        added_ms: d.added_at,
         this_device: d.device_id == *this,
         revoked: d.revoked_at.is_some(),
         ignored_changes,

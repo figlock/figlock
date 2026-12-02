@@ -51,6 +51,7 @@ const mac: Device = {
   id: "aa",
   name: "Work Mac",
   fingerprint: "1A2B-3C4D",
+  addedMs: 1_700_000_000_000,
   thisDevice: true,
   revoked: false,
   ignoredChanges: 0,
@@ -59,6 +60,7 @@ const laptop: Device = {
   id: "cc",
   name: "Home Laptop",
   fingerprint: "9Z8Y-7X6W",
+  addedMs: 1_700_100_000_000,
   thisDevice: false,
   revoked: false,
   ignoredChanges: 0,
@@ -124,7 +126,7 @@ async function openDialog() {
   render(Workspace, { onlock: vi.fn(), onlocked });
   await user.click(await screen.findByRole("button", { name: "Settings" }));
   await user.click(await screen.findByTestId("settings-devices"));
-  await user.click(await screen.findByRole("button", { name: "Add a device" }));
+  await user.click(await screen.findByRole("button", { name: "Add device" }));
   await screen.findByTestId("invite-code");
   return Object.assign(user, { onlocked });
 }
@@ -226,7 +228,7 @@ test("an offline start is explained and leaves no code", async () => {
   render(Workspace, { onlock: vi.fn(), onlocked: vi.fn() });
   await user.click(await screen.findByRole("button", { name: "Settings" }));
   await user.click(await screen.findByTestId("settings-devices"));
-  await user.click(await screen.findByRole("button", { name: "Add a device" }));
+  await user.click(await screen.findByRole("button", { name: "Add device" }));
   expect(await screen.findByText(/could not reach Google Drive/)).toBeTruthy();
   expect(screen.queryByTestId("invite-code")).toBeNull();
 });

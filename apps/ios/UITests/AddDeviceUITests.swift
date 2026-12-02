@@ -59,4 +59,20 @@ final class AddDeviceUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
         XCTAssertFalse(code.exists)
     }
+
+    /// FIG-336: the Linked-devices layout: the Add device button on top, the device list, the encryption note, and no
+    /// revoked list.
+    func testDevicesScreenShowsTheBannerListAndFooter() {
+        openDevices()
+        XCTAssertTrue(app.buttons["devices-add"].exists)
+        XCTAssertEqual(app.buttons["devices-add"].label, "Add device")
+        XCTAssertTrue(app.staticTexts["Your devices"].exists)
+        XCTAssertTrue(
+            app.staticTexts["Your vault is end-to-end encrypted on all of your devices."].exists)
+        XCTAssertFalse(app.staticTexts["Revoked"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "devices-screen"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }
