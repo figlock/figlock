@@ -78,10 +78,10 @@ trusted device writes it. Now:
    of `VK` could already do (see Consequences). The user still approves the request with its name and fingerprint.
 3. A device that has no earlier id, or that is added with the password and Secret Key (`open`) uses the same id
    source: `open` writes the record itself with `replaces`.
-4. **Revoked entries stay listed.** A device that was revoked and pairs again shows its old row as removed next to
-   the new live row. The revocation is a signed record the person may want to see, and a hint must not hide it.
-   Lists on every platform keep revoked rows and hide only live entries that another live device replaces. The
-   device in use is always shown.
+4. **Revoked entries stay in the data.** A device that was revoked and pairs again keeps its old signed revocation
+   record, and a hint must not hide it. The CLI and the JSON keep revoked rows and hide only live entries that
+   another live device replaces. The Settings > Devices lists on iPhone, iPad and Mac show live devices only
+   (FIG-336), so a revoked row no longer appears there. The device in use is always shown.
 5. The CLI hides a replaced entry in `device list` (text); `device list --json` keeps every row and adds
    `replaced_by`. `device revoke <id>` still reaches a hidden entry.
 
