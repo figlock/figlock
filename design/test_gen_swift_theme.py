@@ -78,7 +78,7 @@ class Generator(unittest.TestCase):
         self.assertIn("--color-agent", done.stderr)
 
     def test_dark_palettes_that_disagree_are_refused(self):
-        css = TOKENS.read_text().replace("--color-bg: #121114;", "--color-bg: #000000;", 1)
+        css = TOKENS.read_text().replace("--color-bg: #000000;", "--color-bg: #010101;", 1)
         done = self.generate(css)
         self.assertEqual(done.returncode, 2)
         self.assertIn("dark", done.stderr)

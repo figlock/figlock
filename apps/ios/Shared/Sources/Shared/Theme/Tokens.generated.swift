@@ -10,16 +10,16 @@ import SwiftUI
 public enum FLColor {
     public static let bg = flDynamicColor(
         light: FLRGBA(red: 250, green: 249, blue: 249, alpha: 1),
-        dark: FLRGBA(red: 18, green: 17, blue: 20, alpha: 1))
+        dark: FLRGBA(red: 0, green: 0, blue: 0, alpha: 1))
     public static let surface = flDynamicColor(
         light: FLRGBA(red: 255, green: 255, blue: 255, alpha: 1),
-        dark: FLRGBA(red: 27, green: 25, blue: 29, alpha: 1))
+        dark: FLRGBA(red: 28, green: 28, blue: 30, alpha: 1))
     public static let surfaceSunken = flDynamicColor(
         light: FLRGBA(red: 242, green: 240, blue: 241, alpha: 1),
-        dark: FLRGBA(red: 13, green: 12, blue: 14, alpha: 1))
+        dark: FLRGBA(red: 10, green: 10, blue: 10, alpha: 1))
     public static let surfaceRaised = flDynamicColor(
         light: FLRGBA(red: 255, green: 255, blue: 255, alpha: 1),
-        dark: FLRGBA(red: 36, green: 33, blue: 39, alpha: 1))
+        dark: FLRGBA(red: 44, green: 44, blue: 46, alpha: 1))
     public static let text = flDynamicColor(
         light: FLRGBA(red: 27, green: 25, blue: 29, alpha: 1),
         dark: FLRGBA(red: 242, green: 240, blue: 241, alpha: 1))
@@ -37,7 +37,7 @@ public enum FLColor {
         dark: FLRGBA(red: 159, green: 176, blue: 255, alpha: 1))
     public static let border = flDynamicColor(
         light: FLRGBA(red: 229, green: 226, blue: 228, alpha: 1),
-        dark: FLRGBA(red: 42, green: 39, blue: 44, alpha: 1))
+        dark: FLRGBA(red: 56, green: 56, blue: 58, alpha: 1))
     public static let borderStrong = flDynamicColor(
         light: FLRGBA(red: 141, green: 135, blue: 143, alpha: 1),
         dark: FLRGBA(red: 111, green: 105, blue: 114, alpha: 1))
