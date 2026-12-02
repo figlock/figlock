@@ -16,14 +16,6 @@ struct ExportItemPicker: View {
     var body: some View {
         let sections = selection.sections(in: browser)
         List {
-            Section {
-                Text(helper)
-                    .font(FLFont.ui(FLText.base, relativeTo: .callout))
-                    .foregroundStyle(FLColor.textSecondary)
-                    .accessibilityIdentifier("export-count")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-            }
             if sections.isEmpty {
                 Text(selection.query.isEmpty ? "There are no items to export." : "No items match your search.")
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
@@ -45,9 +37,7 @@ struct ExportItemPicker: View {
         }
         .flTileList()
         .modifier(SectionIndex())
-        .searchable(text: $selection.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
+        .safeAreaInset(edge: .top, spacing: 0) { searchHeader }
         .navigationTitle("Export")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -69,6 +59,40 @@ struct ExportItemPicker: View {
             }
         }
         .overlay(alignment: .bottomTrailing) { selectAllButton }
+    }
+
+    /// Search and the helper line sit directly under the header, so the list starts at the top.
+    private var searchHeader: some View {
+        VStack(alignment: .leading, spacing: FLSpace.s2) {
+            HStack(spacing: FLSpace.s2) {
+                Image(systemName: "magnifyingglass").foregroundStyle(FLColor.textTertiary)
+                    .accessibilityHidden(true)
+                TextField("Search", text: $selection.query)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    .accessibilityIdentifier("export-search")
+                if !selection.query.isEmpty {
+                    Button {
+                        selection.query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(FLColor.textTertiary)
+                    }
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, FLSpace.s3)
+            .frame(minHeight: 40)
+            .background(FLColor.surface, in: Capsule())
+            Text(helper)
+                .font(FLFont.ui(FLText.base, relativeTo: .callout))
+                .foregroundStyle(FLColor.textSecondary)
+                .padding(.horizontal, FLSpace.s1)
+                .accessibilityIdentifier("export-count")
+        }
+        .padding(.horizontal, FLSpace.s4)
+        .padding(.bottom, FLSpace.s2)
+        .background(FLColor.bg)
     }
 
     private var helper: String {
