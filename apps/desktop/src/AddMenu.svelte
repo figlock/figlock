@@ -74,40 +74,51 @@
 <div
   bind:this={menu}
   role="dialog"
-  aria-label="New item"
+  aria-label="New secret"
   tabindex="-1"
   onkeydown={keys}
-  class="absolute top-full right-0 z-50 mt-2 w-85 max-w-[calc(100vw-2rem)] rounded-(--radius-md) border border-border bg-surface-raised p-1.5 shadow-lg"
+  class="absolute top-full right-0 z-50 mt-2 w-85 max-w-[calc(100vw-2rem)] rounded-(--radius-md) border border-border bg-surface-raised p-3 shadow-lg"
 >
-  <ul class="flex flex-col">
-    {#each COMMON_KINDS as kind (kind)}{@render kindRow(kind)}{/each}
-  </ul>
-  <button
-    type="button"
-    onclick={toggle}
-    aria-expanded={more}
-    aria-controls="add-developer-types"
-    class="flex h-9 w-full items-center gap-2 rounded-(--radius-sm) px-2 text-left text-(length:--text-sm) font-medium text-text-secondary hover:bg-surface-sunken focus-visible:outline-offset-[-2px]"
-  >
-    <span class="grid size-8 place-items-center"
-      ><Icon name={more ? "chevron-down" : "chevron-right"} size={16} /></span
+  <div class="mb-3 flex h-8 items-center justify-center">
+    <h2 class="text-(length:--text-md) font-semibold">New secret</h2>
+  </div>
+  <div class="rounded-(--radius-md) bg-surface p-1">
+    <ul class="flex flex-col">
+      {#each COMMON_KINDS as kind (kind)}{@render kindRow(kind)}{/each}
+    </ul>
+    <button
+      type="button"
+      onclick={toggle}
+      aria-expanded={more}
+      aria-controls="add-developer-types"
+      class="flex h-9 w-full items-center gap-2 rounded-(--radius-sm) px-2 text-left text-(length:--text-sm) font-medium text-text-secondary hover:bg-surface-sunken focus-visible:outline-offset-[-2px]"
     >
-    <span class="flex-1">More</span>
-    <span class="sr-only">{more ? "expanded" : "collapsed"}. Developer item types</span>
-  </button>
+      <span class="grid size-8 place-items-center"
+        ><Icon name={more ? "chevron-down" : "chevron-right"} size={16} /></span
+      >
+      <span class="flex-1">More</span>
+      <span class="sr-only">{more ? "expanded" : "collapsed"}. Developer item types</span>
+    </button>
+  </div>
   <div id="add-developer-types" data-dev hidden={!more}>
     {#if more}
-      <h2 class="px-2 pt-1 pb-1 text-(length:--text-xs) leading-4 font-medium text-text-tertiary">
+      <h3 class="px-2 pt-3 pb-1 text-(length:--text-xs) leading-4 font-medium text-text-tertiary">
         Developer
-      </h2>
-      <ul class="flex flex-col">
+      </h3>
+      <ul class="flex flex-col rounded-(--radius-md) bg-surface p-1">
         {#each DEVELOPER_KINDS as kind (kind)}{@render kindRow(kind)}{/each}
       </ul>
     {/if}
   </div>
-  <p
-    class="border-t border-border px-2 pt-2 pb-1 text-(length:--text-xs) leading-4 text-text-tertiary"
+  <button
+    type="button"
+    onclick={onclose}
+    aria-label="Close"
+    class="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-surface-sunken text-text-secondary hover:bg-border"
   >
+    <Icon name="x" size={14} />
+  </button>
+  <p class="px-2 pt-3 pb-1 text-(length:--text-xs) leading-4 text-text-tertiary">
     Press Shift+Cmd+N to open this menu anytime.
   </p>
 </div>

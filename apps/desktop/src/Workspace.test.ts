@@ -228,7 +228,7 @@ test("the New item menu leads with the three common types and tucks developer ty
   core.state.live = core.state.live.filter((i) => i.kind === "login");
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  const menu = await screen.findByRole("dialog", { name: "New item" });
+  const menu = await screen.findByRole("dialog", { name: "New secret" });
   const names = within(menu)
     .getAllByRole("button")
     .map((b) => b.getAttribute("aria-label") ?? b.textContent);
@@ -253,7 +253,7 @@ test("More opens expanded when the vault already holds a developer item", async 
   const user = userEvent.setup();
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  const menu = await screen.findByRole("dialog", { name: "New item" });
+  const menu = await screen.findByRole("dialog", { name: "New secret" });
   expect(within(menu).getByRole("button", { name: /^More/ }).getAttribute("aria-expanded")).toBe(
     "true",
   );
@@ -263,13 +263,13 @@ test("Escape closes the New item menu, and Cmd+N starts a Password directly", as
   const user = userEvent.setup();
   open();
   await user.click(await screen.findByRole("button", { name: /New item/ }));
-  await screen.findByRole("dialog", { name: "New item" });
+  await screen.findByRole("dialog", { name: "New secret" });
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "New secret" })).toBeNull();
 
   await user.keyboard("{Meta>}n{/Meta}");
   expect(await screen.findByLabelText(/^Title/)).toBeTruthy();
-  expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "New secret" })).toBeNull();
 });
 
 test("Shift+Cmd+N opens the menu", async () => {
@@ -277,7 +277,7 @@ test("Shift+Cmd+N opens the menu", async () => {
   open();
   await screen.findByRole("button", { name: /New item/ });
   await user.keyboard("{Meta>}{Shift>}n{/Shift}{/Meta}");
-  expect(await screen.findByRole("dialog", { name: "New item" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "New secret" })).toBeTruthy();
 });
 
 test("a new login is validated, saved with schema field ids, and shown", async () => {

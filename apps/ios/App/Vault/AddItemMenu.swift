@@ -1,58 +1,99 @@
 import Shared
 import SwiftUI
 
-/// The Add item menu (FIG-330): Password, Secure note and Document up front, and one quiet "More" row that opens the
-/// developer types (API token, Env bundle, SSH key) in place. It is a popover on a regular width and the same view in
-/// a bottom sheet on the iPhone and in a compact iPad window.
+/// The Add item sheet (FIG-330, FIG-337): a native bottom sheet in the pattern of the system's "New chat" sheets. A
+/// centred title with a circular close button at the trailing edge, a card of the three types most people use with a
+/// quiet "More" row at its end, and, once More is open, a second card of the developer types (API token, Env bundle,
+/// SSH key) that slides in below it.
 struct AddItemMenu: View {
     @Binding var expanded: Bool
     let onPick: (ItemKind) -> Void
     let onClose: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedKind: ItemKind?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: FLSpace.s1) {
-                if sizeClass == .compact { header }
-                ForEach(ItemKind.common) { row($0) }
-                moreRow
-                if expanded {
-                    Text("Developer")
-                        .font(FLFont.ui(FLText.base, weight: FLWeight.medium, relativeTo: .caption1))
-                        .foregroundStyle(FLColor.textTertiary)
-                        .padding(.horizontal, FLSpace.s3).padding(.top, FLSpace.s2)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(ItemKind.developer) { row($0) }
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: FLSpace.s4) {
+                    card {
+                        ForEach(ItemKind.common) { kind in
+                            row(kind)
+                            divider
+                        }
+                        moreRow
+                    }
+                    if expanded {
+                        VStack(alignment: .leading, spacing: FLSpace.s2) {
+                            Text("Developer")
+                                .font(FLFont.ui(FLText.base, weight: FLWeight.medium, relativeTo: .caption1))
+                                .foregroundStyle(FLColor.textTertiary)
+                                .padding(.horizontal, FLSpace.s3)
+                                .accessibilityAddTraits(.isHeader)
+                            card {
+                                ForEach(Array(ItemKind.developer.enumerated()), id: \.element) { index, kind in
+                                    row(kind)
+                                    if index < ItemKind.developer.count - 1 { divider }
+                                }
+                            }
+                        }
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                    }
+                    if sizeClass != .compact {
+                        Text("Press Shift+Cmd+N to open this menu anytime.")
+                            .font(FLFont.ui(FLText.base, relativeTo: .caption1))
+                            .foregroundStyle(FLColor.textTertiary)
+                            .padding(.horizontal, FLSpace.s3)
+                            .accessibilityHidden(true)
+                    }
                 }
-                Text("Press Shift+Cmd+N to open this menu anytime.")
-                    .font(FLFont.ui(FLText.base, relativeTo: .caption1))
-                    .foregroundStyle(FLColor.textTertiary)
-                    .padding(.horizontal, FLSpace.s3).padding(.top, FLSpace.s3)
-                    .accessibilityHidden(true)
+                .padding(.horizontal, FLSpace.s4)
+                .padding(.bottom, FLSpace.s4)
             }
-            .padding(FLSpace.s2)
         }
         .frame(minWidth: sizeClass == .compact ? nil : 340)
         .background(FLColor.bg)
     }
 
+    /// The title is centred on the sheet, not between the two sides, so the leading side holds a spacer as wide as
+    /// the close button.
     private var header: some View {
-        HStack {
-            Text("Add item")
+        ZStack {
+            Text("New secret")
                 .font(FLFont.ui(FLText.lg, weight: FLWeight.semibold, relativeTo: .headline))
                 .foregroundStyle(FLColor.text)
                 .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button(action: onClose) {
-                Image(systemName: "xmark.circle.fill").font(.system(size: 24))
-                    .foregroundStyle(FLColor.textTertiary)
+            HStack {
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(FLColor.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(FLColor.surfaceSunken, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("add-menu-close")
+                .flMinTouchTarget()
             }
-            .accessibilityLabel("Close")
-            .flMinTouchTarget()
         }
-        .padding(.horizontal, FLSpace.s3)
+        .padding(.horizontal, FLSpace.s4)
+        .padding(.top, FLSpace.s4)
+        .padding(.bottom, FLSpace.s3)
+    }
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) { content() }
+            .background(FLColor.surface, in: RoundedRectangle(cornerRadius: FLRadius.lg))
+            .clipShape(RoundedRectangle(cornerRadius: FLRadius.lg))
+    }
+
+    private var divider: some View {
+        Divider().padding(.leading, FLSpace.s3 + 36 + FLSpace.s3)
     }
 
     private func row(_ kind: ItemKind) -> some View {
@@ -90,14 +131,15 @@ struct AddItemMenu: View {
 
     private var moreRow: some View {
         Button {
-            withAnimation { expanded.toggle() }
+            withAnimation(reduceMotion ? nil : .smooth) { expanded.toggle() }
             // VoiceOver lands on the first revealed type.
             if expanded { focusedKind = ItemKind.developer.first }
         } label: {
             HStack(spacing: FLSpace.s3) {
-                Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(FLColor.textSecondary)
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
                     .frame(width: 36)
                     .accessibilityHidden(true)
                 Text("More")
@@ -121,8 +163,10 @@ struct AddItemMenu: View {
     }
 }
 
-/// Presents the Add item menu from a toolbar button: a popover that becomes a medium sheet on a compact width, and a
-/// large one when More is open (or when the vault already holds a developer item, or at accessibility text sizes).
+/// Presents the Add item sheet from a toolbar button with the system sheet: it slides up from the bottom, drags down
+/// to dismiss, and on an iPad is the system's centred form sheet. It opens at the medium detent and grows to large when
+/// More opens (or when the vault already holds a developer item, or at accessibility text sizes). The form for the
+/// chosen type opens once the sheet has finished leaving, never while it is still on screen.
 struct AddItemMenuPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let hasDeveloperItems: Bool
@@ -131,17 +175,32 @@ struct AddItemMenuPresentation: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var expanded = false
     @State private var detent: PresentationDetent = .medium
+    @State private var picked: ItemKind?
+
+    private func openPicked() {
+        guard let kind = picked else { return }
+        picked = nil
+        onPick(kind)
+    }
 
     func body(content: Content) -> some View {
         content
-            .popover(isPresented: $isPresented) {
-                AddItemMenu(expanded: $expanded, onPick: onPick, onClose: { isPresented = false })
-                    .presentationCompactAdaptation(.sheet)
-                    .presentationDetents([.medium, .large], selection: $detent)
-                    .presentationDragIndicator(.visible)
+            .sheet(isPresented: $isPresented, onDismiss: openPicked) {
+                AddItemMenu(
+                    expanded: $expanded,
+                    onPick: { kind in
+                        picked = kind
+                        isPresented = false
+                    },
+                    onClose: { isPresented = false }
+                )
+                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationDragIndicator(.visible)
+                .presentationSizing(.form)
             }
             .onChange(of: isPresented) {
                 guard isPresented else { return }
+                picked = nil
                 expanded = hasDeveloperItems
                 detent = (hasDeveloperItems || typeSize.isAccessibilitySize) ? .large : .medium
             }
