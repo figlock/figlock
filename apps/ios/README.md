@@ -77,7 +77,10 @@ take `-figlock-import-fixture good|bad` to stand in for the file picker in UI te
 ## Export
 
 Settings > Export saves the vault as the JSON `figlock export` writes (`figlock_core::export_json`, through
-`VaultSession.exportJson`). Without secrets it asks nothing; with them `VaultExporter` asks for Face ID or the passcode
+`VaultSession.exportJson`). A picker (`ExportItemPicker`) comes first: nothing is chosen by default, Continue stays off until
+at least one item is, and there is no export-everything shortcut (the Mac has one). The chosen ids go to `exportJson`
+(`figlock_core::select_items`); with no picker to choose from, `ExportView` fails closed instead of exporting the whole
+vault, and "include recently deleted" adds all deleted items on top of the chosen ones. Without secrets it asks nothing; with them `VaultExporter` asks for Face ID or the passcode
 every time and makes no file when that is refused. The file is a temporary one handed to the share sheet (Copy is
 excluded, as for the Emergency Kit) and removed when the sheet closes, the screen goes away or the app goes to the background. Debug builds take
 `-figlock-allow-device-auth` and `-figlock-deny-device-auth` so the UI tests do not depend on simulator biometrics.

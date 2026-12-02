@@ -141,7 +141,7 @@ pub(super) struct Cache {
     index: Index,
 }
 
-pub(super) fn parse_id(id: &str) -> CmdRes<ItemId> {
+pub(crate) fn parse_id(id: &str) -> CmdRes<ItemId> {
     let bytes = hex::decode(id).map_err(|_| not_found())?;
     bytes.try_into().map_err(|_| not_found())
 }

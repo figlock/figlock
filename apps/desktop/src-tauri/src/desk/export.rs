@@ -4,7 +4,7 @@
 //! Touch ID or the device password when this Mac keeps the Secret Key behind quick unlock, otherwise the
 //! account password. The text stays here: it goes to the file the person chose and is dropped, never to the window.
 
-use figlock_core::Vault;
+use figlock_core::{ItemId, Vault};
 use figlock_session::secret_key_store;
 use figlock_session::session::peek_vault_id;
 use zeroize::Zeroizing;
@@ -23,6 +23,7 @@ impl Desk {
         &self,
         include_secrets: bool,
         include_deleted: bool,
+        item_ids: Option<&[ItemId]>,
         password: Option<&str>,
         secret_key: Option<&str>,
     ) -> CmdRes<Zeroizing<String>> {
@@ -34,7 +35,10 @@ impl Desk {
         }
         let mut inner = self.inner();
         let session = inner.session.as_mut().ok_or_else(locked)?;
-        let items = session.items(include_deleted);
+        let mut items = session.items(include_deleted);
+        if let Some(ids) = item_ids {
+            items = figlock_core::select_items(items, ids);
+        }
         figlock_core::export_json(&items, include_secrets)
             .ok_or_else(|| CmdError::new("failed", "The export could not be made."))
     }

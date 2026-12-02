@@ -271,10 +271,22 @@ impl VaultSession {
     /// The vault as the JSON `figlock export` writes (`format: figlock-export-1`), for the app to hand to the
     /// Files app or the share sheet. With `include_secrets` it holds every secret in plain text, so like
     /// `reveal_field` the caller must have the person's approval (Face ID or the passcode) first, and must keep
-    /// the text only as long as it takes to write the file.
-    pub fn export_json(&self, include_secrets: bool, include_deleted: bool) -> Result<String> {
+    /// the text only as long as it takes to write the file. `item_ids` (hex ids) limits the export to those
+    /// items; `None` exports everything (FIG-332).
+    pub fn export_json(
+        &self,
+        include_secrets: bool,
+        include_deleted: bool,
+        item_ids: Option<Vec<String>>,
+    ) -> Result<String> {
+        let wanted = item_ids
+            .map(|ids| ids.iter().map(|h| parse_id(h)).collect::<Result<Vec<_>>>())
+            .transpose()?;
         self.with_vault(|v| {
-            let (items, _corrupt) = v.items(include_deleted);
+            let (mut items, _corrupt) = v.items(include_deleted);
+            if let Some(ids) = &wanted {
+                items = figlock_core::select_items(items, ids);
+            }
             figlock_core::export_json(&items, include_secrets)
                 .map(|text| text.to_string())
                 .ok_or(FigLockError::Failed)

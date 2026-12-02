@@ -130,12 +130,21 @@ async fn export_vault(
     desk: State<'_, Desk>,
     include_secrets: bool,
     include_deleted: bool,
+    item_ids: Option<Vec<String>>,
     password: Option<String>,
     secret_key: Option<String>,
 ) -> CmdRes<bool> {
+    let ids = item_ids
+        .map(|ids| {
+            ids.iter()
+                .map(|h| desk::items::parse_id(h))
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .transpose()?;
     let text = desk.export_vault(
         include_secrets,
         include_deleted,
+        ids.as_deref(),
         password.as_deref(),
         secret_key.as_deref(),
     )?;

@@ -647,3 +647,32 @@ fn own_files_replay_after_unlock_to_restore_the_chain() {
     }
     assert_eq!(b.items(false).0[0].fields["notes"].as_str(), "later");
 }
+
+/// FIG-332: narrowing an export to chosen ids keeps order, drops everything else, and an unknown id selects
+/// nothing. An unselected item's title and secret never reach the document.
+#[test]
+fn an_export_narrowed_to_chosen_items_leaves_the_rest_out() {
+    let (mut a, _c) = created();
+    let mut ids = Vec::new();
+    for (i, title) in ["Chosen one", "Left out", "Chosen two"].iter().enumerate() {
+        let secret = format!("generated-secret-{i}");
+        ids.push(
+            a.add_item(
+                ItemType::Login,
+                "personal",
+                &[("title", title), ("password", &secret)],
+                T0 + 10 + i as u64,
+            )
+            .unwrap(),
+        );
+    }
+    let (items, _) = a.items(false);
+    let chosen = figlock_core::select_items(items, &[ids[2], ids[0]]);
+    assert_eq!(chosen.len(), 2);
+    let text = figlock_core::export_json(&chosen, true).unwrap();
+    assert!(text.contains("Chosen one") && text.contains("generated-secret-0"));
+    assert!(text.contains("Chosen two") && text.contains("generated-secret-2"));
+    assert!(!text.contains("Left out") && !text.contains("generated-secret-1"));
+    let (items, _) = a.items(false);
+    assert!(figlock_core::select_items(items, &[[9u8; 16]]).is_empty());
+}
