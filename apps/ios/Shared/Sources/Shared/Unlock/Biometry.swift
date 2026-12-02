@@ -55,15 +55,6 @@ public struct Biometry: Equatable, Sendable {
         }
     }
 
-    /// "a face is added or removed" or "a fingerprint ...": what changes the enrolled set, for the Settings footer.
-    public var changeExample: String {
-        switch kind {
-        case .touchID: "a fingerprint is added or removed"
-        case .opticID: "an iris is added or removed"
-        default: "a face is added or removed"
-        }
-    }
-
     /// What the person sees for "the passcode as well": the system sheet falls back to it.
     public var orPasscode: String { "\(name) or your passcode" }
 

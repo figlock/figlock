@@ -43,8 +43,7 @@ struct FaceIDView: View {
             }
             .flTileRows()
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
+        .flTileList()
         .navigationTitle(biometry.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $askingForPassword) {
@@ -54,11 +53,9 @@ struct FaceIDView: View {
 
     private var footer: String {
         guard context.lock.quickUnlockIsAvailable else {
-            return
-                "This \(DeviceNoun.current) has no \(biometry.name) set up. Set one up in the iOS Settings app, then come back here. AutoFill needs it."
+            return "Set up \(biometry.name) in the iOS Settings app. It unlocks FigLock and is required for AutoFill."
         }
-        return
-            "\(biometry.name) unlocks FigLock and fills passwords from AutoFill. If \(biometry.changeExample) in iOS, you enter your password once to turn it back on."
+        return "\(biometry.name) unlocks FigLock and is required for AutoFill."
     }
 
     private func toggleFaceID() {
@@ -99,12 +96,16 @@ private struct FaceIDPasswordSheet: View {
                         Task { await turnOn() }
                     } label: {
                         Text(working ? "Turning on" : "Turn on \(Biometry.current.name)")
+                            .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
                     }
+                    .buttonStyle(PrimaryActionStyle())
                     .disabled(password.isEmpty || working)
                 }
-                .flTileRows()
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets())
             }
-            .scrollContentBackground(.hidden)
+            .flTileList()
             .navigationTitle("Turn on \(Biometry.current.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
