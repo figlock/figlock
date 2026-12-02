@@ -87,10 +87,8 @@ struct DevicesView: View {
                         DeviceRowView(row: row)
                     }
                 }
-            } header: {
-                FLSectionHeader("Devices that can open your vault")
             } footer: {
-                Text("On the new device, choose Join my vault by pairing, then add it here.")
+                Text("Devices with access to this vault.")
             }
             .flTileRows()
 

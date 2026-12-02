@@ -47,9 +47,7 @@ struct PasswordHealthView: View {
             } header: {
                 FLSectionHeader("Known breaches")
             } footer: {
-                Text(
-                    "Only the first 5 characters of a scrambled fingerprint of each password go to Have I Been Pwned. The match is made on this \(DeviceNoun.current)."
-                )
+                Text("Finds weak, reused and old passwords. Your passwords never leave your device.")
             }
             .flTileRows()
 

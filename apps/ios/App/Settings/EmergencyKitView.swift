@@ -38,9 +38,7 @@ struct EmergencyKitView: View {
                 Text("Needed, with your password, to add a device.").textCase(nil)
             } footer: {
                 if reveal.isKept {
-                    Text(
-                        "It stays hidden until you choose Show. Showing it needs \(Biometry.current.name) or your passcode."
-                    )
+                    Text("Required to set up this vault on a new device.")
                 }
             }
             .flTileRows()
@@ -68,9 +66,7 @@ struct EmergencyKitView: View {
                 } header: {
                     Text("Emergency Kit")
                 } footer: {
-                    Text(
-                        "Keep it printed or offline, not in this vault."
-                    )
+                    Text("This document contains your Secret Key and onboarding steps.")
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

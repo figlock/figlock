@@ -44,8 +44,7 @@
       Password health
     </h2>
     <p class="text-text-secondary">
-      Finds weak, reused and old passwords on this Mac. Nothing leaves it unless you check for
-      breaches.
+      Finds weak, reused and old passwords. Your passwords never leave your device.
     </p>
   </div>
 
@@ -64,11 +63,6 @@
       class="grid gap-2 rounded-(--radius-md) border border-border bg-surface p-4"
     >
       <h3 id="breach-title" class="font-semibold">Known breaches</h3>
-      <p class="text-text-secondary">
-        FigLock sends only the first 5 characters of a scrambled (SHA-1) fingerprint of each
-        password to Have I Been Pwned, which replies with every match for that start. The match is
-        made here, so neither your passwords nor their full fingerprints are sent.
-      </p>
       <div>
         <Button onclick={() => run(true)} disabled={checking}>
           <Icon name="shield-alert" />

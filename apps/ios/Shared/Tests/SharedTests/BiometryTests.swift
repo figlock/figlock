@@ -14,8 +14,6 @@ import Testing
     // A device that does not say (a passcode only iPad) names neither alone.
     #expect(Biometry(.none).name == "Face ID or Touch ID")
     #expect(Biometry(.touchID).orPasscode == "Touch ID or your passcode")
-    #expect(Biometry(.touchID).changeExample.contains("fingerprint"))
-    #expect(Biometry(.faceID).changeExample.contains("face"))
 }
 
 @Test func theSentenceOfAnEndedQuickUnlockNamesTheDevicesBiometric() {

@@ -94,9 +94,9 @@ test("opening the page runs only the local check, and lists what is wrong", asyn
   expect(within(list).getByText("Unchanged for 2 years")).toBeTruthy();
 });
 
-test("the breach check only runs when asked, and says what it sends", async () => {
+test("the breach check only runs when asked, and the page says passwords stay on the device", async () => {
   const user = await toHealth();
-  expect(screen.getByText(/first 5 characters/)).toBeTruthy();
+  expect(screen.getByText(/never leave your device/)).toBeTruthy();
   core.healthReport.mockResolvedValue({
     ...local,
     rows: [

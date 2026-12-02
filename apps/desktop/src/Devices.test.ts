@@ -100,6 +100,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 
 test("this Mac has no revoke button, another device does", async () => {
   await toDevices();
+  expect(screen.getByText("Devices with access to this vault.")).toBeTruthy();
   expect(screen.getByText(/\(this Mac\)/)).toBeTruthy();
   expect(screen.getAllByRole("button", { name: /^Revoke/ })).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Revoke Phone" })).toBeTruthy();
