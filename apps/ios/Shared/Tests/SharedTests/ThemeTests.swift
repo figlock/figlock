@@ -18,7 +18,7 @@ private func resolved(_ color: Color, _ style: UIUserInterfaceStyle) -> FLRGBA {
 
 @Test func colorsFollowTheSystemAppearance() {
     #expect(resolved(FLColor.bg, .light) == FLRGBA(red: 250, green: 249, blue: 249, alpha: 1))
-    #expect(resolved(FLColor.bg, .dark) == FLRGBA(red: 18, green: 17, blue: 20, alpha: 1))
+    #expect(resolved(FLColor.bg, .dark) == FLRGBA(red: 0, green: 0, blue: 0, alpha: 1))
     #expect(resolved(FLColor.primary, .light) == FLRGBA(red: 59, green: 90, blue: 254, alpha: 1))
     #expect(resolved(FLColor.primary, .dark) == FLRGBA(red: 159, green: 176, blue: 255, alpha: 1))
 }

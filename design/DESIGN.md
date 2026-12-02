@@ -47,19 +47,19 @@ at least 4.5:1, large text and UI boundaries at least 3:1.
 
 | Token | Light | Ratio on bg | Dark | Ratio on bg |
 | ----- | ----- | ----------- | ---- | ----------- |
-| `--color-text` | #1b191d | 16.6 | #f2f0f1 | 16.6 |
-| `--color-text-secondary` | #5a555c | 6.9 | #c4bfc3 | 10.4 |
-| `--color-text-tertiary` | #6b656d | 5.4 | #a29ca0 | 7.0 |
-| `--color-primary` / link | #3b5afe | 4.9 | #9fb0ff | 9.1 |
+| `--color-text` | #1b191d | 16.6 | #f2f0f1 | 18.5 |
+| `--color-text-secondary` | #5a555c | 6.9 | #c4bfc3 | 11.6 |
+| `--color-text-tertiary` | #6b656d | 5.4 | #a29ca0 | 7.8 |
+| `--color-primary` / link | #3b5afe | 4.9 | #9fb0ff | 10.1 |
 | `--color-text-on-primary` on primary | #ffffff | 5.2 | #121114 | 9.1 |
-| `--color-agent` | #0f6e7a | 5.7 | #5cc8d6 | 9.6 |
-| `--color-success` | #1e7a4d | 5.1 | #5cd08f | 9.7 |
-| `--color-warning` | #8a5a00 | 5.6 | #e8b04a | 9.6 |
-| `--color-danger` | #b3261e | 6.2 | #ff8a80 | 8.2 |
-| `--color-border-strong` (controls) | #8d878f | 3.3 | #6f6972 | 3.5 |
+| `--color-agent` | #0f6e7a | 5.7 | #5cc8d6 | 10.7 |
+| `--color-success` | #1e7a4d | 5.1 | #5cd08f | 10.9 |
+| `--color-warning` | #8a5a00 | 5.6 | #e8b04a | 10.7 |
+| `--color-danger` | #b3261e | 6.2 | #ff8a80 | 9.2 |
+| `--color-border-strong` (controls) | #8d878f | 3.3 | #6f6972 | 3.9 |
 
-Background (`--color-bg`) is #faf9f9 in light and #121114 in dark. Surfaces step up from it
-(`surface`, `surface-raised`); `surface-sunken` is for wells and code blocks.
+Background (`--color-bg`) is #faf9f9 in light and true black (#000000) in dark, like the iOS grouped background. Surfaces step up from it
+(`surface` #1c1c1e and `surface-raised` #2c2c2e, the iOS grouped tile greys, so cards separate from the canvas as they do in Settings and WhatsApp); `surface-sunken` is for wells and code blocks.
 
 ### 3.2 Rules
 
