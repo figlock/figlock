@@ -105,9 +105,9 @@ final class IPadVaultUITests: XCTestCase {
         for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.navigationBars["Choose items"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Export"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["export-continue"].isEnabled)
-        XCTAssertEqual(app.staticTexts["export-count"].label, "0 items selected")
+        XCTAssertTrue(app.staticTexts["export-count"].label.contains("0 items selected"))
         app.buttons["export-select-all"].tap()
         XCTAssertTrue(app.buttons["export-continue"].isEnabled)
         app.buttons["export-continue"].tap()

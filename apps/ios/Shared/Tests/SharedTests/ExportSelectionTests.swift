@@ -68,6 +68,31 @@ private func folder() throws -> URL {
     #expect(selection.count == 0)
 }
 
+// FIG-338: one floating button, Select All until everything shown is chosen, then Deselect All.
+@MainActor
+@Test func theFloatingButtonTogglesBetweenSelectAllAndDeselectAll() async throws {
+    let vault = try seeded()
+    defer { vault.cleanup() }
+    let browser = await vault.browser()
+    let selection = ExportSelection()
+    #expect(!selection.allSelected(in: browser))
+    selection.toggleAll(in: browser)
+    #expect(selection.count == 4 && selection.allSelected(in: browser))
+    selection.toggle(try #require(browser.items.first?.id))
+    #expect(!selection.allSelected(in: browser), "one item short, so the button offers Select All again")
+    selection.toggleAll(in: browser)
+    #expect(selection.count == 4)
+    selection.toggleAll(in: browser)
+    #expect(selection.count == 0)
+
+    // It follows the search: it only judges and changes what the search shows.
+    selection.query = "bravo"
+    selection.toggleAll(in: browser)
+    #expect(selection.count == 1 && selection.allSelected(in: browser))
+    selection.query = "no such item"
+    #expect(!selection.allSelected(in: browser), "nothing shown is never all selected")
+}
+
 @MainActor
 @Test func theExportHoldsOnlyTheChosenItemsInBothModes() async throws {
     let vault = try seeded()

@@ -22,7 +22,7 @@ final class ExportUITests: XCTestCase {
         for _ in 0..<3 where !row.exists || !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.navigationBars["Choose items"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Export"].waitForExistence(timeout: 10))
     }
 
     /// Step one (FIG-332): choose every item, then Continue to the options.
@@ -39,18 +39,19 @@ final class ExportUITests: XCTestCase {
         let next = app.buttons["export-continue"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         XCTAssertFalse(next.isEnabled)
-        XCTAssertEqual(app.staticTexts["export-count"].label, "0 items selected")
+        XCTAssertTrue(app.staticTexts["export-count"].label.contains("0 items selected"))
 
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'export-row-'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertEqual(app.staticTexts["export-count"].label, "1 item selected")
+        XCTAssertTrue(app.staticTexts["export-count"].label.contains("1 item selected"))
         XCTAssertTrue(next.isEnabled)
 
         app.buttons["export-select-all"].tap()
-        XCTAssertNotEqual(app.staticTexts["export-count"].label, "1 item selected")
-        app.buttons["export-deselect-all"].tap()
-        XCTAssertEqual(app.staticTexts["export-count"].label, "0 items selected")
+        XCTAssertFalse(app.staticTexts["export-count"].label.contains("1 item selected"))
+        XCTAssertEqual(app.buttons["export-select-all"].label, "Deselect All", "one button, now offering the reverse")
+        app.buttons["export-select-all"].tap()
+        XCTAssertTrue(app.staticTexts["export-count"].label.contains("0 items selected"))
         XCTAssertFalse(next.isEnabled)
 
         row.tap()

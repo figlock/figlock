@@ -101,6 +101,9 @@
     selected = chosen.has(id) ? selected.filter((x) => x !== id) : [...selected, id];
   };
   const selectAll = () => (selected = [...new Set([...selected, ...hits.map((i) => i.id)])]);
+  /** Every item the search shows is chosen: the one toggle button then reads Deselect All. */
+  const allShown = $derived(hits.length > 0 && hits.every((i) => chosen.has(i.id)));
+  const toggleAll = () => (allShown ? deselectAll() : selectAll());
   const deselectAll = () => {
     const shown = new Set(hits.map((i) => i.id));
     selected = selected.filter((id) => !shown.has(id));
@@ -141,10 +144,7 @@
   <section aria-label="Choose items to export" class="grid gap-3">
     <div class="flex items-start gap-3 rounded-(--radius-md) border border-border bg-surface p-3">
       <Icon name="download" class="mt-0.5 text-text-tertiary" />
-      <p class="text-text-secondary">
-        Choose the items to save. Nothing is selected yet, and only the ones you choose go in the
-        file.
-      </p>
+      <p class="text-text-secondary">Choose what goes in the file. Nothing is selected yet.</p>
     </div>
     <div class="relative">
       <Icon
@@ -200,9 +200,10 @@
                     class="size-4 accent-primary"
                   />
                   <span
-                    class="grid size-8 place-items-center rounded-(--radius-sm) bg-surface-sunken text-text-secondary"
+                    class="grid size-8 place-items-center rounded-full bg-surface-sunken font-semibold text-text-secondary"
+                    aria-hidden="true"
                   >
-                    <Icon name={info.icon} size={18} />
+                    {letter(item.title)}
                   </span>
                   <span class="grid min-w-0">
                     <span class="truncate font-semibold">{item.title}</span>
@@ -218,8 +219,9 @@
       </div>
     {/if}
     <div class="flex flex-wrap items-center gap-2">
-      <Button onclick={selectAll} disabled={hits.length === 0}>Select All</Button>
-      <Button onclick={deselectAll} disabled={selected.length === 0}>Deselect All</Button>
+      <Button onclick={toggleAll} disabled={hits.length === 0}>
+        {allShown ? "Deselect All" : "Select All"}
+      </Button>
       <span class="flex-1"></span>
       <Button onclick={() => startOptions(true)}>Export everything</Button>
       <Button

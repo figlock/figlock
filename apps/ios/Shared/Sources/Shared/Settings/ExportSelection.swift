@@ -58,6 +58,17 @@ public final class ExportSelection {
         if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
     }
 
+    /// Every item the search shows is chosen (and there is at least one): the floating button then reads Deselect All.
+    public func allSelected(in browser: VaultBrowser) -> Bool {
+        let shown = visible(in: browser)
+        return !shown.isEmpty && shown.allSatisfy { selected.contains($0.id) }
+    }
+
+    /// The one floating button (FIG-338): Select All, and once everything shown is chosen, Deselect All.
+    public func toggleAll(in browser: VaultBrowser) {
+        if allSelected(in: browser) { deselectAll(in: browser) } else { selectAll(in: browser) }
+    }
+
     /// Select what the search shows: with no search, everything.
     public func selectAll(in browser: VaultBrowser) {
         selected.formUnion(visible(in: browser).map(\.id))
