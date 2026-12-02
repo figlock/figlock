@@ -91,6 +91,60 @@ final class IPadVaultUITests: XCTestCase {
         XCTAssertGreaterThan(username.frame.width, 300, "the detail keeps a readable width")
     }
 
+    /// FIG-339: in portrait, opening an item from the list leaves the detail the whole window, so the list and the
+    /// sidebar are not left over it.
+    func testPortraitOpeningAnItemShowsTheDetailFullScreen() {
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(row("Fastmail").waitForExistence(timeout: 15))
+        row("Fastmail").tap()
+        XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        attach("ipad-portrait-after-open")
+        XCTAssertFalse(row("Stripe API key").isHittable, "the list is out of the way of the detail")
+        let username = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Username'")).firstMatch
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(username.frame.width, app.frame.width - 120, "the detail uses the window width")
+    }
+
+    /// FIG-339: Add > Password opened and closed again and again, in both orientations and with an item open, always
+    /// ends in the form. (The delay itself is not asserted: XCUITest adds seconds of idle waiting to any timing.)
+    func testAddPasswordOpensTheFormRepeatedly() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            if orientation == .landscapeLeft {
+                row("Fastmail").tap()
+                XCTAssertTrue(app.buttons["Item actions"].waitForExistence(timeout: 10))
+            }
+            for round in 1...3 {
+                XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 15))
+                app.buttons["Add item"].tap()
+                let password = app.buttons["Password"]
+                XCTAssertTrue(password.waitForExistence(timeout: 5), "round \(round)")
+                password.tap()
+                XCTAssertTrue(app.navigationBars["New Password"].waitForExistence(timeout: 5), "round \(round)")
+                app.buttons["Cancel"].firstMatch.tap()
+                XCTAssertTrue(app.navigationBars["New Password"].waitForNonExistence(timeout: 5))
+            }
+        }
+    }
+
+    /// FIG-339: a hurried person double taps Password, taps More, or taps Add again while the sheet is still moving.
+    func testHurriedTapsOnTheAddMenuDoNotCrash() {
+        XCUIDevice.shared.orientation = .portrait
+        for round in 1...4 {
+            XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 15), "round \(round)")
+            app.buttons["Add item"].tap()
+            let password = app.buttons["Password"]
+            XCTAssertTrue(password.waitForExistence(timeout: 5), "round \(round)")
+            if round % 2 == 0 { app.buttons["add-menu-more"].tap() }
+            password.doubleTap()
+            XCTAssertTrue(app.navigationBars["New Password"].waitForExistence(timeout: 8), "round \(round)")
+            XCTAssertEqual(app.state, .runningForeground)
+            app.buttons["Cancel"].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["New Password"].waitForNonExistence(timeout: 5))
+        }
+    }
+
     func testSettingsOpensFromTheFootOfTheSidebar() {
         XCTAssertTrue(app.buttons["sidebar-settings"].waitForExistence(timeout: 15))
         app.buttons["sidebar-settings"].tap()

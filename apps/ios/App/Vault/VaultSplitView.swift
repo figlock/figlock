@@ -42,6 +42,12 @@ struct VaultSplitView: View {
                 // The next turn of the run loop: the split view ignores a change made before its first layout.
                 Task { @MainActor in columns = Self.visibility(docked: docked) }
             }
+            // Without a docked sidebar (portrait) opening an item gives the detail the whole window; the toolbar's
+            // sidebar button brings the list back (FIG-339). A docked window keeps its columns.
+            .onChange(of: navigation.selectedItemId) { _, id in
+                guard id != nil, !Self.docked(windowSize, largeText: typeSize.isAccessibilitySize) else { return }
+                withAnimation { columns = .detailOnly }
+            }
             .onChange(of: typeSize.isAccessibilitySize) { _, large in
                 columns = Self.visibility(docked: Self.docked(windowSize, largeText: large))
             }
