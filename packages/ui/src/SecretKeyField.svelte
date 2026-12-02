@@ -25,7 +25,17 @@
   let boxes = $state<HTMLInputElement[]>([]);
   let groups = $state<string[]>(Array(GROUPS).fill(""));
 
-  const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  /**
+   * Keep only letters and digits the key parser accepts: symbols and U are not registered, and I and O read as 1
+   * and 0 like the Rust core does (`format_key_input`). L stays because the printed prefix `FL1` has one, and the
+   * parser reads it as 1 anyway (FIG-340).
+   */
+  const clean = (s: string) =>
+    s
+      .toUpperCase()
+      .replace(/I/g, "1")
+      .replace(/O/g, "0")
+      .replace(/[^A-Z0-9]|U/g, "");
 
   // Follow a value set from outside (cleared after a failed attempt, or a test).
   $effect(() => {

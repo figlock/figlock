@@ -2,7 +2,7 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// One item: its fields, with secrets masked until the person shows them with Face ID.
+/// One item: its fields, with secrets masked until the person taps the eye.
 struct ItemDetailView: View {
     let item: VaultItem
     let session: VaultSession
@@ -67,7 +67,7 @@ struct ItemDetailView: View {
         .onChange(of: screens.exposure) { reveal.exposureChanged() }
         .onAppear { reveal.exposureChanged() }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { reveal.hideForScenePhase(isBackground: phase == .background) }
+            if phase != .active { reveal.hideAll() }
         }
     }
 }
@@ -149,7 +149,7 @@ private struct SecretRow: View {
                 if shown != nil {
                     reveal.hide(field)
                 } else {
-                    Task { await reveal.show(field, label: label.lowercased()) }
+                    reveal.show(field)
                 }
             } label: {
                 Image(systemName: shown != nil ? "eye.slash" : "eye").foregroundStyle(FLColor.primary)

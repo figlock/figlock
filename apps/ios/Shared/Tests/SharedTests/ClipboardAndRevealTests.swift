@@ -65,115 +65,24 @@ import Testing
 }
 
 @MainActor
-@Test func aFaceIDResultThatArrivesAfterHideAllShowsNothing() async throws {
-    let seeded = try SeededVault.make([("login", [("title", "Fastmail"), ("password", "generated-pass-42")])])
-    defer { seeded.cleanup() }
-    _ = await seeded.browser()
-    let authenticator = GatedAuthenticator()
-    let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, sleep: { _ in })
-
-    let pending = Task { await reveal.show("password", label: "Password") }
-    await waitFor { await authenticator.pending > 0 }
-    reveal.hideAll()
-    await authenticator.release()
-    #expect(await pending.value == false)
-    #expect(reveal.shown.isEmpty)
-}
-
-@MainActor
-@Test func theScenePausingForFaceIDDoesNotThrowAwayTheReveal() async throws {
-    // The Face ID sheet takes the scene to inactive while it is up; the reveal it asks for must still show (FIG-223).
-    let seeded = try SeededVault.make([("login", [("title", "Fastmail"), ("password", "generated-pass-42")])])
-    defer { seeded.cleanup() }
-    _ = await seeded.browser()
-    let authenticator = GatedAuthenticator()
-    let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, sleep: { _ in })
-
-    let pending = Task { await reveal.show("password", label: "Password") }
-    await waitFor { await authenticator.pending > 0 }
-    reveal.hideForScenePhase(isBackground: false)
-    await authenticator.release()
-    #expect(await pending.value)
-    #expect(reveal.shown["password"] == "generated-pass-42")
-
-    // With nothing pending, leaving the foreground masks it again.
-    reveal.hideForScenePhase(isBackground: false)
-    #expect(reveal.shown.isEmpty)
-}
-
-@MainActor
-@Test func theAppGoingToTheBackgroundDuringFaceIDStillCancelsTheReveal() async throws {
-    let seeded = try SeededVault.make([("login", [("title", "Fastmail"), ("password", "generated-pass-42")])])
-    defer { seeded.cleanup() }
-    _ = await seeded.browser()
-    let authenticator = GatedAuthenticator()
-    let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, sleep: { _ in })
-
-    let pending = Task { await reveal.show("password", label: "Password") }
-    await waitFor { await authenticator.pending > 0 }
-    reveal.hideForScenePhase(isBackground: true)
-    await authenticator.release()
-    #expect(await pending.value == false)
-    #expect(reveal.shown.isEmpty)
-}
-
-@MainActor
-@Test func aFieldMaskingItselfDoesNotCancelAPromptForAnotherField() async throws {
-    let seeded = try SeededVault.make([
-        ("login", [("title", "Fastmail"), ("password", "generated-pass-42"), ("totp", "generated-totp-7")])
-    ])
-    defer { seeded.cleanup() }
-    _ = await seeded.browser()
-    let authenticator = GatedAuthenticator()
-    let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, sleep: { _ in })
-
-    let first = Task { await reveal.show("password", label: "Password") }
-    await waitFor { await authenticator.pending > 0 }
-    await authenticator.release()
-    #expect(await first.value)
-    reveal.hide("password")
-
-    let second = Task { await reveal.show("totp", label: "Code") }
-    await waitFor { await authenticator.pending > 0 }
-    reveal.hide("password")
-    await authenticator.release()
-    #expect(await second.value)
-    #expect(reveal.shown["totp"] == "generated-totp-7")
-}
-
-@MainActor
-private func revealSetup(allow: Bool, gate: SleepGate) async throws -> (SeededVault, SecretReveal) {
+private func revealSetup(gate: SleepGate) async throws -> (SeededVault, SecretReveal) {
     let seeded = try SeededVault.make([
         ("login", [("title", "Fastmail"), ("username", "a@example.com"), ("password", "generated-pass-42")])
     ])
     _ = await seeded.browser()  // applies the op files to the session
     let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: FakeAuthenticator(allow: allow),
+        session: seeded.session, itemId: seeded.itemIds[0],
         sleep: { await gate.sleep($0) })
     return (seeded, reveal)
 }
 
 @MainActor
-@Test func aSecretStaysMaskedWhenFaceIDIsRefused() async throws {
-    let (seeded, reveal) = try await revealSetup(allow: false, gate: SleepGate())
-    defer { seeded.cleanup() }
-
-    #expect(await reveal.show("password", label: "Password") == false)
-    #expect(reveal.shown.isEmpty)
-    #expect(!reveal.isShown("password"))
-}
-
-@MainActor
-@Test func aSecretShowsAfterFaceIDAndMasksAgainAfter10Seconds() async throws {
+@Test func aSecretShowsWithoutAnyPromptAndMasksAgainAfter10Seconds() async throws {
     let gate = SleepGate()
-    let (seeded, reveal) = try await revealSetup(allow: true, gate: gate)
+    let (seeded, reveal) = try await revealSetup(gate: gate)
     defer { seeded.cleanup() }
 
-    #expect(await reveal.show("password", label: "Password"))
+    #expect(reveal.show("password"))
     #expect(reveal.shown["password"] == "generated-pass-42")
     await waitFor { await gate.sleeping > 0 }
     #expect(await gate.requested == [10])
@@ -184,33 +93,33 @@ private func revealSetup(allow: Bool, gate: SleepGate) async throws -> (SeededVa
 
 @MainActor
 @Test func hidingEarlyAndHidingEverythingForgetTheValues() async throws {
-    let (seeded, reveal) = try await revealSetup(allow: true, gate: SleepGate())
+    let (seeded, reveal) = try await revealSetup(gate: SleepGate())
     defer { seeded.cleanup() }
 
-    _ = await reveal.show("password", label: "Password")
+    _ = reveal.show("password")
     reveal.hide("password")
     #expect(reveal.shown.isEmpty)
-    _ = await reveal.show("password", label: "Password")
+    _ = reveal.show("password")
     reveal.hideAll()
     #expect(reveal.shown.isEmpty)
 }
 
 @MainActor
 @Test func aFieldThatDoesNotExistFailsWithoutShowingAnything() async throws {
-    let (seeded, reveal) = try await revealSetup(allow: true, gate: SleepGate())
+    let (seeded, reveal) = try await revealSetup(gate: SleepGate())
     defer { seeded.cleanup() }
 
-    #expect(await reveal.show("token", label: "Token") == false)
+    #expect(reveal.show("token") == false)
     #expect(reveal.failed == ["token"])
     #expect(reveal.shown.isEmpty)
 }
 
 @MainActor
 @Test func aLockedSessionRevealsNothing() async throws {
-    let (seeded, reveal) = try await revealSetup(allow: true, gate: SleepGate())
+    let (seeded, reveal) = try await revealSetup(gate: SleepGate())
     defer { seeded.cleanup() }
     seeded.session.lock()
 
-    #expect(await reveal.show("password", label: "Password") == false)
+    #expect(reveal.show("password") == false)
     #expect(reveal.valueForCopy("password") == nil)
 }
