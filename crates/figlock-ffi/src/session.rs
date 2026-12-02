@@ -47,6 +47,8 @@ pub struct DeviceEntry {
     /// `None` for a revoked device: its record is not re-signed.
     pub name: Option<String>,
     pub fingerprint: String,
+    /// Milliseconds since the Unix epoch when the device was added; `None` for a revoked device.
+    pub added_ms: Option<u64>,
     /// Milliseconds since the Unix epoch; set when the device is revoked.
     pub revoked_ms: Option<u64>,
     /// True for the device this session runs on.
@@ -179,6 +181,7 @@ impl VaultSession {
                     id: id_hex(&d.device_id),
                     name: d.name,
                     fingerprint: d.fingerprint,
+                    added_ms: d.added_at,
                     revoked_ms: d.revoked_at.map(|s| s.wall),
                     is_this_device: d.device_id == me,
                     replaced_by: d.replaced_by.as_ref().map(id_hex),

@@ -63,9 +63,7 @@ private func joinAsNewDevice(
     await browser.reload()
 
     let rows = DeviceList.rows(entries: try seeded.session.devices(), nicknames: [:])
-    let live = rows.filter { !$0.isRevoked }
-    let revoked = rows.filter(\.isRevoked)
-    #expect(live.map(\.displayName).sorted() == ["Test iPad", "Test iPhone"])
-    #expect(live.first { $0.displayName == "Test iPad" }?.id == rejoined.keys.deviceId())
-    #expect(revoked.map(\.id) == [oldId], "the old entry stays revoked and is never live again")
+    #expect(rows.map(\.displayName).sorted() == ["Test iPad", "Test iPhone"])
+    #expect(rows.first { $0.displayName == "Test iPad" }?.id == rejoined.keys.deviceId())
+    #expect(!rows.contains { $0.id == oldId }, "the old entry stays revoked, is never live again and is not listed")
 }

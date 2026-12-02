@@ -66,6 +66,11 @@ fn a_phone_added_again_replaces_its_earlier_entry_in_the_list() {
     assert_eq!(old.replaced_by, Some(second_id));
     assert_eq!(new.replaced_by, None);
     assert!(old.revoked_at.is_none(), "nothing is revoked by the hint");
+    assert_eq!(
+        new.added_at,
+        Some(T0 + 20),
+        "the list says when each device was added"
+    );
 }
 
 #[test]

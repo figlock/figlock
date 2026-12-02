@@ -171,6 +171,8 @@ pub struct DeviceInfo {
     /// Unknown for a revoked device: its record is not re-signed.
     pub name: Option<String>,
     pub fingerprint: String,
+    /// Milliseconds since the Unix epoch when the device's record was written. Unknown for a revoked device.
+    pub added_at: Option<u64>,
     pub revoked_at: Option<Stamp>,
     /// The live device whose record says it replaces this one (ADR-0044): the same phone added again after
     /// it was removed. A list leaves this entry out while that device is live (a revoked entry still shows).
@@ -932,6 +934,7 @@ impl Vault {
             device_id: *id,
             name: self.device_meta.get(id).map(|m| m.name.clone()),
             fingerprint: device_fingerprint(sign_pub),
+            added_at: self.device_meta.get(id).map(|m| m.added_at),
             revoked_at: None,
             replaced_by: replaced_by(id),
         });
@@ -939,6 +942,7 @@ impl Vault {
             device_id: *id,
             name: r.name.clone(),
             fingerprint: device_fingerprint(&r.sign_pub),
+            added_at: None,
             revoked_at: Some(r.revoked_at),
             replaced_by: replaced_by(id),
         });

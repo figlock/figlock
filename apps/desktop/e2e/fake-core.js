@@ -735,7 +735,14 @@
     },
     drive_status: () => ({ canSignIn: true, signedIn: core.sync.signedIn }),
     devices: () => [
-      { id: "dev-1", name: "This Mac", fingerprint: "AB12-CD34", thisDevice: true, revoked: false },
+      {
+        id: "dev-1",
+        name: "This Mac",
+        fingerprint: "AB12-CD34",
+        addedMs: 1700000000000,
+        thisDevice: true,
+        revoked: false,
+      },
     ],
     suggested_folder: () => "/Users/test/FigLock",
     // The in-app page window: the fake only records which page was asked for.

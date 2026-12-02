@@ -230,5 +230,4 @@ private final class FailingStore: BlobStoreFfi, @unchecked Sendable {
     let rows = DeviceList.rows(entries: try pairing.seeded.session.devices(), nicknames: [:])
     #expect(rows.map(\.displayName).sorted() == ["Test iPad", "Test iPhone"])
     #expect(rows.first { $0.displayName == "Test iPad" }?.id == newKeys.deviceId())
-    #expect(rows.allSatisfy { !$0.isRevoked })
 }

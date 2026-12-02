@@ -226,6 +226,7 @@ pub fn device_list(json: bool) -> Res<()> {
                     "device_id": hex::encode(d.device_id),
                     "name": d.name,
                     "fingerprint": d.fingerprint,
+                    "added_at_ms": d.added_at,
                     "revoked": d.revoked_at.is_some(),
                     "ignored_changes": session.ignored_changes(&d.device_id),
                     "this_device": d.device_id == this,

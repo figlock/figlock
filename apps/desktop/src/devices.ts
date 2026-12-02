@@ -8,6 +8,8 @@ export type Device = {
   name: string | null;
   /** Short code to compare with what the other device shows. */
   fingerprint: string;
+  /** Milliseconds since the Unix epoch when the device was added; unknown for a revoked device. */
+  addedMs: number | null;
   thisDevice: boolean;
   revoked: boolean;
   /** For a revoked device: its later changes that were skipped. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Alert, Badge, Button, Icon } from "@figlock/ui";
+  import { Alert, Button, Icon } from "@figlock/ui";
 
   import AddDeviceDialog from "./AddDeviceDialog.svelte";
   import { listDevices, revokeDevice, type Device } from "./devices";
@@ -18,6 +18,17 @@
   /** The session holds the key and the device does not keep one, so nothing prompts (ADR-0030). */
   let keyHeld = $state(false);
   let adding = $state(false);
+
+  /** "This Mac" has no date worth showing; the others say when the vault recorded them. */
+  function addedOn(d: Device): string {
+    if (d.thisDevice) return "This Mac";
+    if (d.addedMs == null) return "Added to this vault";
+    return `Added ${new Date(d.addedMs).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    })}`;
+  }
 
   async function load() {
     try {
@@ -100,13 +111,25 @@
   }
 </script>
 
-<section aria-labelledby="devices-title" class="grid gap-3">
-  <div class="flex items-start justify-between gap-3">
-    <div class="grid gap-1">
-      <h3 id="devices-title" class="font-semibold">Devices</h3>
-      <p class="text-text-secondary">Devices with access to this vault.</p>
+<section aria-labelledby="devices-title" class="grid gap-4">
+  <h3 id="devices-title" class="sr-only">Devices</h3>
+
+  <div
+    class="grid justify-items-center gap-3 rounded-(--radius-lg) border border-border bg-surface px-6 py-6 text-center"
+  >
+    <span
+      class="flex size-20 items-center justify-center rounded-full bg-primary-subtle text-primary"
+      aria-hidden="true"
+    >
+      <Icon name="laptop" size={36} />
+    </span>
+    <p class="max-w-prose text-text-secondary">
+      You can add other devices to your vault. Each one is approved here and keeps the vault
+      encrypted.
+    </p>
+    <div class="w-full max-w-72">
+      <Button block variant="primary" onclick={() => void startAdd()}>Add device</Button>
     </div>
-    <Button onclick={() => void startAdd()}><Icon name="plus" />Add a device</Button>
   </div>
 
   {#if error}<Alert>{error}</Alert>{/if}
@@ -115,45 +138,48 @@
   {#if devices === null}
     {#if !error}<p class="text-text-secondary">Checking...</p>{/if}
   {:else}
-    <ul class="grid gap-2" aria-label="Devices">
-      {#each devices as d (d.id)}
-        <li
-          class="flex items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
-        >
-          <Icon
-            name={d.revoked ? "shield-alert" : "shield-check"}
-            class={d.revoked ? "text-text-tertiary" : "text-success"}
-          />
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-medium">
-              {d.name ?? "Revoked device"}
-              {#if d.thisDevice}<span class="font-normal text-text-secondary">
-                  (this Mac)</span
-                >{/if}
-            </p>
-            <p class="font-mono text-(length:--text-xs) text-text-tertiary">{d.fingerprint}</p>
-            {#if d.revoked && d.ignoredChanges > 0}
-              <p class="text-(length:--text-xs) text-text-tertiary">
-                {d.ignoredChanges} later {d.ignoredChanges === 1 ? "change" : "changes"} ignored
-              </p>
-            {/if}
-          </div>
-          {#if d.revoked}
-            <Badge>Revoked</Badge>
-          {:else if !d.thisDevice}
-            <button
-              type="button"
-              class="inline-flex h-(--control-height-md) items-center justify-center rounded-(--radius-sm) border border-border px-4 text-(length:--text-sm) font-medium text-danger transition-colors duration-(--duration-fast) hover:bg-danger-subtle"
-              onclick={() => void startRevoke(d)}
-              aria-label="Revoke {d.name ?? 'device'}"
+    <div class="grid gap-2">
+      <h4 class="font-semibold">Your devices</h4>
+      <ul class="grid gap-2" aria-label="Devices">
+        {#each devices.filter((d) => !d.revoked) as d (d.id)}
+          <li
+            class="flex items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-(--radius-sm) bg-primary-subtle text-primary"
+              aria-hidden="true"
             >
-              Revoke
-            </button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+              <Icon name="laptop" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium">
+                {d.name ?? "Unnamed device"}
+                {#if d.thisDevice}<span class="font-normal text-text-secondary">
+                    (this Mac)</span
+                  >{/if}
+              </p>
+              <p class="text-(length:--text-xs) text-text-secondary">{addedOn(d)}</p>
+            </div>
+            {#if !d.thisDevice}
+              <button
+                type="button"
+                class="inline-flex h-(--control-height-md) items-center justify-center rounded-(--radius-sm) border border-border px-4 text-(length:--text-sm) font-medium text-danger transition-colors duration-(--duration-fast) hover:bg-danger-subtle"
+                onclick={() => void startRevoke(d)}
+                aria-label="Revoke {d.name ?? 'device'}"
+              >
+                Revoke
+              </button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
   {/if}
+
+  <p class="flex items-center justify-center gap-2 text-(length:--text-sm) text-text-secondary">
+    <Icon name="lock" size={14} />
+    Your vault is end-to-end encrypted on all of your devices.
+  </p>
 </section>
 
 {#if adding}
