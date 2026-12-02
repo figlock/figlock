@@ -108,7 +108,7 @@ test("this Mac has no revoke button, another device does", async () => {
   expect(
     screen.getByText("Your vault is end-to-end encrypted on all of your devices."),
   ).toBeTruthy();
-  expect(screen.getByText(/\(this Mac\)/)).toBeTruthy();
+  expect(screen.queryByText(/\(this Mac\)/)).toBeNull();
   expect(screen.getAllByRole("button", { name: /^Revoke/ })).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Revoke Phone" })).toBeTruthy();
 });

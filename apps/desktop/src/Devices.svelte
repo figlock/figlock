@@ -154,9 +154,6 @@
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">
                 {d.name ?? "Unnamed device"}
-                {#if d.thisDevice}<span class="font-normal text-text-secondary">
-                    (this Mac)</span
-                  >{/if}
               </p>
               <p class="text-(length:--text-xs) text-text-secondary">{addedOn(d)}</p>
             </div>
