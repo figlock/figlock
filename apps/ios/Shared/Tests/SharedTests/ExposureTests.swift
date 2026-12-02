@@ -62,23 +62,20 @@ private func seeded() throws -> SeededVault {
 
 @MainActor
 @Test(arguments: [ScreenExposure.captured, .externalDisplay])
-func aSecretStaysMaskedAndNothingIsAskedWhileTheScreenIsExposed(exposure: ScreenExposure) async throws {
+func aSecretStaysMaskedWhileTheScreenIsExposed(exposure: ScreenExposure) async throws {
     let seeded = try seeded()
     defer { seeded.cleanup() }
     _ = await seeded.browser()
     let screens = FakeScreens()
     screens.isCaptured = exposure == .captured
     screens.hasExternalDisplay = exposure == .externalDisplay
-    let authenticator = GatedAuthenticator()
     let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, screens: screens,
+        session: seeded.session, itemId: seeded.itemIds[0], screens: screens,
         visibility: SecretVisibility(), sleep: { _ in })
 
-    #expect(await reveal.show("password", label: "Password") == false)
+    #expect(reveal.show("password") == false)
     #expect(reveal.shown.isEmpty)
     #expect(reveal.blockedReason == exposure.reason)
-    // Not even the biometric prompt came up.
-    #expect(await authenticator.pending == 0)
 
     // Copying is not showing: it still works, and it is the person's own pasteboard.
     #expect(reveal.valueForCopy("password") == "generated-pass-42")
@@ -89,9 +86,9 @@ func aSecretStaysMaskedAndNothingIsAskedWhileTheScreenIsExposed(exposure: Screen
     reveal.exposureChanged()
     #expect(reveal.blockedReason == nil)
     let again = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: FakeAuthenticator(allow: true),
-        screens: screens, visibility: SecretVisibility(), sleep: { _ in })
-    #expect(await again.show("password", label: "Password"))
+        session: seeded.session, itemId: seeded.itemIds[0], screens: screens, visibility: SecretVisibility(),
+        sleep: { _ in })
+    #expect(again.show("password"))
 }
 
 @MainActor
@@ -101,35 +98,15 @@ func aSecretStaysMaskedAndNothingIsAskedWhileTheScreenIsExposed(exposure: Screen
     _ = await seeded.browser()
     let screens = FakeScreens()
     let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: FakeAuthenticator(allow: true),
-        screens: screens, visibility: SecretVisibility(), sleep: { _ in })
-    #expect(await reveal.show("password", label: "Password"))
+        session: seeded.session, itemId: seeded.itemIds[0], screens: screens, visibility: SecretVisibility(),
+        sleep: { _ in })
+    #expect(reveal.show("password"))
     #expect(reveal.shown["password"] == "generated-pass-42")
 
     screens.isCaptured = true
     reveal.exposureChanged()
     #expect(reveal.shown.isEmpty)
     #expect(reveal.blockedReason == ScreenExposure.captured.reason)
-}
-
-@MainActor
-@Test func aRecordingThatStartsWhileBiometricsIsUpShowsNothing() async throws {
-    let seeded = try seeded()
-    defer { seeded.cleanup() }
-    _ = await seeded.browser()
-    let screens = FakeScreens()
-    let authenticator = GatedAuthenticator()
-    let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: authenticator, screens: screens,
-        visibility: SecretVisibility(), sleep: { _ in })
-
-    let pending = Task { await reveal.show("password", label: "Password") }
-    await waitFor { await authenticator.pending > 0 }
-    screens.hasExternalDisplay = true
-    await authenticator.release()
-    #expect(await pending.value == false)
-    #expect(reveal.shown.isEmpty)
-    #expect(reveal.blockedReason == ScreenExposure.externalDisplay.reason)
 }
 
 @MainActor
@@ -192,14 +169,14 @@ func theSecretKeyAndTheEmergencyKitAreNotMadeWhileTheScreenIsExposed(exposure: S
     let screens = FakeScreens()
     func reveal(_ id: String) -> SecretReveal {
         SecretReveal(
-            session: seeded.session, itemId: id, authenticator: FakeAuthenticator(allow: true), screens: screens,
+            session: seeded.session, itemId: id, screens: screens,
             visibility: visibility, sleep: { _ in })
     }
     let first = reveal(seeded.itemIds[0])
     let second = reveal(seeded.itemIds[1])
-    #expect(await first.show("password", label: "Password"))
+    #expect(first.show("password"))
     #expect(first.shown["password"] != nil)
-    #expect(await second.show("password", label: "Password"))
+    #expect(second.show("password"))
     #expect(first.shown.isEmpty)
     #expect(second.shown["password"] == "generated-pass-43")
 }
@@ -211,10 +188,10 @@ func theSecretKeyAndTheEmergencyKitAreNotMadeWhileTheScreenIsExposed(exposure: S
     _ = await seeded.browser()
     let visibility = SecretVisibility()
     let reveal = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: FakeAuthenticator(allow: true),
-        screens: FakeScreens(), visibility: visibility, sleep: { _ in })
+        session: seeded.session, itemId: seeded.itemIds[0], screens: FakeScreens(), visibility: visibility,
+        sleep: { _ in })
     visibility.sceneBecameKey("window-1")
-    #expect(await reveal.show("password", label: "Password"))
+    #expect(reveal.show("password"))
 
     // The same window becomes key again (a sheet closed, the biometric prompt went away): the secret stays.
     visibility.sceneBecameKey("window-1")
@@ -238,10 +215,9 @@ func theSecretKeyAndTheEmergencyKitAreNotMadeWhileTheScreenIsExposed(exposure: S
         service: SettingsService(vault: phone.vault, keeper: phone.keeper),
         authenticator: FakeAuthenticator(allow: true), screens: screens, visibility: visibility, sleep: { _ in })
     let item = SecretReveal(
-        session: seeded.session, itemId: seeded.itemIds[0], authenticator: FakeAuthenticator(allow: true),
-        screens: screens, visibility: visibility, sleep: { _ in })
+        session: seeded.session, itemId: seeded.itemIds[0], screens: screens, visibility: visibility, sleep: { _ in })
     #expect(await key.show())
-    #expect(await item.show("password", label: "Password"))
+    #expect(item.show("password"))
     #expect(key.shown == nil)
     #expect(item.shown["password"] != nil)
     visibility.hideAll()

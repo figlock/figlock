@@ -2,44 +2,60 @@
 //!
 //! One implementation for every app (CLI, desktop, iPhone and iPad): the dash goes in after every four
 //! characters, typed dashes and whitespace are ignored, case is folded, and the caret stays next to the
-//! character it was next to. The text is only formatted here, never validated: `SecretKey::parse` and
-//! `RecoveryKey::parse` still decide whether it is a key.
+//! character it was next to. Characters that cannot be in a key are not registered at all (FIG-340); whether
+//! what is left is a real key is still for `SecretKey::parse` and `RecoveryKey::parse` to decide.
+
+use crate::secret_key::{b32_value, confusables};
 
 const PREFIXES: [(&str, usize); 2] = [("FLR1", 56), ("FL1", 32)];
 
-fn is_separator(c: char) -> bool {
-    c == '-' || c.is_whitespace()
+/// A body character as it is kept: upper case, `I` and `L` read as `1`, `O` as `0` (the same reading the key
+/// parsers apply), and `None` for anything that cannot be in a key, so it is never registered.
+fn body_char(c: char) -> Option<char> {
+    let c = confusables(&c.to_ascii_uppercase().to_string())
+        .chars()
+        .next()?;
+    b32_value(c).map(|_| c)
 }
 
 /// The formatted text and where the caret goes in it. `caret` is a count of `char`s into `text` and is
 /// clamped to its length; the returned caret is a count of `char`s into the returned text.
 ///
+/// Only characters that can be part of the key are kept: the `FL1` or `FLR1` prefix first (anything before it
+/// is dropped), then the key alphabet. Typed dashes, whitespace and every other character are not registered.
 /// A dash is added only once a character follows it, and a typed trailing dash is kept only at a group
 /// boundary (then the caret goes to the end), so Backspace over the end of the text always shortens it.
-/// Text that does not start like a key (once the first one or two letters settle it) is returned as typed,
-/// so nothing is ever mangled.
 pub fn format_key_input(text: &str, caret: usize) -> (String, usize) {
     let mut chars: Vec<char> = Vec::new();
     let mut kept_before_caret = 0usize;
+    let mut found: Option<(&str, usize)> = None;
     for (i, c) in text.chars().enumerate() {
-        if is_separator(c) {
-            continue;
-        }
-        chars.push(c.to_ascii_uppercase());
+        let kept = if found.is_some() {
+            body_char(c)
+        } else {
+            // Still inside the prefix: only a letter that continues `FL1` or `FLR1` counts.
+            let c = c.to_ascii_uppercase();
+            let mut next: String = chars.iter().collect();
+            next.push(c);
+            PREFIXES
+                .iter()
+                .any(|(p, _)| p.starts_with(&next))
+                .then_some(c)
+        };
+        let Some(c) = kept else { continue };
+        chars.push(c);
         if i < caret {
             kept_before_caret += 1;
         }
+        if found.is_none() {
+            let so_far: String = chars.iter().collect();
+            found = PREFIXES.iter().find(|(p, _)| *p == so_far).copied();
+        }
     }
 
-    let squashed: String = chars.iter().collect();
     // "F" and "FL" could still become either prefix.
-    let undecided = squashed.len() < 3 && ["FLR1", "FL1"].iter().any(|p| p.starts_with(&squashed));
-    let Some(&(prefix, body_len)) = PREFIXES.iter().find(|(p, _)| squashed.starts_with(p)) else {
-        if undecided {
-            return (squashed, kept_before_caret);
-        }
-        let caret = caret.min(text.chars().count());
-        return (text.to_string(), caret);
+    let Some((prefix, body_len)) = found else {
+        return (chars.iter().collect(), kept_before_caret);
     };
 
     let keep = (prefix.len() + body_len).min(chars.len());
@@ -159,13 +175,30 @@ mod tests {
     }
 
     #[test]
-    fn text_that_is_not_a_key_is_left_alone() {
-        assert_eq!(
-            format_key_input("hello world", 5),
-            ("hello world".into(), 5)
-        );
+    fn characters_that_cannot_be_in_a_key_are_not_registered() {
         assert_eq!(format_key_input("", 0), (String::new(), 0));
-        assert_eq!(format_key_input("FL1-not-a-key", 99).0, "FL1-NOTA-KEY");
+        // Nothing but the prefix can start the field.
+        assert_eq!(format_key_input("hello world", 5), (String::new(), 0));
+        assert_eq!(format_key_input("x", 1), (String::new(), 0));
+        assert_eq!(format_key_input("FX", 2), ("F".into(), 1));
+        assert_eq!(format_key_input("FL2", 3), ("FL".into(), 2));
+        // Inside the body only the key alphabet is kept; U and symbols are dropped.
+        assert_eq!(format_key_input("FL1-AB!C@U#D", 12).0, "FL1-ABCD");
+        assert_eq!(
+            format_key_input("FL1-\u{e9}\u{1f512}AB.,;_/ABCD", 0).0,
+            "FL1-ABAB-CD"
+        );
+        // I and L read as 1 and O as 0, like the parsers do.
+        assert_eq!(format_key_input("FL1-ILO", 7).0, "FL1-110");
+        assert_eq!(format_key_input("FLR1-ILOU", 9).0, "FLR1-110");
+        // A pasted label before the key is dropped.
+        assert_eq!(format_key_input("Secret Key: FL1-ABCD", 0).0, "FL1-ABCD");
+    }
+
+    #[test]
+    fn a_caret_after_dropped_characters_stays_beside_its_character() {
+        assert_eq!(format_key_input("FL1-AB!", 7), ("FL1-AB".into(), 6));
+        assert_eq!(format_key_input("FL1-A!BCD", 6), ("FL1-ABCD".into(), 5));
     }
 
     #[test]
