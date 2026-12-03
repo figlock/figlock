@@ -12,6 +12,9 @@ struct LockScreen: View {
     @State private var revealPassword = false
     @State private var working = false
     @State private var forgot = false
+    /// True until this window has asked for Face ID since it came to the front from the background. The system's own
+    /// prompt moves the scene to inactive and back, which must not ask again after a cancel (FIG-341).
+    @State private var promptDue = true
     @FocusState private var focus: Field?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -57,10 +60,18 @@ struct LockScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .background(FLColor.bg.ignoresSafeArea())
         .sheet(isPresented: $forgot) { ForgotPasswordView(environment: environment) }
-        .task {
-            // Quick unlock is offered the moment the screen shows, as the system apps do.
-            // Only the window in front asks; another window of the app waits and opens when the lock does.
-            if faceIDReady, lock.lastOutcome == nil, scenePhase == .active { await faceID() }
+        // Quick unlock is offered by itself whenever this window comes to the front locked: at launch, after the
+        // auto-lock and after a manual lock, as the system apps do. A cancel or a miss leaves the person here with
+        // the button and Use password; nothing asks again until the app has been away and comes back.
+        // Only the window in front asks; another window of the app waits and opens when the lock does.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .background: promptDue = true
+            case .active where promptDue:
+                promptDue = false
+                if faceIDReady { Task { await faceID() } }
+            default: break
+            }
         }
     }
 

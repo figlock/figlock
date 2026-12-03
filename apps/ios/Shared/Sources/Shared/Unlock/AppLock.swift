@@ -103,6 +103,8 @@ public final class AppLock {
     public func lock() {
         session?.lock()
         state = .locked
+        // A new lock starts clean: the last unlock's result is not this screen's message.
+        lastOutcome = nil
     }
 
     public func appDidEnterBackground() {

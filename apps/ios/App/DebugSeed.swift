@@ -109,7 +109,7 @@
         }
 
         @MainActor
-        static func seedIfRequested(_ environment: AppEnvironment) {
+        static func seedIfRequested(_ environment: AppEnvironment, quick: QuickUnlock) {
             guard ProcessInfo.processInfo.arguments.contains("-figlock-seed-demo") else { return }
             // Whatever an earlier run left (a recovered vault, a created one) goes first, so the demo is the demo.
             try? environment.onboarding.removeFromThisPhone()
@@ -142,6 +142,12 @@
                 if case .ready(let id, _) = environment.vault.status() {
                     try environment.keeper.saveDeviceKeys(keys, vaultId: id)
                     try environment.keeper.keep(try created.secretKeyText(), vaultId: id)
+                    // A fake Face ID chip (`-figlock-fake-faceid`) means the demo vault has Face ID on.
+                    if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-figlock-fake-faceid") }) {
+                        let key = try deriveUnlockKey(
+                            vaultJson: created.vaultJson(), password: password, secretKey: created.secretKeyText())
+                        try quick.enable(key: key, vaultId: id, deviceId: keys.deviceId())
+                    }
                 }
             } catch {
                 print("demo seed failed")

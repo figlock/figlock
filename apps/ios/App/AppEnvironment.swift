@@ -42,6 +42,14 @@ final class AppEnvironment {
         unlocked = nil
     }
 
+    /// The Secure Enclave key, or in a debug build a fake one when the launch asks for it (`DebugFaceIDChip`).
+    private static func quickUnlockChip() -> any QuickUnlockChip {
+        #if DEBUG
+            if let fake = DebugFaceIDChip.fromLaunch() { return fake }
+        #endif
+        return SecureEnclaveChip(accessGroup: keychainGroup)
+    }
+
     init() {
         var failure: String?
         var container: VaultContainer
@@ -56,7 +64,7 @@ final class AppEnvironment {
         startupError = failure
         vault = LocalVault(container: container, access: failure == nil ? .readWrite : .readOnly)
         keeper = SecretKeyKeeper(store: KeychainSecretStore(accessGroup: Self.keychainGroup), container: container)
-        let quick = QuickUnlock(container: container, chip: SecureEnclaveChip(accessGroup: Self.keychainGroup))
+        let quick = QuickUnlock(container: container, chip: Self.quickUnlockChip())
         let identitySync = CredentialIdentitySync()
         self.identitySync = identitySync
         #if DEBUG
@@ -85,7 +93,7 @@ final class AppEnvironment {
             appearance: appearance, autofill: autofill)
         #if DEBUG
             DebugSeed.freshIfRequested(self)
-            DebugSeed.seedIfRequested(self)
+            DebugSeed.seedIfRequested(self, quick: quick)
             DebugSeed.seedRecoveryIfRequested(self)
             DebugSeed.remotesIfRequested(self)
             DebugSeed.unlockIfRequested(self)

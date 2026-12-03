@@ -35,7 +35,8 @@ synced) and remembers the ADR-0038 choice to stop keeping the key. `AppLock` tie
 The simulator has no Secure Enclave, so Face ID is off there. Debug builds accept `-figlock-seed-demo` to create a
 made-up vault (password `demo-password-1`) so the unlock screen can be run before onboarding exists (it also
 clears any saved password pause, so a run that tripped it does not affect the next), and
-`-figlock-unlock-demo` also unlocks it so the vault screens can be looked at in a simulator. `-figlock-fresh`
+`-figlock-unlock-demo` also unlocks it so the vault screens can be looked at in a simulator. `-figlock-fake-faceid` and `-figlock-fake-faceid-cancel` swap the Secure Enclave for a software key whose prompt works or is dismissed, and
+turn Face ID on for the seeded vault, so the UI tests can see it start by itself on the lock screen (FIG-341). `-figlock-fresh`
 removes any vault from the phone first, so a UI test starts at onboarding. `-figlock-autofill-on` and
 `-figlock-autofill-off` fix the AutoFill state (the UI tests cannot turn the iOS switch) and `-figlock-autofill-step`
 opens onboarding at the Enable AutoFill step.

@@ -21,6 +21,19 @@ import Testing
 }
 
 @MainActor
+@Test func aNewLockStartsWithoutTheLastOutcome() async throws {
+    let phone = try Phone.make()
+    defer { phone.cleanup() }
+    let lock = phone.makeLock()
+
+    #expect(await lock.unlock(password: Phone.password, secretKey: nil) == .unlocked)
+    #expect(lock.lastOutcome == .unlocked)
+    // FIG-341: the lock screen after a lock is a fresh one, not the last unlock's result.
+    lock.lock()
+    #expect(lock.lastOutcome == nil)
+}
+
+@MainActor
 @Test func aWrongPasswordFailsAndCountsDownToAPause() async throws {
     let phone = try Phone.make()
     defer { phone.cleanup() }
