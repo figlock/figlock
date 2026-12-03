@@ -64,8 +64,8 @@ final class AutofillPromptUITests: XCTestCase {
             "-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-on", "-figlock-autofill-offer",
         ])
         XCTAssertTrue(
-            on.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch.waitForExistence(
+            enabled.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch.waitForExistence(
                 timeout: 15))
-        XCTAssertFalse(on.alerts["Fill passwords automatically"].waitForExistence(timeout: 3))
+        XCTAssertFalse(enabled.alerts["Fill passwords automatically"].waitForExistence(timeout: 3))
     }
 }
