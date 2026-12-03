@@ -73,7 +73,13 @@ struct ItemFormView: View {
                 isPresented: $showFilePicker, allowedContentTypes: [.item], allowsMultipleSelection: true,
                 onCompletion: addFiles)
         }
-        .onAppear { if draft.isNew { titleFocused = true } }
+        // The first keyboard of a launch takes about half a second to set up on the main actor. Asking for it in
+        // `onAppear` held the sheet back that long (FIG-344); once the sheet has risen the form is already on screen.
+        .task {
+            guard draft.isNew else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            titleFocused = true
+        }
     }
 
     // MARK: Fields

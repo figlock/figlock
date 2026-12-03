@@ -132,12 +132,8 @@ struct AddItemMenu: View {
             onPick(kind)
         } label: {
             HStack(spacing: FLSpace.s3) {
-                Image(systemName: kind.symbol)
-                    .font(.system(size: 22))
-                    .foregroundStyle(FLColor.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .background(FLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: FLRadius.md))
-                    .accessibilityHidden(true)
+                // The same tile the vault list uses, so the icon carries the primary color there too (FIG-343).
+                TypeTile(kind: kind, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.menuTitle)
                         .font(FLFont.ui(FLText.lg, weight: FLWeight.semibold, relativeTo: .body))
