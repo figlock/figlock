@@ -60,7 +60,7 @@ final class AutofillPromptUITests: XCTestCase {
                 timeout: 15))
         XCTAssertFalse(plain.alerts["Fill passwords automatically"].waitForExistence(timeout: 3))
         plain.terminate()
-        let on = launch([
+        let enabled = launch([
             "-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-on", "-figlock-autofill-offer",
         ])
         XCTAssertTrue(
