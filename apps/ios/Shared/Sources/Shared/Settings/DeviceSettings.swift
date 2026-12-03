@@ -66,6 +66,7 @@ public struct DeviceSettings: Sendable {
         var autoLockSeconds: Double?
         var appearance: String?
         var nicknames: [String: String] = [:]
+        var autofillOfferPending: Bool?
     }
 
     /// The longest nickname kept, in characters.
@@ -103,6 +104,16 @@ public struct DeviceSettings: Sendable {
     public func setAppearance(_ option: AppearanceOption) throws {
         var saved = load()
         saved.appearance = option.rawValue
+        try save(saved)
+    }
+
+    /// Set when onboarding finishes, read once by the dashboard to offer turning AutoFill on (FIG-342). Cleared as
+    /// soon as the offer is looked at, so it is made one time only; Settings carries the row from then on.
+    public var autofillOfferPending: Bool { load().autofillOfferPending ?? false }
+
+    public func setAutofillOfferPending(_ pending: Bool) throws {
+        var saved = load()
+        saved.autofillOfferPending = pending ? true : nil
         try save(saved)
     }
 

@@ -33,19 +33,39 @@ final class AutofillPromptUITests: XCTestCase {
         XCTAssertFalse(app.buttons["settings-autofill"].exists)
     }
 
-    func testOnboardingEndsWithTheAutofillStepWhileItIsOff() {
-        let app = launch(["-figlock-fresh", "-figlock-autofill-off", "-figlock-autofill-step"])
-        XCTAssertTrue(app.staticTexts["Fill passwords automatically"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["onboarding-autofill-open"].exists)
-        XCTAssertTrue(app.buttons["onboarding-autofill-skip"].exists)
-        XCTAssertFalse(app.buttons["onboarding-autofill-continue"].exists)
+    // FIG-342: onboarding has no AutoFill step; the dashboard offers it once, in a dialog.
+    func testDashboardOffersAutofillOnceAfterOnboardingWhileItIsOff() {
+        let app = launch([
+            "-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-off", "-figlock-autofill-offer",
+        ])
+        let dialog = app.alerts["Fill passwords automatically"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: 20))
+        XCTAssertTrue(dialog.buttons["Turn on AutoFill"].exists)
+        dialog.buttons["Not now"].tap()
+        XCTAssertTrue(dialog.waitForNonExistence(timeout: 5))
+        // Settings carries the row from now on.
+        openSettings(app)
+        XCTAssertTrue(app.buttons["settings-autofill"].waitForExistence(timeout: 10))
+        // Leaving and coming back to the dashboard does not ask again.
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Vault' OR label CONTAINS[c] 'Passwords'"))
+            .firstMatch
+            .tap()
+        XCTAssertFalse(dialog.waitForExistence(timeout: 3))
     }
 
-    func testOnboardingStepOffersToContinueOnceAutofillIsOn() {
-        let app = launch(["-figlock-fresh", "-figlock-autofill-on", "-figlock-autofill-step"])
-        XCTAssertTrue(app.staticTexts["Fill passwords automatically"].waitForExistence(timeout: 15))
-        // The first foreground read finds AutoFill on, so the step swaps its buttons for a continue button.
-        XCTAssertTrue(app.buttons["onboarding-autofill-continue"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["onboarding-autofill-open"].exists)
+    func testNoOfferWithoutTheFlagOrOnceAutofillIsOn() {
+        let plain = launch(["-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-off"])
+        XCTAssertTrue(
+            plain.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch.waitForExistence(
+                timeout: 15))
+        XCTAssertFalse(plain.alerts["Fill passwords automatically"].waitForExistence(timeout: 3))
+        plain.terminate()
+        let enabled = launch([
+            "-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-on", "-figlock-autofill-offer",
+        ])
+        XCTAssertTrue(
+            enabled.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch.waitForExistence(
+                timeout: 15))
+        XCTAssertFalse(enabled.alerts["Fill passwords automatically"].waitForExistence(timeout: 3))
     }
 }

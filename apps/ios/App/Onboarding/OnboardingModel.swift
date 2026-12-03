@@ -10,10 +10,10 @@ import SwiftUI
 final class OnboardingModel {
     enum Route: Hashable {
         case create, secretKey, kit, verify, recovery
+        /// Choose how an existing vault reaches this device: pairing, Google Drive or iCloud Drive (FIG-342).
+        case existing
         case pairCode, pairWait, pairApproved
         case drive
-        /// Last step, only while AutoFill is off (FIG-324).
-        case autofill
     }
 
     /// Where the vault is read from while onboarding: Google Drive, or a folder picked in the Files picker (iCloud
@@ -87,12 +87,14 @@ final class OnboardingModel {
     private let deviceName: String
     let copier: ClipboardCopier
     let autofill: AutofillSetup
+    let settings: DeviceSettings
 
     init(
         service: Onboarding, lock: AppLock, drive: DriveConnection, deviceName: String, autofill: AutofillSetup,
-        copier: ClipboardCopier = ClipboardCopier()
+        settings: DeviceSettings, copier: ClipboardCopier = ClipboardCopier()
     ) {
         self.autofill = autofill
+        self.settings = settings
         self.copier = copier
         self.service = service
         self.lock = lock

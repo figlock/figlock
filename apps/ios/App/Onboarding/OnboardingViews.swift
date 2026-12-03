@@ -8,11 +8,8 @@ struct OnboardingRoot: View {
     init(environment: AppEnvironment) {
         let model = OnboardingModel(
             service: environment.onboarding, lock: environment.lock, drive: environment.drive,
-            deviceName: UIDevice.current.name, autofill: environment.autofill)
-        #if DEBUG
-            // UI tests look at the last step without creating a vault first.
-            if ProcessInfo.processInfo.arguments.contains("-figlock-autofill-step") { model.path = [.autofill] }
-        #endif
+            deviceName: UIDevice.current.name, autofill: environment.autofill,
+            settings: environment.settings.settings)
         _model = State(initialValue: model)
     }
 
@@ -26,83 +23,15 @@ struct OnboardingRoot: View {
                     case .kit: KitView(model: model)
                     case .verify: VerifyView(model: model)
                     case .recovery: RecoveryKeyStepView(model: model)
+                    case .existing: ExistingVaultView(model: model)
                     case .pairCode: PairCodeView(model: model)
                     case .pairWait: PairWaitView(model: model)
                     case .pairApproved: PairApprovedView(model: model)
                     case .drive: DriveOpenView(model: model)
-                    case .autofill: AutofillStepView(model: model)
                     }
                 }
         }
         .tint(FLColor.primary)
-    }
-}
-
-// MARK: Welcome
-
-struct WelcomeView: View {
-    let model: OnboardingModel
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: FLSpace.s4) {
-                FigLockLogo(size: 88)
-                Text("Welcome to FigLock").font(FLFont.ui(FLText.xl3, weight: FLWeight.bold, relativeTo: .title1))
-                    .foregroundStyle(FLColor.text).accessibilityAddTraits(.isHeader)
-                Text("Passwords, tokens and files. Only you can open them.")
-                    .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary).multilineTextAlignment(.center)
-                VStack(spacing: FLSpace.s3) {
-                    Choice(
-                        icon: "link", title: "Join my vault by pairing"
-                    ) { model.path.append(.pairCode) }
-                    Choice(
-                        icon: "plus", title: "Create a new vault"
-                    ) { model.path.append(.create) }
-                    Choice(
-                        icon: "cloud", title: "Open my vault from Google Drive"
-                    ) {
-                        model.source = .drive
-                        model.path.append(.drive)
-                    }
-                    Choice(
-                        icon: "icloud", title: "Open my vault from iCloud Drive"
-                    ) {
-                        model.source = .icloud
-                        model.path.append(.drive)
-                    }
-                }
-                .padding(.top, FLSpace.s2)
-            }
-            .padding(FLSpace.s4)
-            .padding(.top, FLSpace.s8)
-            .flFormColumn()
-        }
-        .background(FLColor.bg.ignoresSafeArea())
-    }
-}
-
-private struct Choice: View {
-    let icon: String
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: FLSpace.s3) {
-                Image(systemName: icon).font(.system(size: 22)).foregroundStyle(FLColor.primary)
-                    .frame(width: 44, height: 44)
-                    .background(FLColor.primarySubtle, in: RoundedRectangle(cornerRadius: FLRadius.sm))
-                    .accessibilityHidden(true)
-                Text(title).font(FLFont.ui(FLText.md, weight: FLWeight.semibold)).foregroundStyle(FLColor.text)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(FLColor.textTertiary).accessibilityHidden(true)
-            }
-            .padding(FLSpace.s3)
-            .background(FLColor.surface, in: RoundedRectangle(cornerRadius: FLRadius.md))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
     }
 }
 

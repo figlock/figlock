@@ -12,6 +12,9 @@ struct LockScreen: View {
     @State private var revealPassword = false
     @State private var working = false
     @State private var forgot = false
+    /// True until this window has asked for Face ID since it came to the front from the background. The system's own
+    /// prompt moves the scene to inactive and back, which must not ask again after a cancel (FIG-341).
+    @State private var promptDue = true
     @FocusState private var focus: Field?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -29,26 +32,27 @@ struct LockScreen: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: FLSpace.s6) {
-                    Spacer(minLength: FLSpace.s8)
-                    header
-                    Spacer(minLength: FLSpace.s6)
-                    VStack(spacing: FLSpace.s3) {
-                        if let message { Notice(text: message.text, isError: message.isError) }
-                        if faceIDReady { faceIDButton }
-                        if showPasswordFields { passwordFields }
-                        if !showPasswordFields {
-                            Button("Use password") {
-                                showPassword = true
-                                focus = .password
-                            }
-                            .buttonStyle(PlainActionStyle())
-                        }
-                        Button("Forgot password?") { forgot = true }
-                            .buttonStyle(PlainActionStyle())
+                VStack(alignment: .leading, spacing: FLSpace.s4) {
+                    brand
+                    VStack(alignment: .leading, spacing: FLSpace.s2) {
+                        Text(showPasswordFields ? "Enter your password" : "Welcome back")
+                            .font(FLFont.ui(FLText.xl3, weight: FLWeight.bold, relativeTo: .title1))
+                            .foregroundStyle(FLColor.text).accessibilityAddTraits(.isHeader)
+                        Text(showPasswordFields ? "Unlocking your vault." : "Unlock your vault to continue.")
+                            .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
                     }
+                    .padding(.top, FLSpace.s4)
+                    if let message { Notice(text: message.text, isError: message.isError) }
+                    if showPasswordFields {
+                        passwordFields
+                    } else if working {
+                        scanning
+                    }
+                    Spacer(minLength: FLSpace.s6)
+                    actions
                 }
                 .padding(.horizontal, FLSpace.s4)
+                .padding(.top, FLSpace.s6)
                 .padding(.bottom, FLSpace.s4)
                 .flFormColumn()
                 .frame(minHeight: proxy.size.height)
@@ -57,20 +61,69 @@ struct LockScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .background(FLColor.bg.ignoresSafeArea())
         .sheet(isPresented: $forgot) { ForgotPasswordView(environment: environment) }
-        .task {
-            // Quick unlock is offered the moment the screen shows, as the system apps do.
-            // Only the window in front asks; another window of the app waits and opens when the lock does.
-            if faceIDReady, lock.lastOutcome == nil, scenePhase == .active { await faceID() }
+        // Quick unlock is offered by itself whenever this window comes to the front locked: at launch, after the
+        // auto-lock and after a manual lock, as the system apps do. A cancel or a miss leaves the person here with
+        // the button and Use password; nothing asks again until the app has been away and comes back.
+        // Only the window in front asks; another window of the app waits and opens when the lock does.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .background: promptDue = true
+            case .active where promptDue:
+                promptDue = false
+                if faceIDReady { Task { await faceID() } }
+            default: break
+            }
         }
     }
 
-    private var header: some View {
-        VStack(spacing: FLSpace.s3) {
-            FigLockLogo(size: 88)
-            Text("FigLock")
-                .font(FLFont.ui(FLText.xl2, weight: FLWeight.bold, relativeTo: .title2))
+    /// The logo and name at the top left (`design/prototypes/first-run-unlock`, unlock B).
+    private var brand: some View {
+        HStack(spacing: FLSpace.s2) {
+            FigLockLogo(size: 32)
+            Text("FigLock").font(FLFont.ui(FLText.lg, weight: FLWeight.bold, relativeTo: .headline))
                 .foregroundStyle(FLColor.text)
-                .accessibilityAddTraits(.isHeader)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Shown while the Face ID prompt is up.
+    private var scanning: some View {
+        HStack(spacing: FLSpace.s2) {
+            Image(systemName: Biometry.current.symbol).foregroundStyle(FLColor.primary).accessibilityHidden(true)
+            Text("Scanning for \(Biometry.current.name)").font(FLFont.ui(FLText.base, relativeTo: .callout))
+                .foregroundStyle(FLColor.textSecondary)
+            Spacer(minLength: 0)
+        }
+        .padding(FLSpace.s3)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: FLRadius.sm))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The actions sit at the foot, in thumb reach: the main one, the other way in, and the way out.
+    private var actions: some View {
+        VStack(spacing: FLSpace.s3) {
+            if showPasswordFields {
+                Button("Unlock") { Task { await unlock() } }
+                    .buttonStyle(PrimaryActionStyle())
+                    .disabled(working || password.isEmpty || pausedUntil != nil)
+                if faceIDReady && pausedUntil == nil {
+                    Button("Use \(Biometry.current.name) instead") {
+                        showPassword = false
+                        focus = nil
+                        Task { await faceID() }
+                    }
+                    .buttonStyle(PlainActionStyle())
+                }
+            } else {
+                if faceIDReady { faceIDButton }
+                Button("Use password") {
+                    showPassword = true
+                    focus = .password
+                }
+                .buttonStyle(SecondaryActionStyle())
+            }
+            Button("Forgot password?") { forgot = true }
+                .buttonStyle(PlainActionStyle())
         }
     }
 
@@ -78,10 +131,17 @@ struct LockScreen: View {
         Button {
             Task { await faceID() }
         } label: {
-            Label("Unlock with \(Biometry.current.name)", systemImage: Biometry.current.symbol)
+            Label(
+                faceIDFailed ? "Try \(Biometry.current.name) again" : "Unlock with \(Biometry.current.name)",
+                systemImage: Biometry.current.symbol)
         }
         .buttonStyle(PrimaryActionStyle())
         .disabled(working)
+    }
+
+    private var faceIDFailed: Bool {
+        if case .faceIDNotRecognised = lock.lastOutcome { return true }
+        return false
     }
 
     private var passwordFields: some View {
@@ -125,9 +185,6 @@ struct LockScreen: View {
                 .frame(minHeight: Self.fieldHeight)
                 .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: FLRadius.md))
             }
-            Button("Unlock") { Task { await unlock() } }
-                .buttonStyle(SecondaryActionStyle())
-                .disabled(working || password.isEmpty || pausedUntil != nil)
         }
     }
 
@@ -186,7 +243,6 @@ struct LockScreen: View {
         defer { working = false }
         let outcome = await lock.unlockWithFaceID()
         if case .passwordNeeded = outcome { showPassword = true }
-        if case .faceIDNotRecognised = outcome { showPassword = true }
     }
 
     private func unlock() async {
