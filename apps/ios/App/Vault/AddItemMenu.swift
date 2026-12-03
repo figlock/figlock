@@ -33,12 +33,30 @@ struct AddItemMenu: View {
         .onChange(of: headerHeight + cardsHeight, initial: true) { onHeight(headerHeight + cardsHeight) }
     }
 
+    /// One row of a card, built here on the main actor. SwiftUI runs a `ForEach` body off the main thread on iOS 18, so
+    /// the body must only read values: calling `row(_:)` from it trips the actor check and crashes (FIG-339).
+    private struct Entry: Identifiable {
+        let id: ItemKind
+        let row: AnyView
+        let divider: AnyView
+        let isLast: Bool
+    }
+
+    private func entries(_ kinds: [ItemKind]) -> [Entry] {
+        kinds.enumerated().map { index, kind in
+            Entry(
+                id: kind, row: AnyView(row(kind)), divider: AnyView(divider), isLast: index == kinds.count - 1)
+        }
+    }
+
     private var cards: some View {
-        VStack(alignment: .leading, spacing: FLSpace.s4) {
+        let common = entries(ItemKind.common)
+        let developer = entries(ItemKind.developer)
+        return VStack(alignment: .leading, spacing: FLSpace.s4) {
             card {
-                ForEach(ItemKind.common) { kind in
-                    row(kind)
-                    divider
+                ForEach(common) { entry in
+                    entry.row
+                    entry.divider
                 }
                 moreRow
             }
@@ -50,9 +68,9 @@ struct AddItemMenu: View {
                         .padding(.horizontal, FLSpace.s3)
                         .accessibilityAddTraits(.isHeader)
                     card {
-                        ForEach(Array(ItemKind.developer.enumerated()), id: \.element) { index, kind in
-                            row(kind)
-                            if index < ItemKind.developer.count - 1 { divider }
+                        ForEach(developer) { entry in
+                            entry.row
+                            if !entry.isLast { entry.divider }
                         }
                     }
                 }
@@ -179,7 +197,7 @@ struct AddItemMenu: View {
 
 /// Presents the Add item sheet from a toolbar button with the system sheet: it slides up from the bottom, drags down
 /// to dismiss, and on an iPad is the system's centred form sheet. It is exactly as tall as its content, and grows when More opens. The form for the
-/// chosen type opens once the sheet has finished leaving, never while it is still on screen.
+/// chosen type opens at once as the sheet leaves (waiting for the sheet to finish added over half a second, FIG-339).
 struct AddItemMenuPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let hasDeveloperItems: Bool
@@ -187,22 +205,15 @@ struct AddItemMenuPresentation: ViewModifier {
 
     @State private var expanded = false
     @State private var height: CGFloat = 420
-    @State private var picked: ItemKind?
-
-    private func openPicked() {
-        guard let kind = picked else { return }
-        picked = nil
-        onPick(kind)
-    }
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $isPresented, onDismiss: openPicked) {
+            .sheet(isPresented: $isPresented) {
                 AddItemMenu(
                     expanded: $expanded,
                     onPick: { kind in
-                        picked = kind
                         isPresented = false
+                        onPick(kind)
                     },
                     onClose: { isPresented = false },
                     onHeight: { if $0 > 0 { height = $0 } }
@@ -214,7 +225,6 @@ struct AddItemMenuPresentation: ViewModifier {
             }
             .onChange(of: isPresented) {
                 guard isPresented else { return }
-                picked = nil
                 expanded = hasDeveloperItems
             }
     }

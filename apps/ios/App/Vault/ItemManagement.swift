@@ -30,7 +30,7 @@ struct ItemManagementToolbar: ViewModifier {
         Binding(get: { navigation?.showsAddMenu ?? false }, set: { navigation?.showsAddMenu = $0 })
     }
 
-    /// The sheet has left by now (`AddItemMenuPresentation` waits for its dismissal), so the form can open.
+    /// The menu sheet is leaving as this runs; the form opens at once instead of after the menu has finished (FIG-339).
     private func pick(_ kind: ItemKind) {
         navigation?.creatingKind = kind
     }
