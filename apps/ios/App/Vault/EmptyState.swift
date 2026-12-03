@@ -29,7 +29,7 @@ struct EmptyState: View {
                 } label: {
                     VStack(spacing: FLSpace.s1) {
                         Image(systemName: kind.symbol).font(.system(size: 22))
-                            .foregroundStyle(FLColor.textSecondary).accessibilityHidden(true)
+                            .foregroundStyle(FLColor.primary).accessibilityHidden(true)
                         Text(kind == .note ? "Note" : kind.menuTitle)
                             .font(FLFont.ui(FLText.md, weight: FLWeight.semibold, relativeTo: .body))
                             .foregroundStyle(FLColor.text)
