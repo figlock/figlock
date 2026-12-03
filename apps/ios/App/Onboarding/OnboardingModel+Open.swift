@@ -6,13 +6,9 @@ extension OnboardingModel {
         let outcome = await lock.unlock(password: password, secretKey: secretKey)
         if case .unlocked = outcome {
             clearSecrets()
-            // The last step, only while AutoFill is off: the vault opens once the person leaves it (FIG-324).
-            await autofill.refresh()
-            if autofill.needsSetup {
-                path = [.autofill]
-            } else {
-                lock.vaultDidChange()
-            }
+            // Every way in ends here. The dashboard offers AutoFill once, if it is off by then (FIG-342).
+            try? settings.setAutofillOfferPending(true)
+            lock.vaultDidChange()
             return
         }
         lock.vaultDidChange()

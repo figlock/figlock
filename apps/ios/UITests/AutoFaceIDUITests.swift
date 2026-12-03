@@ -13,27 +13,40 @@ final class AutoFaceIDUITests: XCTestCase {
         return app
     }
 
-    private func settingsButton(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch
+    /// Only the vault has an Add item button, on an iPhone and on an iPad.
+    private func vaultOpened(_ app: XCUIApplication) -> Bool {
+        app.buttons["Add item"].waitForExistence(timeout: 15)
+    }
+
+    /// Settings: the tab on an iPhone; on an iPad the foot of the sidebar, which a portrait window keeps closed.
+    private func openSettings(_ app: XCUIApplication) {
+        let sidebar = app.buttons["sidebar-settings"]
+        if !sidebar.waitForExistence(timeout: 3), app.buttons["Show Sidebar"].firstMatch.exists {
+            app.buttons["Show Sidebar"].firstMatch.tap()
+        }
+        if sidebar.waitForExistence(timeout: 5) {
+            sidebar.tap()
+        } else {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch.tap()
+        }
     }
 
     func testOpeningTheAppUnlocksWithoutATap() {
         let app = launch("-figlock-fake-faceid")
-        XCTAssertTrue(settingsButton(app).waitForExistence(timeout: 15), "the vault opened without a tap")
+        XCTAssertTrue(vaultOpened(app), "the vault opened without a tap")
     }
 
     func testLockingAgainAsksAgainByItself() {
         let app = launch("-figlock-fake-faceid")
-        let settings = settingsButton(app)
-        XCTAssertTrue(settings.waitForExistence(timeout: 15))
-        settings.tap()
+        XCTAssertTrue(vaultOpened(app))
+        openSettings(app)
         let lock = app.buttons["Lock"]
         XCTAssertTrue(app.buttons["settings-face-id"].waitForExistence(timeout: 10))
         for _ in 0..<6 where !lock.exists || !lock.isHittable { app.swipeUp() }
         XCTAssertTrue(lock.isHittable, "Lock is at the foot of Settings")
         lock.tap()
         // The lock screen shows and Face ID opens the vault again; the Lock row is gone only once the vault is.
-        XCTAssertTrue(settingsButton(app).waitForExistence(timeout: 15), "the second lock asked by itself")
+        XCTAssertTrue(vaultOpened(app), "the second lock asked by itself")
     }
 
     func testCancelLeavesTheLockScreenWithUsePassword() {
@@ -43,7 +56,7 @@ final class AutoFaceIDUITests: XCTestCase {
         // Nothing asks again on its own: the screen is still the lock screen a moment later.
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(faceID.exists)
-        XCTAssertFalse(settingsButton(app).exists)
+        XCTAssertFalse(app.buttons["Add item"].exists)
         app.buttons["Use password"].tap()
         XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 5))
     }

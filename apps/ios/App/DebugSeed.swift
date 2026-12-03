@@ -139,6 +139,10 @@
                 if let file = try writer.commit() { try store.putNew(path: file.path, bytes: file.bytes) }
                 writer.lock()
                 try environment.vault.markVaultPresent()
+                // `-figlock-autofill-offer` leaves the flag onboarding sets, so the dashboard's one-time offer can be seen.
+                if ProcessInfo.processInfo.arguments.contains("-figlock-autofill-offer") {
+                    try? environment.settings.settings.setAutofillOfferPending(true)
+                }
                 if case .ready(let id, _) = environment.vault.status() {
                     try environment.keeper.saveDeviceKeys(keys, vaultId: id)
                     try environment.keeper.keep(try created.secretKeyText(), vaultId: id)

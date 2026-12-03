@@ -38,8 +38,8 @@ clears any saved password pause, so a run that tripped it does not affect the ne
 `-figlock-unlock-demo` also unlocks it so the vault screens can be looked at in a simulator. `-figlock-fake-faceid` and `-figlock-fake-faceid-cancel` swap the Secure Enclave for a software key whose prompt works or is dismissed, and
 turn Face ID on for the seeded vault, so the UI tests can see it start by itself on the lock screen (FIG-341). `-figlock-fresh`
 removes any vault from the phone first, so a UI test starts at onboarding. `-figlock-autofill-on` and
-`-figlock-autofill-off` fix the AutoFill state (the UI tests cannot turn the iOS switch) and `-figlock-autofill-step`
-opens onboarding at the Enable AutoFill step.
+`-figlock-autofill-off` fix the AutoFill state (the UI tests cannot turn the iOS switch) and `-figlock-autofill-offer`
+leaves the flag that makes the dashboard offer AutoFill once, as finishing onboarding does.
 
 ## Vault screens
 
@@ -123,9 +123,10 @@ Google Drive and restores a missing folder from it, and removes a vault from the
 keychain, and the account email from the Drive `about` call, kept beside it, cleared on sign out, shown on the Sync
 screens and never logged; no scope beyond `drive.appdata`). The Google client id comes from the build (`FIGLOCK_GOOGLE_CLIENT_ID`, Info.plist `FigLockGoogleClientID`)
 and is the iOS-type OAuth client in the `figlock-prod` project (bundle id `com.figlock.ios`, no secret). A build with it empty says sign-in is not set up. The
-SwiftUI screens are in `App/Onboarding` and `App/Onboarding/RecoveryScreen.swift`. The last step, Enable AutoFill
-(`AutofillStepView`), shows only while the extension is off in iOS Settings; `AutofillSetup` reads that state, Settings
-shows a row that opens the system credential provider settings until it is on, and both re-check on every foreground.
+SwiftUI screens are in `App/Onboarding` and `App/Onboarding/RecoveryScreen.swift`. Onboarding has no AutoFill
+step: every way in ends in `openVault`, which leaves a flag in `DeviceSettings`, and the dashboard (`AutofillOffer`) shows a
+one-time dialog the first time it appears, only while the extension is off in iOS Settings (FIG-342). `AutofillSetup` reads that
+state, Settings shows a row that opens the system credential provider settings until it is on, and it re-checks on every foreground.
 `CredentialIdentitySync` remembers the latest items and retries the QuickType identity write on foreground and when
 AutoFill is found on. `VaultBrowser.reload` feeds the `devices/` records that arrived through sync into the live session.
 

@@ -56,4 +56,19 @@ final class OnboardingUITests: XCTestCase {
         let box = hint.frame.minY - label.frame.maxY - 4 - 16
         XCTAssertLessThanOrEqual(box, 46, "the password box is \(box)pt tall")
     }
+
+    // FIG-342: the welcome screen has two ways in; an existing vault comes from pairing, Google Drive or iCloud Drive.
+    func testWelcomeSplitsCreateFromOpeningAnExistingVault() {
+        XCTAssertTrue(app.buttons["Create a new vault"].waitForExistence(timeout: 15))
+        let existing = app.buttons["Open an existing vault"]
+        XCTAssertTrue(existing.exists)
+        XCTAssertFalse(app.buttons["Open my vault from Google Drive"].exists, "sources are one screen deeper")
+        existing.tap()
+        XCTAssertTrue(app.staticTexts["Open an existing vault"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["existing-pair"].exists)
+        XCTAssertTrue(app.buttons["existing-google-drive"].exists)
+        XCTAssertTrue(app.buttons["existing-icloud-drive"].exists)
+        app.buttons["existing-pair"].tap()
+        XCTAssertTrue(app.staticTexts["Join an existing vault"].waitForExistence(timeout: 5))
+    }
 }
