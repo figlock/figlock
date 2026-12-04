@@ -147,6 +147,13 @@ delete the Drive copy. Settings > Delete vault everywhere (ADR-0051, typed phras
 and the FFI `delete_vault_everywhere`) deletes every remote and this phone's copy. A device rename is a nickname shown on this iPhone only: renaming it for every device means
 re-signing its record outside a key rotation, which `sync.md` does not allow and needs an ADR first.
 
+Settings > Master password (ADR-0022, FIG-346) changes the password the way the CLI and desktop do: `ChangePasswordView`
+asks for the current password (and the Secret Key when the phone keeps none) and the new one twice (8 characters
+minimum, `VaultPasswordRule`). `SettingsService.changePassword` calls `VaultSession.changePassword` in `figlock-ffi`
+(`Vault::change_credentials`, no Secret Key or Vault Key rotation), writes the new `vault.json` and syncs it. A wrong
+current password or Secret Key changes nothing. Face ID's key opened the old password, so it is made again with the new
+one; other devices ask for a full unlock with the new password.
+
 Settings > Recovery Key (ADR-0029, the same rules as the desktop) shows whether the vault has one, turns it on or
 replaces it, and turns it off. `SettingsService.setRecoveryKey` takes a `RecoveryDraft` (`new_recovery_draft` in
 `figlock-ffi`: the code is made in memory, shown once, with a one page PDF to save, and checked by typing its last two

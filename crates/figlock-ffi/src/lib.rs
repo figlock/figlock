@@ -15,6 +15,7 @@
 //! short-lived and overwrite byte arrays it owns.
 
 mod created;
+mod credentials;
 mod device;
 mod error;
 mod generator;

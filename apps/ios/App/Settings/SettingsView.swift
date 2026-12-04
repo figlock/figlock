@@ -71,6 +71,12 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings-password-health")
                 }
                 NavigationLink {
+                    ChangePasswordView(context: context)
+                } label: {
+                    SettingsRow(symbol: "lock.rotation", title: "Master password")
+                }
+                .accessibilityIdentifier("settings-master-password")
+                NavigationLink {
                     EmergencyKitView(context: context)
                 } label: {
                     SettingsRow(symbol: "key", title: "Secret Key")

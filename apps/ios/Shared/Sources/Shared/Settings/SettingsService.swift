@@ -26,6 +26,8 @@ public struct SettingsService: Sendable {
         /// Writing the new `vault.json` failed after the vault accepted the change, so it is unknown what is stored.
         /// The caller locks the app, and the next unlock reads what is really there.
         case changeUncertain
+        /// The new password is shorter than the minimum.
+        case weakPassword
     }
 
     /// What a revocation did.
@@ -180,6 +182,34 @@ public struct SettingsService: Sendable {
             do {
                 stored = try store.get(path: "vault.json")
                 vaultJson = try session.clearRecoveryKey(vaultJson: stored, password: password, secretKey: secretKey)
+            } catch FigLockError.InvalidInput {
+                throw Failure.secretKeyNeeded
+            } catch FigLockError.Failed {
+                throw Failure.wrongCredentials
+            } catch {
+                throw Failure.failed
+            }
+            try Self.writeVaultJson(vaultJson, to: store)
+        }.value
+    }
+
+    // MARK: Master password (ADR-0022)
+
+    /// Set a new master password after the current password and Secret Key (the typed one, or the kept one) were
+    /// checked by the vault. The Secret Key and the Vault Key stay the same. A wrong pair changes nothing. The new
+    /// `vault.json` is written to this phone's folder; the sync that follows sends it on. The caller turns Face ID
+    /// on again, because its key opened the old password.
+    public func changePassword(
+        password: String, typedSecretKey: String?, newPassword: String, session: VaultSession
+    ) async throws {
+        guard VaultPasswordRule.isLongEnough(newPassword) else { throw Failure.weakPassword }
+        let secretKey = try secretKeyText(typed: typedSecretKey)
+        let store = try vault.openStore()
+        try await Task.detached(priority: .userInitiated) {
+            let vaultJson: Data
+            do {
+                vaultJson = try session.changePassword(
+                    password: password, secretKey: secretKey, newPassword: newPassword)
             } catch FigLockError.InvalidInput {
                 throw Failure.secretKeyNeeded
             } catch FigLockError.Failed {
