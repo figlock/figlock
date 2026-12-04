@@ -123,7 +123,7 @@ impl Desk {
         Ok(Changed { secret_key: shown })
     }
 
-    /// Close the new-Emergency-Kit step. Refused until the person typed the end of the new key back.
+    /// Close the new-Secret-Key step. Refused until the person typed the end of the new key back.
     pub fn end_rotation(&self) -> CmdRes<()> {
         let mut inner = self.inner();
         match inner.reissued.as_ref() {

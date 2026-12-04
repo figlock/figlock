@@ -17,7 +17,7 @@ const CODE_STEPS: [&str; 4] = [
     "1. Install FigLock on any device and choose \"I forgot my password\".",
     "2. Choose the same storage as before and sign in to it.",
     "3. Type this key, or scan the QR code.",
-    "4. Choose a new password. FigLock makes a new a new Secret Key.",
+    "4. Choose a new password. FigLock makes a new Secret Key.",
 ];
 
 const CODE_NOTICES: [&str; 4] = [
