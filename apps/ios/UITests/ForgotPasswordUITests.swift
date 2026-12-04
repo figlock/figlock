@@ -47,7 +47,7 @@ final class ForgotPasswordUITests: XCTestCase {
             field.typeText(Self.newPassword)
         }
         app.buttons["Continue"].tap()
-        XCTAssertTrue(app.staticTexts["Save your new Emergency Kit"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Download your new Secret Key"].waitForExistence(timeout: 30))
     }
 
     func testAWrongRecoveryKeyIsRefusedAndNothingChanges() {
@@ -95,7 +95,7 @@ final class ForgotPasswordUITests: XCTestCase {
         openForgot()
         enterKeyAndContinue(Self.recoveryKey)
         typeNewPassword()
-        app.buttons["Save Emergency Kit"].tap()
+        app.buttons["Download Secret Key"].tap()
         // Close the share sheet; the kit was opened, so the next step is offered.
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 15))

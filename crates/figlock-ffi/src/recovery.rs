@@ -1,6 +1,6 @@
 //! "I forgot my password" (`pairing-recovery.md` 7.3, ADR-0029): open the vault with a Recovery Key, choose a new
 //! password and get a new Secret Key. The same `Vault::recover` the desktop uses; nothing is stored here.
-//! The caller stores the returned files only after the new Emergency Kit was saved and confirmed.
+//! The caller stores the returned files only after the new Secret Key was saved and confirmed.
 
 use std::sync::Arc;
 
@@ -38,7 +38,7 @@ pub struct RecoveryAttempt {
 }
 
 /// The new credentials, made in memory. Store `vault_json` (and `new_record` when there is one) only after the
-/// person confirmed the new Emergency Kit.
+/// person confirmed the new Secret Key.
 #[derive(uniffi::Object)]
 pub struct RecoveredVault {
     out: Recovered,
@@ -68,7 +68,7 @@ impl RecoveredVault {
         self.secret.format().to_string()
     }
 
-    /// The new Emergency Kit as a one-page PDF. `created` is `YYYY-MM-DD`.
+    /// The new Secret Key as a one-page PDF. `created` is `YYYY-MM-DD`.
     pub fn render_kit(
         &self,
         vault_name: String,

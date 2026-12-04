@@ -619,7 +619,7 @@ const H = { stack: [{ p: 'list', f: 'all' }], i: 0 };
 const cur = () => H.stack[H.i];
 const LISTS = ['all', 'login', 'token', 'env', 'ssh', 'note', 'document'];
 const LIST_NAME = { all: 'All items', login: 'Logins', token: 'API tokens', env: 'Env bundles', ssh: 'SSH keys', note: 'Notes', document: 'Documents' };
-const PAGE_NAME = { gen: 'Generator', health: 'Health', devices: 'Devices', kit: 'Emergency Kit', settings: 'Settings', pick: 'New item' };
+const PAGE_NAME = { gen: 'Generator', health: 'Health', devices: 'Devices', kit: 'Secret Key', settings: 'Settings', pick: 'New item' };
 const sideKey = r => r.p === 'list' ? r.f : (r.p === 'item' || r.p === 'edit' || r.p === 'pick') ? (r.from || 'all') : r.p;
 function titleOf(r) {
   if (r.p === 'list') return LIST_NAME[r.f];
@@ -820,7 +820,7 @@ function renderUnlock() {
   $('#ulPw').disabled = busy; $('#ulShow').disabled = busy; $$('#ulKey .kb').forEach(i => (i.disabled = busy));
   $('#ulNote').innerHTML = `${icon('clock', 'i14')}<span>FigLock locks itself after ${S.autolock === 60 ? '1 hour' : S.autolock + (S.autolock === 1 ? ' minute' : ' minutes')} without activity.</span>`;
   const e = $('#ulError');
-  if (S.unlock === 'error') { e.hidden = false; e.innerHTML = `<span class="alert-ic">${icon('circle-alert', 'i18')}</span><span>That password and Secret Key do not match this vault. Check both and try again. Your Secret Key is in your Emergency Kit.</span>`; }
+  if (S.unlock === 'error') { e.hidden = false; e.innerHTML = `<span class="alert-ic">${icon('circle-alert', 'i18')}</span><span>That password and Secret Key do not match this vault. Check both and try again. Your Secret Key is in the copy you downloaded.</span>`; }
   else e.hidden = true;
 }
 function fieldErr(id, msg, inputSel) {
@@ -872,7 +872,7 @@ function renderNav() {
     `<div class="nav-sec">Vault</div>` + btn('all', 'All items', 'layers', c('all')) + ['login', 'token', 'env', 'ssh', 'note', 'document'].map(k => btn(k, LIST_NAME[k], TYPE[k].icon, c(k))).join('') +
     `<div class="nav-sec">Tools</div>` + btn('gen', 'Generator', 'dices', null) +
     btn('health', 'Health', 'heart-pulse', null, attn ? `<span class="badge warning" title="${attn} items need attention">${attn}</span>` : '') +
-    `<div class="nav-sec">Account</div>` + btn('devices', 'Devices', 'laptop', S.devices.length) + btn('kit', 'Emergency Kit', 'life-buoy', null) + btn('settings', 'Settings', 'settings', null);
+    `<div class="nav-sec">Account</div>` + btn('devices', 'Devices', 'laptop', S.devices.length) + btn('kit', 'Secret Key', 'life-buoy', null) + btn('settings', 'Settings', 'settings', null);
 }
 function renderToolbar() {
   const r = cur();
@@ -1274,13 +1274,13 @@ function pageHealth() {
 function pageDevices() {
   return `<div class="ihead"><div class="od-field"><h1 id="pageH" tabindex="-1">Devices</h1><span class="cap">Devices that can unlock this vault. Revoke any device you no longer use.</span></div></div>
   <div class="group">${S.devices.map(x => `<div class="srow"><span class="tile">${icon(x.kind, 'i18')}</span><div class="od-field"><span class="srow-t" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${esc(x.name)}</span>${x.here ? `<span class="badge primary">${icon('check', 'i12')}This device</span>` : ''}</span><span class="cap">${esc(x.os)}, last seen ${esc(x.here ? 'now' : x.seen)}</span>${x.stale ? `<span class="cap c-warning" style="display:flex;gap:4px;align-items:center">${icon('clock', 'i12')}Not seen in over a month. Revoke it if you no longer use it.</span>` : ''}</div>${x.here ? '' : `<button type="button" class="btn btn-danger-quiet" data-act="revokeDev" data-id="${x.id}" aria-label="Revoke ${esc(x.name)}">Revoke</button>`}</div>`).join('')}</div>
-  <p class="gfoot">To add a device, sign in on it with your password and Secret Key. You can find the Secret Key in your Emergency Kit.</p>`;
+  <p class="gfoot">To add a device, sign in on it with your password and Secret Key. You can find it in the Secret Key you downloaded.</p>`;
 }
 function pageKit() {
   const st = S.secret['kit:key'] || {}, shown = st.revealUntil > Date.now(), parts = SECRET_KEY.split('-');
-  return `<div class="ihead"><div class="od-field"><h1 id="pageH" tabindex="-1">Emergency Kit</h1><span class="cap">A sheet to print and keep somewhere safe. You need your Secret Key to add a device.</span></div></div>
+  return `<div class="ihead"><div class="od-field"><h1 id="pageH" tabindex="-1">Secret Key</h1><span class="cap">A sheet to print and keep somewhere safe. You need your Secret Key to add a device.</span></div></div>
   <div class="group kit">
-    <div class="kit-top"><svg class="logo" width="44" height="44" aria-hidden="true"><use href="#logo"/></svg><div class="od-field" style="gap:0"><h2 style="font-size:16px;line-height:24px;font-weight:600">FigLock Emergency Kit</h2><span class="cap">Mira Okafor, mira@example.test</span></div></div>
+    <div class="kit-top"><svg class="logo" width="44" height="44" aria-hidden="true"><use href="#logo"/></svg><div class="od-field" style="gap:0"><h2 style="font-size:16px;line-height:24px;font-weight:600">FigLock Secret Key</h2><span class="cap">Mira Okafor, mira@example.test</span></div></div>
     <div class="kit-key" data-sf="kit:key" data-label="Secret Key">
       <div class="frow-label" id="lb-kit-key">Secret Key</div>
       <div class="blocks" role="group" aria-labelledby="lb-kit-key">${shown ? parts.map(p => `<span class="blk">${esc(p)}</span>`).join('') : `<span class="blk" aria-hidden="true">••-••••••-••••••-••••••-••••••-••••••</span><span class="vh">Hidden</span>`}</div>
@@ -1290,7 +1290,7 @@ function pageKit() {
     <div class="od-stack" style="--od-gap:4px"><span class="lrow-title">Password</span><span class="sec">Write it on this sheet by hand. FigLock never prints it.</span></div>
     <div class="alert" style="background:var(--warning-subtle)"><span class="c-warning">${icon('triangle-alert', 'i18')}</span><span>Anyone with this sheet and your password can open your vault. Store it somewhere safe, away from your devices.</span></div>
   </div>
-  <div class="actions"><button type="button" class="btn btn-primary" data-act="kitSave">${icon('download')}Save Emergency Kit as PDF</button></div>`;
+  <div class="actions"><button type="button" class="btn btn-primary" data-act="kitSave">${icon('download')}Download Secret Key as PDF</button></div>`;
 }
 const sw = (act, k, on, label) => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="${act}" data-k="${k}"></button>`;
 function pageSettings() {
@@ -1450,7 +1450,7 @@ const A = {
   storage: t => { S.storage = t.dataset.k; render(); const b = $(`#page [data-act="storage"][data-k="${S.storage}"]`); if (b) b.focus(); bumpSync(); toast(`Vault storage is now ${S.storage === 'drive' ? 'Google Drive' : 'Local folder'}`); },
   touchSw: () => { S.touchId = !S.touchId; render(); const b = $('#page [data-act="touchSw"]'); if (b) b.focus(); toast(S.touchId ? 'Touch ID is on for quick unlock' : 'Touch ID is off. You will type your password to unlock.', 'fingerprint'); },
   theme: t => { S.theme = t.dataset.k; applyTheme(); render(); const b = $(`#page [data-act="theme"][data-k="${S.theme}"]`); if (b) b.focus(); },
-  kitSave: () => toast('Emergency Kit saved to your Downloads folder', 'download'),
+  kitSave: () => toast('Secret Key saved to your Downloads folder', 'download'),
   revokeDev: t => {
     const d = S.devices.find(x => x.id === t.dataset.id);
     confirmDlg({

@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// The sheet behind "I forgot my password or Secret Key" (`design/prototypes/ios`, unlock). The desktop's Forgot
-/// flow with the Recovery Key as a code: key, new password, new Emergency Kit, check.
+/// flow with the Recovery Key as a code: key, new password, new Secret Key, check.
 struct ForgotPasswordView: View {
     @State private var model: ForgotPasswordModel
     @State private var confirmingRemoval = false
@@ -134,14 +134,14 @@ struct ForgotPasswordView: View {
 
     private var kitStep: some View {
         Screen(
-            title: "Save your new Emergency Kit", step: "Step 3 of 4",
+            title: "Download your new Secret Key", step: "Step 3 of 4",
             subtitle:
-                "Your Secret Key changed. Print the new Emergency Kit or keep it offline."
+                "Your Secret Key changed. Keep the new Secret Key printed or offline."
         ) {
             if let url = model.kitURL {
                 KitShareButton(
                     url: url, onOpen: { model.kitOpened = true },
-                    label: { Label("Save Emergency Kit", systemImage: "square.and.arrow.up") }
+                    label: { Label("Download Secret Key", systemImage: "square.and.arrow.up") }
                 )
                 .buttonStyle(PrimaryActionStyle())
                 if model.kitOpened {
@@ -149,7 +149,7 @@ struct ForgotPasswordView: View {
                         .buttonStyle(SecondaryActionStyle())
                 }
             } else {
-                Notice(text: "FigLock could not make the Emergency Kit. Cancel and try again.", isError: true)
+                Notice(text: "FigLock could not download the Secret Key. Cancel and try again.", isError: true)
             }
         }
     }
@@ -158,7 +158,7 @@ struct ForgotPasswordView: View {
         Screen(
             title: "Check that you saved it", step: "Step 4 of 4",
             subtitle:
-                "Type the last two groups of the new Secret Key from your Emergency Kit."
+                "Type the last two groups of the new Secret Key from your downloaded copy."
         ) {
             LabeledField(label: "Last two groups of your new Secret Key") {
                 TextField("XXXX-XXXX", text: $model.verification)

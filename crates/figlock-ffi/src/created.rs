@@ -42,7 +42,7 @@ struct Pending {
     created: Created,
 }
 
-/// A freshly created vault: the files to store, the Secret Key for the Emergency Kit, and the unlocked
+/// A freshly created vault: the files to store, the Secret Key, and the unlocked
 /// session. The Secret Key never leaves this handle except inside the kit PDF or through
 /// `secret_key_text`, which exists for the on-screen "write this down" step.
 #[derive(uniffi::Object)]
@@ -73,7 +73,7 @@ impl CreatedVault {
         Ok(self.lock()?.created.secret_key.format().to_string())
     }
 
-    /// The Emergency Kit as a one-page PDF. `created` is `YYYY-MM-DD`.
+    /// The Secret Key as a one-page PDF. `created` is `YYYY-MM-DD`.
     pub fn render_kit(
         &self,
         vault_name: String,
@@ -143,7 +143,7 @@ pub fn secret_key_is_valid(text: String) -> bool {
     SecretKey::parse(&text).is_ok()
 }
 
-/// The Emergency Kit PDF for a Secret Key the app already holds (Settings, "Emergency Kit"), so the kit can be
+/// The Secret Key PDF for a Secret Key the app already holds (Settings, "Secret Key"), so the kit can be
 /// saved again later. `created` is the date of this copy, `YYYY-MM-DD`.
 #[uniffi::export]
 pub fn render_emergency_kit(

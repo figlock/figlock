@@ -136,7 +136,7 @@ test("keeping the Recovery Key makes the new credentials, confirms the kit and o
 
   // The key is hidden until shown, and the vault only opens once the kit is confirmed.
   expect(screen.getByTestId("secret-key").textContent).not.toContain("ABCD");
-  await user.click(screen.getByRole("button", { name: "Save Emergency Kit" }));
+  await user.click(screen.getByRole("button", { name: "Download Secret Key" }));
   expect(core.saveEmergencyKit).toHaveBeenCalled();
   core.checkKitKey.mockResolvedValueOnce(false);
   await user.type(screen.getByLabelText("Confirm you saved it"), "0000-0000");

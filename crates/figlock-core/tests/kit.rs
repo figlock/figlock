@@ -1,4 +1,4 @@
-//! Emergency Kit tests (FIG-31, `pairing-recovery.md` 5 and 9 item 2): content, QR round trip, the forced
+//! Secret Key tests (FIG-31, `pairing-recovery.md` 5 and 9 item 2): content, QR round trip, the forced
 //! verification step and the negative cases.
 //!
 //! The PDF is generated public output, so the tests parse it rather than trust the code that wrote it: the
@@ -162,7 +162,7 @@ fn kit_content_matches_the_spec() {
 
     assert!(has(KIT_VERSION));
     assert_eq!(KIT_VERSION, "FL-KIT-1");
-    assert!(has("FigLock Emergency Kit"));
+    assert!(has("FigLock Secret Key"));
     assert!(has(&sk.format()), "Secret Key in the display format");
     assert!(has(INFO.vault_name) && has(INFO.storage) && has(INFO.created));
     assert!(has("Password (optional, write it elsewhere)"));
@@ -171,7 +171,7 @@ fn kit_content_matches_the_spec() {
     assert!(has_part("Secret Key"));
     assert!(has_part("cannot reset a lost password or Secret Key"));
     assert!(has_part(
-        "Anyone who holds this kit AND knows your password"
+        "Anyone who holds this Secret Key AND knows your password"
     ));
     assert!(has_part("no Recovery Key"));
 }

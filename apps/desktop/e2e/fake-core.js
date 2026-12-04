@@ -91,7 +91,7 @@
     // Touch ID: whether this Mac has it, and whether it unlocks this vault (FIG-141).
     touchAvailable: opts.touchAvailable ?? false,
     quickUnlock: opts.quickUnlock ?? false,
-    // This Mac keeps no Secret Key, so the Emergency Kit is made from what the person types (FIG-134).
+    // This Mac keeps no Secret Key, so the Secret Key is made from what the person types (FIG-134).
     keyNotKept: opts.keyNotKept ?? false,
     // What the save dialog does: the kits written so far, and whether the person cancels the dialog.
     kitsSaved: [],
@@ -323,7 +323,7 @@
       if (!secretKey && !core.keyHeld)
         return fail(
           "needs_secret_key",
-          "Type your Secret Key from your Emergency Kit to continue.",
+          "Type your Secret Key from your downloaded copy to continue.",
         );
       if (secretKey && (password !== PASSWORD || secretKey !== KEY))
         return fail("wrong_credentials", "That password and Secret Key do not match this vault.");
@@ -344,7 +344,7 @@
       if (core.keyNotKept && !secretKey)
         return fail(
           "needs_secret_key",
-          "Type your Secret Key from your Emergency Kit to continue.",
+          "Type your Secret Key from your downloaded copy to continue.",
         );
       if (password !== PASSWORD || (core.keyNotKept && secretKey !== KEY))
         return fail("wrong_credentials", "That password and Secret Key do not match this vault.");
@@ -641,7 +641,7 @@
           if (core.keyNotKept && !secretKey)
             return fail(
               "needs_secret_key",
-              "Type your Secret Key from your Emergency Kit to continue.",
+              "Type your Secret Key from your downloaded copy to continue.",
             );
           if (password !== PASSWORD || (core.keyNotKept && secretKey !== KEY))
             return fail(

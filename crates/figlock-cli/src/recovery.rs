@@ -81,7 +81,7 @@ fn write_recovery_kit(
 }
 
 const KEEP_APART: &str = "Anyone with this code can open the vault without the password. Keep it apart from your \
-Emergency Kit and your password.";
+Secret Key and your password.";
 
 /// Show a new code: on stdout for a person, held back for the JSON that follows the write for a script.
 fn show_code(code: &str, json: bool) {
@@ -222,7 +222,7 @@ pub fn forgot(a: ForgotArgs, json: bool) -> Res<()> {
         Ok(true) => {}
         Ok(false) => {
             return Err(Fail::new(
-                "that vault has no Recovery Key, so it cannot be opened this way. Use your Emergency Kit and \
+                "that vault has no Recovery Key, so it cannot be opened this way. Use your Secret Key and \
                  password (`figlock open`), or a device that already has the vault",
             ));
         }
@@ -307,9 +307,7 @@ pub fn forgot(a: ForgotArgs, json: bool) -> Res<()> {
             println!("Recovery Key: {}", code.as_str());
         }
     }
-    eprintln!(
-        "Write the new Secret Key down now and replace your Emergency Kit. The old one no longer works."
-    );
+    eprintln!("Write the new Secret Key down now and replace the old one. It no longer works.");
     if new_code.is_some() {
         eprintln!("The Recovery Key you just used is replaced by the new one above. {KEEP_APART}");
     }

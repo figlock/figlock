@@ -84,8 +84,8 @@
           Your other devices will ask for the new password the next time they unlock. Your Secret
           Key stays the same.
         {:else}
-          FigLock makes a new Secret Key and the old one stops working. You then save a new
-          Emergency Kit, and your other devices ask for the new key the next time they unlock.
+          FigLock makes a new Secret Key and the old one stops working. You then save a new Secret
+          Key, and your other devices ask for the new key the next time they unlock.
         {/if}
         Enter your current password{askKey ? " and Secret Key" : ""} to confirm.
       </p>

@@ -35,7 +35,7 @@ repo (testing philosophy in `AGENTS.md`).
 | Insider: a future FigLock maintainer | can ship releases |
 
 Out of scope as adversaries: the user's own authorised actions, a fully malicious operating system or
-hardware, state actors with physical access and unlimited time, and a user who shares their Emergency Kit.
+hardware, state actors with physical access and unlimited time, and a user who shares their Secret Key.
 
 ## 3. Trust boundaries
 
@@ -77,7 +77,7 @@ Status column: **M** mitigated by design, **P** partly mitigated, **A** accepted
 | D7 | Keylogger captures the password | Not defended; quick unlock reduces how often it is typed; Secret Key limits what the password alone gives | A | none |
 | D8 | Lost or revoked device keeps old data | Revocation rotates `VK` so nothing new is readable; past data stays readable | P | revoked device cannot open new epoch |
 | D9 | Another local user reads vault files | Files are ciphertext; the broker socket is mode 0600 and checks the peer uid | M | socket permission and wrong-uid tests |
-| D10 | A secret leaks through a screen: a recording, a mirror, AirPlay or an external display (iPhone and iPad) | While any scene is captured or an external display is attached, revealed secrets, the Secret Key, the Emergency Kit and a new Recovery Key stay masked with a one-line reason and the biometric prompt is not even shown; a window on an external display, or one being captured, shows only the logo cover; a secret already shown is hidden the moment a capture starts | M | `ExposureTests` (reveal, Secret Key and kit, capture starting during the prompt), `SceneCover` decisions, UI tests with `-figlock-simulate-capture` |
+| D10 | A secret leaks through a screen: a recording, a mirror, AirPlay or an external display (iPhone and iPad) | While any scene is captured or an external display is attached, revealed secrets, the Secret Key and a new Recovery Key stay masked with a one-line reason and the biometric prompt is not even shown; a window on an external display, or one being captured, shows only the logo cover; a secret already shown is hidden the moment a capture starts | M | `ExposureTests` (reveal, Secret Key and kit, capture starting during the prompt), `SceneCover` decisions, UI tests with `-figlock-simulate-capture` |
 | D11 | A second window or a window thumbnail shows a secret (iPad Stage Manager, Split View, app switcher) | One lock and one session serve every window (locking locks all, one quick unlock prompt at a time); a secret shown in one window hides when another window shows one or takes focus; every window covers itself when it is not active; nothing about the open item is restored after a relaunch; no item is draggable | M | `ExposureTests` (focus and one-at-a-time, one prompt, relaunch starts locked), `SecretVisibility` |
 | D12 | A keyboard shortcut or context menu reveals a secret (hardware keyboard on iPad) | Shortcuts only copy (Copy password, Copy username; local-only pasteboard, 30 s clear); showing a secret always needs its own biometric prompt | M | UI test `testTheCopyShortcutsNeedAnItemAndNeverRevealASecret` |
 
@@ -115,9 +115,9 @@ Status column: **M** mitigated by design, **P** partly mitigated, **A** accepted
 
 | ID | Threat | Mitigation | Status | Test |
 | -- | ------ | ---------- | ------ | ---- |
-| R1 | User loses password and Secret Key | Emergency Kit with a forced "verify you saved it" step; optional Recovery Key; any paired device can re-issue access | P | recovery flow test |
-| R2 | Emergency Kit is stolen | It holds the Secret Key but not the password; the thief still needs the password | P | n/a |
-| R3 | Recovery Key code found by an attacker | It opens the vault without the password, so the app says to keep it apart from the Emergency Kit and the password; replacing or turning it off in Settings stops the old code working (cards were removed, ADR-0045) | P | recovery flow test |
+| R1 | User loses password and Secret Key | Secret Key with a forced "verify you saved it" step; optional Recovery Key; any paired device can re-issue access | P | recovery flow test |
+| R2 | A downloaded Secret Key is stolen | It holds the Secret Key but not the password; the thief still needs the password | P | n/a |
+| R3 | Recovery Key code found by an attacker | It opens the vault without the password, so the app says to keep it apart from the downloaded Secret Key and the password; replacing or turning it off in Settings stops the old code working (cards were removed, ADR-0045) | P | recovery flow test |
 | R4 | User exports plaintext and forgets it | Export warns and offers encrypted export first | A | UI test |
 | R5 | Accidental plaintext in logs, issues, fixtures | Non-negotiable in `AGENTS.md`; secret scanning with push protection; fixtures use generated values | P | secret-scanning CI |
 
@@ -134,7 +134,7 @@ Protects:
 Does not protect:
 
 - Anything on a device already running malware as the user (D6, D7).
-- A user whose password and Emergency Kit are both compromised.
+- A user whose password and Secret Key are both compromised.
 - Data a revoked device or a malicious agent already copied.
 - File counts, sizes, timestamps and the number of devices (S7).
 - Against a determined agent with shell access that has been given a secret by `run` or `reveal` (G5).

@@ -59,12 +59,12 @@ Sign-in is not required: FigLock has no accounts. Leave "Sign-in required" off a
 >
 > 1. Open the app and choose "Create a new vault".
 > 2. Choose any password (for example a long made-up phrase) and continue.
-> 3. Step 2 shows a Secret Key. Step 3 offers the Emergency Kit PDF through the share sheet: Save to Files or
+> 3. Step 2 shows a Secret Key. Step 3 offers the Secret Key PDF through the share sheet: Save to Files or
 >    close the sheet. Step 4 asks for the last two groups of the Secret Key (eight characters) shown on step 2.
 > 4. The vault opens. Use the plus button to add a login, an API token or a note. Tap an item to see it. Copy
 >    clears the clipboard after 30 seconds. Tapping the eye shows a secret (no extra prompt, the vault is already unlocked; it is
 >    refused while the screen is recorded or mirrored) and hides it after 10 seconds.
-> 5. Settings has auto-lock, the Emergency Kit, the Recovery Key, devices and where the vault syncs.
+> 5. Settings has auto-lock, the Secret Key, the Recovery Key, devices and where the vault syncs.
 > 6. AutoFill: Settings, General, AutoFill & Passwords, turn on FigLock. It reads the vault on the phone only and
 >    needs Face ID.
 >

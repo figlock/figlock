@@ -152,8 +152,7 @@
       </button>
     </div>
     <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
-      Keep your Emergency Kit safe: its Secret Key, with your password, is what opens the vault
-      again.
+      Keep your Secret Key safe: with your password, it is what opens the vault again.
     </p>
   </div>
 </Shell>
@@ -161,7 +160,7 @@
 {#if confirming === "create"}
   <ConfirmDialog
     title="Create a new vault?"
-    body="This Mac will stop using the old vault. The old vault's data is not deleted: it stays in the folder or Google Drive where it is, and you can open it again with your Emergency Kit."
+    body="This Mac will stop using the old vault. The old vault's data is not deleted: it stays in the folder or Google Drive where it is, and you can open it again with your Secret Key."
     confirm="Stop using the old vault"
     danger
     onconfirm={() => forget("create")}
@@ -170,7 +169,7 @@
 {:else if confirming === "remove"}
   <ConfirmDialog
     title="Remove this vault from this Mac?"
-    body="This Mac forgets the vault. Nothing is deleted from the folder or Google Drive, and you can open the vault again with your Emergency Kit."
+    body="This Mac forgets the vault. Nothing is deleted from the folder or Google Drive, and you can open the vault again with your Secret Key."
     confirm="Remove from this Mac"
     danger
     onconfirm={() => forget("remove")}

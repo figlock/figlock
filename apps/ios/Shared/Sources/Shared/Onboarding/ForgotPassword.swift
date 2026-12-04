@@ -3,7 +3,7 @@ import Foundation
 
 /// "I forgot my password or Secret Key" for the vault on this iPhone (`pairing-recovery.md` 7.3, ADR-0029): the
 /// Recovery Key opens the vault, the person chooses a new password and gets a new Secret Key and a new
-/// Emergency Kit. The same Rust `Vault::recover` the desktop uses. Nothing is written until the new kit was
+/// Secret Key. The same Rust `Vault::recover` the desktop uses. Nothing is written until the new kit was
 /// confirmed, so backing out at any step leaves the vault and the phone as they were.
 extension Onboarding {
     /// A Recovery Key that opened the vault, and then the new credentials made from it. Not stored anywhere.
@@ -20,7 +20,7 @@ extension Onboarding {
         /// The new Secret Key, once the new password was chosen.
         public func newSecretKeyText() -> String? { prepared?.secretKeyText() }
 
-        /// The new Emergency Kit as a one page PDF; `date` is `YYYY-MM-DD`.
+        /// The new Secret Key as a one page PDF; `date` is `YYYY-MM-DD`.
         public func emergencyKit(date: String) throws -> Data {
             guard let prepared else { throw Failure.failed }
             return try prepared.renderKit(

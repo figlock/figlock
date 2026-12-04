@@ -226,11 +226,11 @@ test("when the kept key is not enough the dialog asks for it", async () => {
   const dialog = screen.getByRole("dialog");
   core.revokeDevice.mockRejectedValueOnce({
     code: "needs_secret_key",
-    message: "Type your Secret Key from your Emergency Kit to revoke a device.",
+    message: "Type your Secret Key from your downloaded copy to revoke a device.",
   });
   await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
   await user.click(within(dialog).getByRole("button", { name: "Revoke device" }));
-  expect(await screen.findByText(/Type your Secret Key from your Emergency Kit/)).toBeTruthy();
+  expect(await screen.findByText(/Type your Secret Key from your downloaded copy/)).toBeTruthy();
   expect(within(dialog).getByLabelText("Secret Key group 1 of 8")).toBeTruthy();
   expect(screen.getByRole("dialog")).toBeTruthy();
 });

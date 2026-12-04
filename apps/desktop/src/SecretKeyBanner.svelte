@@ -99,8 +99,8 @@
           Update your Secret Key
         </h2>
         <p class="text-text-secondary">
-          Type the new Secret Key from the Emergency Kit of the device that changed it, or from its
-          Show Secret Key. Your password confirms it is the right one.
+          Type the new Secret Key from the downloaded copy of the device that changed it, or from
+          its Show Secret Key. Your password confirms it is the right one.
         </p>
       </div>
       {#if error}<Alert>{error}</Alert>{/if}

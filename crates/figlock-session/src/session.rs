@@ -239,7 +239,7 @@ fn wrong_password() -> Fail {
 pub fn wrong_credentials() -> Fail {
     Fail::new(
         "could not unlock: the password or Secret Key is wrong (FigLock cannot tell which), or the vault file is \
-         damaged. Check both against your Emergency Kit. If you cannot get in, `figlock forgot` resets a password \
+         damaged. Check both against your Secret Key. If you cannot get in, `figlock forgot` resets a password \
          with the Recovery Key, or `figlock forget` removes the vault from this device so you can `figlock open` \
          or `figlock join` again",
     )
@@ -334,7 +334,7 @@ fn credentials<B: quick::Backend, T>(
         }
         figlock_core::KeptKey::Stale => {
             ui.notice(
-                "your Secret Key was changed on another device; enter the new one from that device's Emergency Kit or Show Secret Key",
+                "your Secret Key was changed on another device; enter the new one from that device's downloaded Secret Key or Show Secret Key",
             );
         }
     }

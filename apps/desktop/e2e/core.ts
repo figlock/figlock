@@ -48,7 +48,7 @@ export type Options = {
   keyHeld?: boolean;
   /** This Mac keeps no Secret Key. */
   keyNotKept?: boolean;
-  /** The person cancels the save dialog of the Emergency Kit. */
+  /** The person cancels the save dialog of the Secret Key. */
   kitDialogCancelled?: boolean;
   /** What choosing an import file gives (FIG-285): a preview, an error, or nothing for a cancelled dialog. */
   importFile?: { preview?: object; error?: { code: string; message: string }; cancelled?: boolean };

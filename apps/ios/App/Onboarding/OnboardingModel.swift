@@ -52,7 +52,7 @@ final class OnboardingModel {
     var verification = ""
     var faceID = true
 
-    // Recovery Key (optional, after the Emergency Kit: FIG-315)
+    // Recovery Key (optional, after the Secret Key: FIG-315)
     enum RecoveryStage { case choose, show, confirm }
     var recoveryStage = RecoveryStage.choose
     var recoveryDraft: RecoveryDraft?
@@ -157,7 +157,7 @@ final class OnboardingModel {
 
     func secretKeyText() -> String { (try? pending?.secretKeyText()) ?? "" }
 
-    /// The key as plain text, local-only and expiring (ADR-0041 decision 6); never the Emergency Kit PDF (FIG-218).
+    /// The key as plain text, local-only and expiring (ADR-0041 decision 6); never the Secret Key PDF (FIG-218).
     func copySecretKey() { copier.copy(secretKeyText(), key: Self.secretKeyCopyKey) }
     static let secretKeyCopyKey = "secretKey"
 
@@ -165,18 +165,18 @@ final class OnboardingModel {
         guard kitURL == nil, let pending else { return }
         let date = ISO8601DateFormatter().string(from: Date()).prefix(10)
         guard let pdf = try? pending.emergencyKit(vaultName: "My vault", date: String(date)) else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FigLock Emergency Kit.pdf")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FigLock Secret Key.pdf")
         try? pdf.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         kitURL = url
     }
 
     var verificationMatches: Bool { pending?.verify(typed: verification) ?? false }
 
-    /// The forced check of the Emergency Kit passed: on to the optional Recovery Key step.
+    /// The forced check of the Secret Key passed: on to the optional Recovery Key step.
     func continueToRecovery() {
         guard verificationMatches else {
             errorText =
-                "That doesn't match the last two groups of your Secret Key. Check your saved Emergency Kit and try again."
+                "That doesn't match the last two groups of your Secret Key. Check the Secret Key you downloaded and try again."
             return
         }
         errorText = nil

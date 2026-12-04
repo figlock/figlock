@@ -67,14 +67,14 @@ async fn create_vault(
     desk.create(&storage, &password)
 }
 
-/// Ask where to save the Emergency Kit and write it there. `false` when the person cancels.
+/// Ask where to save the Secret Key and write it there. `false` when the person cancels.
 #[tauri::command]
 async fn save_emergency_kit(app: AppHandle, desk: State<'_, Desk>) -> CmdRes<bool> {
     let pdf = desk.emergency_kit()?;
     let Some(path) = app
         .dialog()
         .file()
-        .set_file_name("FigLock Emergency Kit.pdf")
+        .set_file_name("FigLock Secret Key.pdf")
         .add_filter("PDF", &["pdf"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
@@ -83,13 +83,13 @@ async fn save_emergency_kit(app: AppHandle, desk: State<'_, Desk>) -> CmdRes<boo
     };
     std::fs::write(path, &*pdf).map_err(|_| {
         CmdError::from(figlock_session::Fail::new(
-            "Could not save the Emergency Kit there.",
+            "Could not download the Secret Key there.",
         ))
     })?;
     Ok(true)
 }
 
-/// Make the Emergency Kit again from the Secret Key kept on this Mac (or the one typed, with the password,
+/// Make the Secret Key again from the Secret Key kept on this Mac (or the one typed, with the password,
 /// when none is kept) and ask where to save it. Reading the kept key asks for Touch ID or the device password
 /// first. `false` when the person cancels the save dialog; nothing is written then (FIG-134).
 #[tauri::command]
@@ -107,7 +107,7 @@ async fn save_emergency_kit_again(
     let Some(path) = app
         .dialog()
         .file()
-        .set_file_name("FigLock Emergency Kit.pdf")
+        .set_file_name("FigLock Secret Key.pdf")
         .add_filter("PDF", &["pdf"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
@@ -116,7 +116,7 @@ async fn save_emergency_kit_again(
     };
     std::fs::write(path, &*pdf).map_err(|_| {
         CmdError::from(figlock_session::Fail::new(
-            "Could not save the Emergency Kit there.",
+            "Could not download the Secret Key there.",
         ))
     })?;
     Ok(true)
@@ -280,7 +280,7 @@ async fn forgot_find(desk: State<'_, Desk>, storage: Storage, code: String) -> C
     desk.forgot_find(&storage, &code)
 }
 
-/// Choose the new password; makes the new Secret Key (in memory) for a new Emergency Kit. With
+/// Choose the new password; makes the new Secret Key (in memory) for a new Secret Key. With
 /// `new_recovery_key` the confirmed new Recovery Key replaces the one just used.
 #[tauri::command]
 async fn forgot_prepare(
@@ -291,7 +291,7 @@ async fn forgot_prepare(
     desk.forgot_prepare(&new_password, new_recovery_key)
 }
 
-/// Store the new credentials and unlock. Needs the new Emergency Kit confirmed first.
+/// Store the new credentials and unlock. Needs the new Secret Key confirmed first.
 #[tauri::command]
 async fn forgot_commit(desk: State<'_, Desk>, touch_id: bool) -> CmdRes<VaultState> {
     desk.forgot_commit(touch_id)
@@ -649,7 +649,7 @@ async fn change_credentials(
     Ok(changed)
 }
 
-/// Close the new Emergency Kit step once the new Secret Key is confirmed.
+/// Close the new Secret Key step once the new Secret Key is confirmed.
 #[tauri::command]
 async fn end_rotation(desk: State<'_, Desk>) -> CmdRes<()> {
     desk.end_rotation()

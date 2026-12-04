@@ -819,7 +819,7 @@ function sideHTML() {
       <p class="side-h">Vault</p>
       ${nav('All items', 'layers', 'vault', 'all', c.all)}${nav('Logins', 'globe', 'vault', 'login', c.login)}${nav('API tokens', 'key', 'vault', 'token', c.token)}
       <p class="side-h">Account</p>
-      ${nav('Devices', 'phone', 'devices')}${nav('Emergency Kit', 'key', 'kit')}${nav('Settings', 'sliders', 'settings')}
+      ${nav('Devices', 'phone', 'devices')}${nav('Secret Key', 'key', 'kit')}${nav('Settings', 'sliders', 'settings')}
     </nav>
     <div class="side-foot">
       <div class="od-row syncrow">${sync}</div>
@@ -829,7 +829,7 @@ function sideHTML() {
 }
 function tabbar() {
   const t = (label, ic, route) => `<button type="button" data-action="nav" data-route="${route}" data-fk="tb-${route}"${state.route === route ? ' aria-current="page"' : ''}>${icon(ic, 20)}<span>${label}</span></button>`;
-  return `<nav class="tabbar" aria-label="Main">${t('Vault', 'layers', 'vault')}${t('Devices', 'phone', 'devices')}${t('Emergency Kit', 'key', 'kit')}${t('Settings', 'sliders', 'settings')}</nav>`;
+  return `<nav class="tabbar" aria-label="Main">${t('Vault', 'layers', 'vault')}${t('Devices', 'phone', 'devices')}${t('Secret Key', 'key', 'kit')}${t('Settings', 'sliders', 'settings')}</nav>`;
 }
 function pageShell(title, sub, inner) {
   if (state.vp === 'phone') {
@@ -896,7 +896,7 @@ function devicesBody() {
     </section></div>`;
 }
 
-/* ---------- emergency kit ---------- */
+/* ---------- secret key ---------- */
 function kitBody() {
   const k = state.kit;
   const shown = KIT_KEY.map((g, i) => `<span>${g}</span>`).join('<span class="sep">-</span>');
@@ -905,9 +905,9 @@ function kitBody() {
     return `<section class="card card-pad" aria-labelledby="kitH"><span class="steps">Step 1 of 2</span><h2 class="h-sec" id="kitH">${icon('key', 20)} Your Secret Key</h2>
       <p class="small">You need your Secret Key, together with your password, to add a new device or recover your vault.</p>
       <code class="secretkey" aria-label="Secret Key FL1, ABCD, EFGH, JKLM, NPQR, STUV">${shown}</code>
-      <div class="note note-warning">${icon('alert', 16)}<span><strong>Keep this safe, it is shown only once.</strong> Save the Emergency Kit somewhere only you can reach, such as a password-protected file or a printed copy.</span></div>
+      <div class="note note-warning">${icon('alert', 16)}<span><strong>Keep this safe, it is shown only once.</strong> Download the Secret Key somewhere only you can reach, such as a password-protected file or a printed copy.</span></div>
       <div class="od-cluster">
-        ${k.saved ? `<span class="badge badge-success">${icon('check', 12)} Emergency Kit saved</span>` : `<button type="button" class="btn btn-secondary" data-action="kit-download" data-fk="kit-download">${icon('download', 16)} Download Emergency Kit</button>`}
+        ${k.saved ? `<span class="badge badge-success">${icon('check', 12)} Secret Key saved</span>` : `<button type="button" class="btn btn-secondary" data-action="kit-download" data-fk="kit-download">${icon('download', 16)} Download Secret Key</button>`}
         <button type="button" class="btn btn-secondary" data-action="kit-copy" data-fk="kit-copy">${icon('copy', 16)} Copy Secret Key</button>
       </div>
       ${copiedHTML('kit')}
@@ -916,7 +916,7 @@ function kitBody() {
   }
   if (k.step === 2) {
     return `<section class="card card-pad" aria-labelledby="kitH"><span class="steps">Step 2 of 2</span><h2 class="h-sec" id="kitH">Verify you saved it</h2>
-      <p class="small">The key is hidden now. Open your saved Emergency Kit and re-enter the last group of your Secret Key.</p>
+      <p class="small">The key is hidden now. Open the Secret Key you downloaded and re-enter its last group.</p>
       <code class="secretkey" aria-label="Secret Key, hidden">${hidden}</code>
       <div class="fgroup"><label for="kitv">Last group of your Secret Key</label>
         <input class="input mono" id="kitv" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" value="${esc(k.value)}" data-fk="kitv" aria-describedby="kitHelp kitErr"${k.error ? ' aria-invalid="true"' : ''} />
@@ -926,7 +926,7 @@ function kitBody() {
     </section>`;
   }
   return `<section class="card card-pad" aria-labelledby="kitH"><h2 class="h-sec" id="kitH">Secret Key saved</h2>
-    <div class="note note-success" role="status">${icon('shield', 16)}<span>Verified. Your Emergency Kit matches. FigLock will not show this Secret Key again.</span></div>
+    <div class="note note-success" role="status">${icon('shield', 16)}<span>Verified. Your Secret Key matches. FigLock will not show this Secret Key again.</span></div>
     <code class="secretkey" aria-label="Secret Key, hidden">${hidden}</code>
     <div><button type="button" class="btn btn-primary" data-action="kit-done" data-fk="kit-done">Back to vault</button></div></section>`;
 }
@@ -967,7 +967,7 @@ function deskView() {
   let main;
   if (state.route === 'vault') main = deskVault();
   else if (state.route === 'devices') main = pageShell('Devices', 'Pair a new device with a code, or revoke one you no longer use.', devicesBody());
-  else if (state.route === 'kit') main = pageShell('Emergency Kit', 'Your Secret Key and a saved copy let you recover your vault.', kitBody());
+  else if (state.route === 'kit') main = pageShell('Secret Key', 'Your Secret Key and a saved copy let you recover your vault.', kitBody());
   else main = pageShell('Settings', '', `<div class="settings">${settingsBody()}</div>`);
   const split = state.route === 'vault' && state.vaultView === 'normal';
   return `<div class="win"><aside class="side">${sideHTML()}</aside><main class="main${split ? ' is-split' : ''}" data-sk="main">${main}</main></div>`;
@@ -976,7 +976,7 @@ function phoneView() {
   if (state.route === 'unlock') return unlockView();
   if (state.route === 'vault') return phoneVault();
   if (state.route === 'devices') return pageShell('Devices', 'Pair a new device with a code, or revoke one you no longer use.', devicesBody());
-  if (state.route === 'kit') return pageShell('Emergency Kit', 'Your Secret Key and a saved copy let you recover your vault.', kitBody());
+  if (state.route === 'kit') return pageShell('Secret Key', 'Your Secret Key and a saved copy let you recover your vault.', kitBody());
   return pageShell('Settings', '', `<div class="settings">${settingsBody()}</div>`);
 }
 
@@ -1140,7 +1140,7 @@ function go(name) {
 }
 
 /* ---------- prototype bar ---------- */
-const TABS = [['unlock', '1 Unlock'], ['list', '2 List and search'], ['login', '3 Login detail'], ['token', '3 Token detail'], ['approval', '4 Agent approval'], ['devices', '5 Device pairing'], ['kit', '6 Emergency Kit'], ['settings', '7 Settings'], ['empty', 'Empty state'], ['error', 'Error state']];
+const TABS = [['unlock', '1 Unlock'], ['list', '2 List and search'], ['login', '3 Login detail'], ['token', '3 Token detail'], ['approval', '4 Agent approval'], ['devices', '5 Device pairing'], ['kit', '6 Secret Key'], ['settings', '7 Settings'], ['empty', 'Empty state'], ['error', 'Error state']];
 const HINTS = {
   unlock: 'Any password unlocks. Try an empty field or "wrong" to see the error. The biometric button simulates a successful scan.',
   list: 'Press / or Cmd+K to search (iPhone: pull the list down). Try "cloudflair", "gh", "payments" or "dash".',
@@ -1267,14 +1267,14 @@ document.addEventListener('click', (e) => {
       state.pair.notice = `${dev.name} was revoked and signed out.`;
       state.opener = { el: null, fk: 'gen-code' }; closeOverlay(); render(); announce(state.pair.notice); break;
     }
-    case 'kit-download': state.kit.saved = true; render(); announce('Emergency Kit saved.'); break;
+    case 'kit-download': state.kit.saved = true; render(); announce('Secret Key saved.'); break;
     case 'kit-copy': doCopy('kit', KIT_KEY.join('-')); break;
     case 'kit-continue': state.kit.step = 2; state.kit.error = ''; render({ focus: '#kitv' }); break;
     case 'kit-back': state.kit.step = 1; state.kit.error = ''; render(); break;
     case 'kit-verify': {
       const v = state.kit.value.replace(/[\s-]/g, '').toUpperCase();
       if (!v) state.kit.error = 'Enter the last group of your Secret Key.';
-      else if (v !== KIT_KEY[5]) state.kit.error = "That doesn't match the last group. Check your saved Emergency Kit and try again.";
+      else if (v !== KIT_KEY[5]) state.kit.error = "That doesn't match the last group. Check the Secret Key you downloaded and try again.";
       else { state.kit.step = 3; state.kit.error = ''; delete state.copied.kit; render({ focus: '[data-fk="kit-done"]' }); announce('Secret Key verified.'); break; }
       render({ focus: '#kitv' }); break;
     }

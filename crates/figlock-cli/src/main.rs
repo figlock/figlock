@@ -177,7 +177,7 @@ enum SecretKeyCmd {
     Rotate,
     /// Show the Secret Key kept on this device, after Touch ID or the device password.
     Show,
-    /// Save the Emergency Kit PDF again, made now from the Secret Key kept on this device, after Touch ID or
+    /// Download the Secret Key PDF again, made now from the Secret Key kept on this device, after Touch ID or
     /// the device password.
     Kit(KitArgs),
     /// Stop keeping the Secret Key on this device. Every full unlock asks for it until you run `keep`.
@@ -457,7 +457,7 @@ pub struct ForgotArgs {
     /// Keep the Recovery Key you just used instead of making a new one (not recommended: it was just typed).
     #[arg(long)]
     pub keep_recovery_key: bool,
-    /// Also write the new Emergency Kit PDF to this path (owner-only; `-` is stdout).
+    /// Also write the new Secret Key PDF to this path (owner-only; `-` is stdout).
     #[arg(long, value_name = "PATH")]
     pub kit: Option<String>,
     /// Also write the new Recovery Key PDF to this path.

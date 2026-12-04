@@ -141,7 +141,7 @@ pub struct VaultState {
     pub autolock_secs: u64,
     /// The vault has a Recovery Key (`vault.json` carries `rk_pub`). Only while unlocked.
     pub recovery_enabled: bool,
-    /// The new Secret Key of a rotation whose Emergency Kit step is not finished. Only while unlocked: the
+    /// The new Secret Key of a rotation whose Secret Key step is not finished. Only while unlocked: the
     /// window shows that step again until the key is confirmed.
     pub pending_kit: Option<String>,
     /// This device knows a vault, but its local folder is gone. The window offers ways forward instead of
@@ -155,7 +155,7 @@ pub struct VaultState {
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CreatedVault {
-    /// Shown once so the person can write it down; also what the Emergency Kit holds.
+    /// Shown once so the person can write it down; also what the Secret Key holds.
     pub secret_key: String,
 }
 
@@ -172,7 +172,7 @@ struct Creating {
     recovery: recovery::Choice,
 }
 
-/// A Secret Key made by a rotation, held until the person has saved the new Emergency Kit.
+/// A Secret Key made by a rotation, held until the person has saved the new Secret Key.
 struct Reissued {
     key: SecretKey,
     /// The person typed the end of the new key back correctly.
@@ -296,7 +296,7 @@ fn unlock_error(f: Fail) -> CmdError {
     } else if f.0 == NEEDS_SECRET_KEY {
         CmdError::new(
             "needs_secret_key",
-            "This Mac does not have your Secret Key. Type it from your Emergency Kit.",
+            "This Mac does not have your Secret Key. Type it from your downloaded Secret Key.",
         )
     } else {
         f.into()
@@ -359,7 +359,7 @@ fn wrong_password() -> CmdError {
 fn wrong_credentials() -> CmdError {
     CmdError::new(
         "wrong_credentials",
-        "That password and Secret Key do not match this vault. Check both and try again. Your Secret Key is in your Emergency Kit.",
+        "That password and Secret Key do not match this vault. Check both and try again. Your Secret Key is in the copy you downloaded.",
     )
 }
 
@@ -374,7 +374,7 @@ fn parse_secret_key(text: &str) -> CmdRes<SecretKey> {
 
 fn kit_pdf(place: &Place, key: &SecretKey) -> CmdRes<Zeroizing<Vec<u8>>> {
     figlock_session::kit::kit_pdf(place, key, now_ms())
-        .map_err(|_| CmdError::new("failed", "Could not make the Emergency Kit."))
+        .map_err(|_| CmdError::new("failed", "Could not download the Secret Key."))
 }
 
 pub use figlock_session::civil_date;
@@ -618,7 +618,7 @@ impl Desk {
         Ok(CreatedVault { secret_key })
     }
 
-    /// The Emergency Kit PDF for the vault being created, or for the Secret Key a rotation just made, to be
+    /// The Secret Key PDF for the vault being created, or for the Secret Key a rotation just made, to be
     /// written where the person chose.
     pub fn emergency_kit(&self) -> CmdRes<Zeroizing<Vec<u8>>> {
         let inner = self.inner();

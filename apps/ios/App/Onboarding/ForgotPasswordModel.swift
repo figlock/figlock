@@ -4,7 +4,7 @@ import Shared
 import SwiftUI
 
 /// The "I forgot my password or Secret Key" flow on the lock screen. One model for its four steps; nothing is
-/// stored until the new Emergency Kit was confirmed, so closing the sheet at any step changes nothing.
+/// stored until the new Secret Key was confirmed, so closing the sheet at any step changes nothing.
 @MainActor
 @Observable
 final class ForgotPasswordModel {
@@ -61,7 +61,7 @@ final class ForgotPasswordModel {
 
     private func prepareKit() {
         guard kitURL == nil, let pdf = try? recovering?.emergencyKit(date: Self.today) else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FigLock Emergency Kit.pdf")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FigLock Secret Key.pdf")
         try? pdf.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         kitURL = url
     }
@@ -74,7 +74,7 @@ final class ForgotPasswordModel {
         guard let recovering else { return false }
         guard verificationMatches else {
             errorText =
-                "That doesn't match the last two groups of your new Secret Key. Check your saved Emergency Kit and try again."
+                "That doesn't match the last two groups of your new Secret Key. Check the Secret Key you downloaded and try again."
             return false
         }
         var done = false
@@ -138,7 +138,7 @@ final class ForgotPasswordModel {
         case .recoveryFailed:
             "This Recovery Key does not open the vault on this \(DeviceNoun.current). Check the code, and that it is the key of this vault."
         case .noRecoveryKey:
-            "This vault has no Recovery Key, so it cannot be opened this way. Use your Emergency Kit and password, or a device that is already set up."
+            "This vault has no Recovery Key, so it cannot be opened this way. Use your Secret Key and password, or a device that is already set up."
         default: "Something went wrong. Try again."
         }
     }

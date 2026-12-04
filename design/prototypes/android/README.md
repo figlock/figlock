@@ -50,7 +50,7 @@ The expanded window reference changes the handset to 840 x 720 dp (navigation ra
 | Screen | Material 3 components |
 | ------ | --------------------- |
 | Welcome | Filled, tonal, outlined and text buttons stacked, edge-to-edge hero. |
-| Create vault (3 steps) | Small top app bar with back arrow, linear progress indicator, filled text fields with floating labels and supporting text, trailing icon buttons (show), password strength meter, banner, modal bottom sheet for Emergency Kit options, circular loading state on the button. |
+| Create vault (3 steps) | Small top app bar with back arrow, linear progress indicator, filled text fields with floating labels and supporting text, trailing icon buttons (show), password strength meter, banner, modal bottom sheet for Secret Key options, circular loading state on the button. |
 | Pair a new device | Small top app bar, segmented button (Scan code, Enter code), outlined text field with error supporting text, circular progress indicator, switch in a list item. |
 | Unlock | Filled button with biometric icon, filled text field with trailing visibility toggle, tonal and text buttons, error supporting text, paused-entry banner, BiometricPrompt dialog. |
 | Recovery | Small top app bar, filled text field, list items with leading icons and trailing chevrons, banner. |

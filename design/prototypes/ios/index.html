@@ -1016,7 +1016,7 @@ const SAMPLE_PW = 'sample-vault-pass';
 const KEY = ['FL1', 'ABCD', 'EFGH', 'JKLM', 'NPQR', 'STUV'];
 const ME = 'mira.okafor@example.com';
 const ITEMS0 = [
-  { id: 'cloudflare', type: 'login', name: 'Cloudflare', sub: ME, alias: 'cf', domain: 'dash.cloudflare.com', user: ME, secret: 'Maple-Orbit-Lantern-58', site: 'dash.cloudflare.com', notes: 'DNS for the demo domain. Recovery codes live in the Emergency Kit folder.', tags: ['dns', 'work'], updated: 'Edited 3 days ago' },
+  { id: 'cloudflare', type: 'login', name: 'Cloudflare', sub: ME, alias: 'cf', domain: 'dash.cloudflare.com', user: ME, secret: 'Maple-Orbit-Lantern-58', site: 'dash.cloudflare.com', notes: 'DNS for the demo domain. Recovery codes live in the Secret Key folder.', tags: ['dns', 'work'], updated: 'Edited 3 days ago' },
   { id: 'fastmail', type: 'login', name: 'Fastmail', sub: ME, alias: 'mail', domain: 'app.fastmail.com', user: ME, secret: 'Quartz-Meadow-Harbor-31', site: 'app.fastmail.com', notes: 'Personal mailbox.', tags: ['email'], updated: 'Edited 3 weeks ago' },
   { id: 'github', type: 'token', name: 'GitHub token', sub: 'Personal access token', alias: 'gh', domain: 'api.github.com', hosts: ['api.github.com'], secret: 'fl_demo_gh_Qp7xV2mK9d4R', scopes: 'repo (read), workflow', tags: ['code', 'agents'], updated: 'Created 2 months ago' },
   { id: 'linear', type: 'login', name: 'Linear', sub: ME, alias: 'tasks', domain: 'linear.app', user: ME, secret: 'Birch-Signal-Copper-77', site: 'linear.app', notes: 'Team planning workspace.', tags: ['work'], updated: 'Edited 1 month ago' },
@@ -1273,7 +1273,7 @@ SCREENS['drive-open'] = {
   render: () => frame(nav({ back: 'Welcome' }), `<h1 class="lt">Open your vault</h1><p class="sub">Signed in to Google Drive as ${ME}. FigLock found one vault.</p>
     <div class="group"><div class="cell" style="cursor:default"><span class="tile">${ic('lock', 22)}</span><span class="grow"><span class="t b">Mira's vault</span><span class="s">Last changed yesterday at 6:48 PM</span></span></div></div>
     <div class="stack4" style="margin-top:24px">
-      <div class="fld"><label class="label" for="dk">Secret Key</label><input class="input mono" id="dk" autocomplete="off" autocapitalize="characters" spellcheck="false" value="FL1-ABCD-EFGH-JKLM-NPQR-STUV" aria-describedby="dk-h"><p class="hint" id="dk-h">From your Emergency Kit. Needed once on each new device.</p></div>
+      <div class="fld"><label class="label" for="dk">Secret Key</label><input class="input mono" id="dk" autocomplete="off" autocapitalize="characters" spellcheck="false" value="FL1-ABCD-EFGH-JKLM-NPQR-STUV" aria-describedby="dk-h"><p class="hint" id="dk-h">From your downloaded Secret Key. Needed once on each new device.</p></div>
       <div class="fld"><label class="label" for="dm">Password</label><input class="input" id="dm" type="password" autocomplete="off" value="${SAMPLE_PW}"></div>
     </div>`, { foot: `<button type="button" class="btn" data-act="drive-open-go" data-fk="drive-open-go">Open vault</button>` })
 };
@@ -1345,29 +1345,29 @@ SCREENS['create-key'] = {
       <div class="notice warn" style="margin-bottom:16px">${ic('warn', 20)}<div><b>Keep this safe, it is shown only once.</b><br>FigLock can't recover it for you.</div></div>
       <div class="keybox" aria-label="Secret Key">${shown ? KEY.map((g) => `<span>${g}</span>`).join('') : '<span class="sr-only">Hidden</span>' + KEY.map((g) => `<span aria-hidden="true">${'•'.repeat(g.length)}</span>`).join('')}</div>
       <div class="sf-actions" style="margin-top:12px"><button type="button" class="btn-sm" data-act="ck-show" data-fk="ck-show" aria-pressed="${shown}">${ic(shown ? 'eyeOff' : 'eye', 18)}<span>${shown ? 'Hide' : 'Show'} Secret Key</span></button></div>
-      <p class="hint" style="margin-top:8px">${shown ? 'Stays visible until you continue.' : 'Hidden until you choose Show.'}</p>`, { foot: `<button type="button" class="btn" data-act="ck-go" data-fk="ck-go">Continue to Emergency Kit</button>` });
+      <p class="hint" style="margin-top:8px">${shown ? 'Stays visible until you continue.' : 'Hidden until you choose Show.'}</p>`, { foot: `<button type="button" class="btn" data-act="ck-go" data-fk="ck-go">Continue to Secret Key</button>` });
   }
 };
 ACT['ck-show'] = () => { S.create.keyShown = !S.create.keyShown; render(); };
 ACT['ck-go'] = () => { S.create.keyShown = false; push('create-kit'); };
 SCREENS['create-kit'] = {
-  render: () => frame(nav({ back: 'Secret Key', title: 'Emergency Kit', always: true }), `<p class="step">Step 3 of 4</p><h1 class="lt2">Save your Emergency Kit</h1><p class="sub" style="margin-top:8px">A one page PDF with your Secret Key. Store it printed or offline, away from this iPhone.</p>
-    <div class="kit"><div class="kh">${logo(32)}<span>FigLock Emergency Kit</span></div><div class="kr"><b>Vault</b><span>Mira's vault</span></div><div class="kr"><b>Email</b><span>${ME}</span></div><div class="kr"><b>Secret Key</b><span class="mono" aria-label="Secret Key, included in the file">${'•'.repeat(28)}</span></div><div class="kr"><b>Password</b><span class="hint">Write it in by hand. FigLock never prints it.</span></div></div>
-    ${S.create.kitSaved ? `<div class="notice ok" style="margin-top:16px">${ic('okc', 20)}<div><b>Saved as FigLock Emergency Kit.pdf</b><br>You can save it again from Settings.</div></div>` : ''}`,
-    { foot: S.create.kitSaved ? `<button type="button" class="btn" data-act="kit-go" data-fk="kit-go">I saved it, continue</button><button type="button" class="btn secondary" data-act="kit-save" data-fk="kit-save">Save again</button>` : `<button type="button" class="btn" data-act="kit-save" data-fk="kit-save">${ic('share', 20)}Save Emergency Kit</button>` })
+  render: () => frame(nav({ back: 'Secret Key', title: 'Secret Key', always: true }), `<p class="step">Step 3 of 4</p><h1 class="lt2">Download your Secret Key</h1><p class="sub" style="margin-top:8px">A one page PDF with your Secret Key. Store it printed or offline, away from this iPhone.</p>
+    <div class="kit"><div class="kh">${logo(32)}<span>FigLock Secret Key</span></div><div class="kr"><b>Vault</b><span>Mira's vault</span></div><div class="kr"><b>Email</b><span>${ME}</span></div><div class="kr"><b>Secret Key</b><span class="mono" aria-label="Secret Key, included in the file">${'•'.repeat(28)}</span></div><div class="kr"><b>Password</b><span class="hint">Write it in by hand. FigLock never prints it.</span></div></div>
+    ${S.create.kitSaved ? `<div class="notice ok" style="margin-top:16px">${ic('okc', 20)}<div><b>Saved as FigLock Secret Key.pdf</b><br>You can save it again from Settings.</div></div>` : ''}`,
+    { foot: S.create.kitSaved ? `<button type="button" class="btn" data-act="kit-go" data-fk="kit-go">I saved it, continue</button><button type="button" class="btn secondary" data-act="kit-save" data-fk="kit-save">Save again</button>` : `<button type="button" class="btn" data-act="kit-save" data-fk="kit-save">${ic('share', 20)}Download Secret Key</button>` })
 };
-SHEETS['share-kit'] = (o) => ({ title: 'Save Emergency Kit', body: `<p class="hint">FigLock Emergency Kit.pdf - 1 page - contains your Secret Key</p><div class="group">${[['folder', 'Save to Files', 'Choose a folder on this iPhone or in iCloud Drive.'], ['printer', 'Print', 'Send it to a printer and keep the paper copy.'], ['airdrop', 'AirDrop', 'Send it to your own Mac. Do not send it to anyone else.']].map(([i, t, s]) => `<button type="button" class="cell" data-act="kit-do" data-arg="${t}" data-fk="kit-${i}"><span class="tile">${ic(i, 22)}</span><span class="grow"><span class="t b">${t}</span><span class="s">${s}</span></span></button>`).join('')}</div>` });
+SHEETS['share-kit'] = (o) => ({ title: 'Download Secret Key', body: `<p class="hint">FigLock Secret Key.pdf - 1 page - contains your Secret Key</p><div class="group">${[['folder', 'Save to Files', 'Choose a folder on this iPhone or in iCloud Drive.'], ['printer', 'Print', 'Send it to a printer and keep the paper copy.'], ['airdrop', 'AirDrop', 'Send it to your own Mac. Do not send it to anyone else.']].map(([i, t, s]) => `<button type="button" class="cell" data-act="kit-do" data-arg="${t}" data-fk="kit-${i}"><span class="tile">${ic(i, 22)}</span><span class="grow"><span class="t b">${t}</span><span class="s">${s}</span></span></button>`).join('')}</div>` });
 ACT['kit-save'] = () => openSheet('share-kit');
-ACT['kit-do'] = (el, what) => closeOv(() => { S.create.kitSaved = true; if (topScreen().id === 'create-kit') render(); toast(`Emergency Kit: ${what} done`); });
+ACT['kit-do'] = (el, what) => closeOv(() => { S.create.kitSaved = true; if (topScreen().id === 'create-kit') render(); toast(`Secret Key: ${what} done`); });
 ACT['kit-go'] = () => { S.create.verify = ''; S.create.err = ''; push('create-verify'); };
 SCREENS['create-verify'] = {
-  render: () => frame(nav({ back: 'Emergency Kit', title: 'Check your kit', always: true }), `<p class="step">Step 4 of 4</p><h1 class="lt2">Check that you saved it</h1><p class="sub" style="margin-top:8px">Open your saved Emergency Kit and type the last group of the Secret Key, the four characters after the final dash.</p>
+  render: () => frame(nav({ back: 'Secret Key', title: 'Check your download', always: true }), `<p class="step">Step 4 of 4</p><h1 class="lt2">Check that you saved it</h1><p class="sub" style="margin-top:8px">Open the Secret Key you downloaded and type its last group, the four characters after the final dash.</p>
     <div class="fld"><label class="label" for="vk">Last group of your Secret Key <span class="req">(required)</span></label><input class="input mono${S.create.err ? ' err' : ''}" id="vk" data-bind="create.verify" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.create.verify)}" aria-describedby="vk-e" ${S.create.busy ? 'disabled' : ''}><div id="vk-e">${S.create.err ? errmsg('vk-err', S.create.err) : ''}</div></div>`,
     { foot: `<button type="button" class="btn${S.create.busy ? ' loading' : ''}" id="vk-go" data-act="vk-go" data-fk="vk-go"${S.create.verify.length === 4 && !S.create.busy ? '' : ' disabled'}>${S.create.busy ? ic('sync', 20) + 'Creating vault' : 'Create vault'}</button>` }),
   onInput: (el) => { S.create.verify = el.value.toUpperCase(); el.value = S.create.verify; S.create.err = ''; $('#vk-e').innerHTML = ''; el.classList.remove('err'); $('#vk-go').disabled = S.create.verify.length !== 4; }
 };
 ACT['vk-go'] = () => {
-  if (S.create.verify !== KEY[5]) { S.create.err = "That doesn't match the last group of your Secret Key. Check your saved Emergency Kit and try again."; render(); $('#vk').focus(); return; }
+  if (S.create.verify !== KEY[5]) { S.create.err = "That doesn't match the last group of your Secret Key. Check the Secret Key you downloaded and try again."; render(); $('#vk').focus(); return; }
   S.create.busy = true; render(); announce('Creating vault');
   setTimeout(() => { S.create.busy = false; S.items = []; S.deleted = []; S.sync = 'syncing'; reset('list'); startSync(); }, dur(1400));
 };
@@ -1662,7 +1662,7 @@ SCREENS.settings = {
     <p class="ghead">Security</p><div class="group">
       ${link('clock', 'Auto-lock', alLabel(S.settings.autolock), 'goto', 'autolock')}
       <div class="cell" style="cursor:default"><span class="tile">${ic('fingerprint', 20)}</span><span class="grow"><span class="t">Unlock with Face ID</span><span class="s">${S.settings.faceid ? 'On' : 'Off'}</span></span>${sw(S.settings.faceid, 'set-face', 'Unlock with Face ID')}</div>
-      ${link('key', 'Secret Key and Emergency Kit', '', 'goto', 'secret-key')}
+      ${link('key', 'Secret Key', '', 'goto', 'secret-key')}
       <div class="cell" style="cursor:default"><span class="tile">${ic('copy', 20)}</span><span class="grow"><span class="t">Clipboard</span><span class="s">Copied secrets clear after 30 seconds.</span></span></div>
     </div>
     <p class="ghead">Vault</p><div class="group">
@@ -1703,10 +1703,10 @@ ACT['rn-save'] = () => { const o = S.ov[S.ov.length - 1]; if (!o.val.trim()) { $
 ACT['dev-revoke'] = (el, id) => closeOv(() => { const d = S.devices.find((x) => x.id === id); alertDlg(`Revoke “${d.name}”?`, `${d.name} will lose access to ${S.vaultName} the next time it syncs. Items already on it can't be erased remotely.`, [cancelBtn, { label: `Revoke ${d.name}`, style: 'destructive', run: () => { S.devices = S.devices.filter((x) => x.id !== id); render(); toast(`${d.name} revoked`); } }]); });
 SCREENS['secret-key'] = {
   tab: 'settings',
-  render: () => frame(nav({ back: 'Settings', title: 'Secret Key', always: true }), `<h1 class="lt2" style="margin:8px 0 8px">Secret Key and Emergency Kit</h1><p class="sub">You need your Secret Key, with your password, to add a new device.</p>
+  render: () => frame(nav({ back: 'Settings', title: 'Secret Key', always: true }), `<h1 class="lt2" style="margin:8px 0 8px">Secret Key</h1><p class="sub">You need your Secret Key, with your password, to add a new device.</p>
     <div class="group">${secretField('seckey', 'Secret Key')}</div><p class="gfoot">It stays hidden until you choose Show. Showing it needs Face ID.</p>
-    <p class="ghead">Emergency Kit</p><div class="group"><div class="cell" style="cursor:default"><span class="tile ok">${ic('shield', 20)}</span><span class="grow"><span class="t">Saved to Files</span><span class="s">Saved on Nov 12, 2026</span></span></div><div style="padding:8px 16px 12px"><button type="button" class="btn secondary" data-act="kit-save" data-fk="kit-save2">${ic('share', 20)}Save a new copy</button></div></div>
-    <p class="gfoot">Anyone with your kit and your password can open your vault. Keep the kit printed or offline.</p>`, { tab: 'settings' })
+    <p class="ghead">Secret Key</p><div class="group"><div class="cell" style="cursor:default"><span class="tile ok">${ic('shield', 20)}</span><span class="grow"><span class="t">Saved to Files</span><span class="s">Saved on Nov 12, 2026</span></span></div><div style="padding:8px 16px 12px"><button type="button" class="btn secondary" data-act="kit-save" data-fk="kit-save2">${ic('share', 20)}Save a new copy</button></div></div>
+    <p class="gfoot">Anyone with your Secret Key and your password can open your vault. Keep the Secret Key printed or offline.</p>`, { tab: 'settings' })
 };
 SCREENS.about = {
   tab: 'settings',
@@ -1915,10 +1915,10 @@ A(G2, 'pair-declined', 'Pairing declined', 'The other device chose Deny.', () =>
 A(G2, 'pair-done', 'Paired: success', 'Face ID can be switched on here.', () => stack('pair-done'));
 A(G3, 'create-pw', 'Password', 'Needs 12 or more characters. Type different text in the two fields to see the mismatch error.', () => stack('onboarding', 'create-pw'));
 A(G3, 'create-key', 'Secret Key, shown once', 'Hidden until you choose Show.', () => stack('onboarding', 'create-pw', 'create-key'));
-A(G3, 'create-kit', 'Save Emergency Kit', 'Save to Files, Print or AirDrop all mark it saved.', () => stack('onboarding', 'create-pw', 'create-key', 'create-kit'));
-A(G3, 'create-kit-saved', 'Emergency Kit saved', '', () => { S.create.kitSaved = true; stack('onboarding', 'create-pw', 'create-key', 'create-kit'); });
+A(G3, 'create-kit', 'Download Secret Key', 'Save to Files, Print or AirDrop all mark it saved.', () => stack('onboarding', 'create-pw', 'create-key', 'create-kit'));
+A(G3, 'create-kit-saved', 'Secret Key saved', '', () => { S.create.kitSaved = true; stack('onboarding', 'create-pw', 'create-key', 'create-kit'); });
 A(G3, 'create-verify', 'Verify: re-enter last group', 'The last group of the sample Secret Key is STUV.', () => stack('onboarding', 'create-pw', 'create-key', 'create-kit', 'create-verify'));
-A(G3, 'create-verify-error', 'Verify: wrong group', '', () => { S.create.verify = 'ABCD'; S.create.err = "That doesn't match the last group of your Secret Key. Check your saved Emergency Kit and try again."; stack('onboarding', 'create-pw', 'create-key', 'create-kit', 'create-verify'); });
+A(G3, 'create-verify-error', 'Verify: wrong group', '', () => { S.create.verify = 'ABCD'; S.create.err = "That doesn't match the last group of your Secret Key. Check the Secret Key you downloaded and try again."; stack('onboarding', 'create-pw', 'create-key', 'create-kit', 'create-verify'); });
 A(G4, 'unlock', 'Face ID primary', 'Tap Unlock with Face ID. Use the Face ID result control to see a failure.', () => stack('unlock'));
 A(G4, 'unlock-pw', 'Password fallback', 'The sample password is sample-vault-pass.', () => { S.unlock.pw = true; stack('unlock'); });
 A(G4, 'unlock-wrong', 'Wrong password error', 'Type anything but the sample password.', () => { S.unlock = { fails: 1, pw: true, err: WRONG(2) }; stack('unlock'); });
@@ -1950,7 +1950,7 @@ A(G8, 'devices', 'Devices list', 'Tap a device to rename or revoke.', () => stac
 A(G8, 'device-sheet', 'Device sheet', '', () => { stack('settings', 'devices'); openSheet('device', { dev: 'work' }); });
 A(G8, 'device-rename', 'Rename device', 'Clear the field and tap Save to see the error.', () => { stack('settings', 'devices'); openSheet('rename', { dev: 'work', val: 'Work laptop' }); });
 A(G8, 'device-revoke', 'Revoke device confirm', '', () => { stack('settings', 'devices'); ACT['dev-revoke'](null, 'work'); });
-A(G8, 'secret-key', 'Secret Key and Emergency Kit', 'Show needs Face ID.', () => stack('settings', 'secret-key'));
+A(G8, 'secret-key', 'Secret Key', 'Show needs Face ID.', () => stack('settings', 'secret-key'));
 A(G8, 'remove-vault', 'Remove vault from this iPhone', '', () => { stack('settings'); ACT['remove-vault'](); });
 A(G8, 'about', 'About', '', () => stack('settings', 'about'));
 A(G9, 'sync-setup', 'Sync: choose location', 'iCloud Drive folder and Google Drive, with sign in and sign out.', () => stack('settings', 'sync-setup'));

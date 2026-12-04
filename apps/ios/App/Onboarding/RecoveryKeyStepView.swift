@@ -1,7 +1,7 @@
 import Shared
 import SwiftUI
 
-/// Optional, right after the Emergency Kit (FIG-315): make a Recovery Key now, or skip it and turn it on later in
+/// Optional, right after the Secret Key (FIG-315): make a Recovery Key now, or skip it and turn it on later in
 /// Settings. Skipping carries no warning and no later nag.
 struct RecoveryKeyStepView: View {
     @Bindable var model: OnboardingModel

@@ -48,7 +48,7 @@
   let newKeyReady = $state(false);
   let adding = $state(false);
 
-  // Step 4: the new Secret Key and Emergency Kit.
+  // Step 4: the new Secret Key.
   let secretKey = $state("");
   let shown = $state(false);
   let kitSaved = $state(false);
@@ -286,12 +286,12 @@
 {:else if step === "kit"}
   <Shell
     title="Save your new Secret Key"
-    subtitle="Your old Secret Key no longer works. Save the new one in a new Emergency Kit."
+    subtitle="Your old Secret Key no longer works. Save the new one in a new download."
   >
     <form class="flex flex-col gap-4" onsubmit={finish}>
       {#if error}<Alert>{error}</Alert>{/if}
       <Alert tone="warning">
-        FigLock cannot recover this key. Keep your Emergency Kit somewhere safe, apart from your
+        FigLock cannot recover this key. Keep your Secret Key somewhere safe, apart from your
         password.
       </Alert>
       <div class="rounded-(--radius-sm) bg-surface-sunken p-4">
@@ -305,7 +305,8 @@
         </p>
         <div class="mt-3 flex gap-2">
           <Button onclick={() => (shown = !shown)}>{shown ? "Hide" : "Show"}</Button>
-          <Button onclick={saveKit}>{kitSaved ? "Saved. Save again" : "Save Emergency Kit"}</Button>
+          <Button onclick={saveKit}>{kitSaved ? "Saved. Save again" : "Download Secret Key"}</Button
+          >
         </div>
       </div>
       <TextField

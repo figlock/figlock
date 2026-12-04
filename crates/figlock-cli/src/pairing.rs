@@ -5,7 +5,7 @@
 //! `join <code>`, which shows a fingerprint and waits for the answer. The person checks that the two
 //! fingerprints match, approves, and the new device unlocks with the password: the Secret Key arrives
 //! in the answer. `open` is the fallback when no trusted device is at hand: password and Secret Key
-//! typed from the Emergency Kit.
+//! typed from the downloaded Secret Key.
 
 use std::thread::sleep;
 use std::time::{Duration, Instant};

@@ -4,7 +4,7 @@ import Testing
 
 @testable import Shared
 
-// Settings: the auto-lock choice, device names, revoking a device on a real vault, the Emergency Kit and the Drive
+// Settings: the auto-lock choice, device names, revoking a device on a real vault, the Secret Key and the Drive
 // copy deletion. Passwords and keys are generated for these tests.
 
 // MARK: Auto-lock and device names
@@ -221,7 +221,7 @@ private func twoDevices(_ phone: Phone) async throws -> (session: VaultSession, 
     #expect(try session.devices().first { $0.id == other }?.revokedMs != nil)
 }
 
-// MARK: Emergency Kit and Secret Key
+// MARK: Secret Key
 
 @MainActor
 @Test func theSecretKeyShowsAfterAuthenticationAndMasksAgainAfterTenSeconds() async throws {

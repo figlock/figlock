@@ -1,4 +1,4 @@
-//! The Emergency Kit made on demand from the Secret Key this device keeps (FIG-134, `pairing-recovery.md` 5).
+//! The Secret Key made on demand from the Secret Key this device keeps (FIG-134, `pairing-recovery.md` 5).
 //! It is the same pure `render_kit` as at creation and rotation; what is added here is the gate: the key is
 //! read with the same Touch ID or device password prompt as `secret-key show`, and the bytes go only where the
 //! caller writes them.
@@ -35,7 +35,7 @@ pub fn kit_pdf(place: &Place, key: &SecretKey, now_ms: u64) -> Res<Zeroizing<Vec
         storage: &storage,
         created: &civil_date(now_ms),
     };
-    render_kit(&info, key).map_err(|_| Fail::new("Could not make the Emergency Kit."))
+    render_kit(&info, key).map_err(|_| Fail::new("Could not download the Secret Key."))
 }
 
 /// A kit from the key kept on this device. Reading the key asks for Touch ID or the device password exactly
@@ -47,7 +47,7 @@ pub fn kit_from_kept_key<B: Backend>(
     place: &Place,
     now_ms: u64,
 ) -> Res<Option<Zeroizing<Vec<u8>>>> {
-    match keys.get(vault, "save your FigLock Emergency Kit", quick_on)? {
+    match keys.get(vault, "download your FigLock Secret Key", quick_on)? {
         Some(key) => kit_pdf(place, &key, now_ms).map(Some),
         None => Ok(None),
     }

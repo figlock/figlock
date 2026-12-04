@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Showing the Secret Key and saving the Emergency Kit from Settings: both need Face ID or the passcode first. The
+/// Showing the Secret Key and saving the Secret Key from Settings: both need Face ID or the passcode first. The
 /// key is shown for 10 seconds and then masked again (`DESIGN.md` 8), like any other secret.
 @MainActor
 @Observable
@@ -87,10 +87,10 @@ public final class SecretKeyReveal {
             return nil
         }
         let started = generation
-        guard await authenticate(reason: "Save your Emergency Kit"), started == generation,
+        guard await authenticate(reason: "Download your Secret Key"), started == generation,
             !Task.isCancelled, screens.exposure == .clear, let pdf = try? service.emergencyKit(storage: storage)
         else { return nil }
-        let url = kitFolder.appendingPathComponent("FigLock Emergency Kit.pdf")
+        let url = kitFolder.appendingPathComponent("FigLock Secret Key.pdf")
         do {
             try pdf.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {

@@ -16,7 +16,7 @@ fn locked() -> CmdError {
 fn not_kept() -> CmdError {
     CmdError::new(
         "no_secret_key",
-        "This Mac is not keeping your Secret Key. It is on your Emergency Kit, and it is kept again the next time you unlock with it typed.",
+        "This Mac is not keeping your Secret Key. It is in your downloaded Secret Key, and it is kept again the next time you unlock with it typed.",
     )
 }
 
@@ -45,7 +45,7 @@ impl Desk {
         }
     }
 
-    /// The Emergency Kit PDF made now (FIG-134), to be written where the person chooses. With a key kept on this
+    /// The Secret Key PDF made now (FIG-134), to be written where the person chooses. With a key kept on this
     /// Mac it asks for the same Touch ID or device password as showing the key. With none kept, `typed` (the
     /// password and the Secret Key from the old kit) is checked against the vault first. Nothing is made
     /// without one of the two, and nothing is cached: the caller writes the bytes and drops them.
@@ -70,7 +70,7 @@ impl Desk {
             .ok_or_else(|| {
                 CmdError::new(
                     "not_confirmed",
-                    "The Emergency Kit was not saved because Touch ID or the device password was not confirmed.",
+                    "The Secret Key was not saved because Touch ID or the device password was not confirmed.",
                 )
             })
     }
@@ -116,7 +116,7 @@ impl Desk {
             let needs_key = || {
                 CmdError::new(
                     "needs_secret_key",
-                    "Type your Secret Key from your Emergency Kit to continue.",
+                    "Type your Secret Key from your downloaded copy to continue.",
                 )
             };
             let current = Vault::sk_gen_in(&figlock_session::session::peek_vault_json()?)

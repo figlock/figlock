@@ -102,7 +102,7 @@ impl DeviceKeys {
     }
 }
 
-/// What creating a vault produces: files to store and the Secret Key for the Emergency Kit.
+/// What creating a vault produces: files to store and the Secret Key.
 pub struct Created {
     pub vault_json: Vec<u8>,
     pub device_record: Vec<u8>,
@@ -196,7 +196,7 @@ pub struct Revocation {
     pub remove: Vec<String>,
     pub snapshot: Committed,
     /// The new Secret Key when the credentials changed with the revocation and it was rotated: give the
-    /// person a new Emergency Kit (`pairing-recovery.md` 5).
+    /// person a new Secret Key (`pairing-recovery.md` 5).
     pub secret_key: Option<SecretKey>,
 }
 
@@ -209,7 +209,7 @@ pub struct CredentialChange<'a> {
 }
 
 /// The result of a credential change: replace `vault.json` with `vault_json`, and give the person the new
-/// Emergency Kit when `secret_key` is set (`pairing-recovery.md` 5).
+/// Secret Key when `secret_key` is set (`pairing-recovery.md` 5).
 pub struct Rotated {
     pub vault_json: Vec<u8>,
     pub secret_key: Option<SecretKey>,
@@ -223,7 +223,7 @@ pub struct RecoveryChange {
 }
 
 /// What recovering with the Recovery Key produces (`pairing-recovery.md` 7.3): replace `vault.json`, and give the
-/// person a new Emergency Kit for `secret_key`.
+/// person a new Secret Key for `secret_key`.
 pub struct Recovered {
     pub vault_json: Vec<u8>,
     pub secret_key: SecretKey,
