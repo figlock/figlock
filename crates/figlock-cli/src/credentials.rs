@@ -42,9 +42,7 @@ fn show_secret_key(sk: &SecretKey, json: bool) -> Res<()> {
     } else {
         println!("Secret Key: {}", sk.format().as_str());
     }
-    eprintln!(
-        "Write the new Secret Key down now and replace your Emergency Kit. The old one no longer works."
-    );
+    eprintln!("Write the new Secret Key down now and replace the old one. It no longer works.");
     Ok(())
 }
 
@@ -115,7 +113,7 @@ pub fn secret_key_show(json: bool) -> Res<()> {
     if !keys.has(&vault) {
         return Err(Fail::new(
             "no Secret Key is kept on this device yet. It is kept the next time you unlock with the \
-             password and Secret Key, or find it on your Emergency Kit",
+             password and Secret Key, or find it in your downloaded Secret Key",
         ));
     }
     let key = keys
@@ -137,7 +135,7 @@ pub fn secret_key_show(json: bool) -> Res<()> {
     Ok(())
 }
 
-/// `figlock secret-key kit <path>`: write the Emergency Kit PDF, made now from the Secret Key kept on this
+/// `figlock secret-key kit <path>`: write the Secret Key PDF, made now from the Secret Key kept on this
 /// device. It asks for Touch ID or the device password like `show`, writes only to `path`, and never uploads.
 pub fn secret_key_kit(path: &str, force: bool, json: bool) -> Res<()> {
     let keys = secret_key_store::system()?;
@@ -157,16 +155,14 @@ pub fn secret_key_kit(path: &str, force: bool, json: bool) -> Res<()> {
         now_ms(),
     )?
     .ok_or_else(|| {
-        Fail::new(
-            "the Emergency Kit was not saved: Touch ID or the device password was not confirmed",
-        )
+        Fail::new("the Secret Key was not saved: Touch ID or the device password was not confirmed")
     })?;
     docfile::write_out(&pdf, path, force)?;
     if json {
         println!("{}", json!({ "saved": path }));
     } else if path != "-" {
         println!(
-            "Saved the Emergency Kit to {path} (owner-only). Print it or keep it safe, apart from your password."
+            "Downloaded the Secret Key to {path} (owner-only). Print it or keep it safe, apart from your password."
         );
     }
     Ok(())

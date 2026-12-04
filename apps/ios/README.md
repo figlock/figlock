@@ -84,13 +84,13 @@ at least one item is, and there is no export-everything shortcut (the Mac has on
 (`figlock_core::select_items`); with no picker to choose from, `ExportView` fails closed instead of exporting the whole
 vault, and "include recently deleted" adds all deleted items on top of the chosen ones. Without secrets it asks nothing; with them `VaultExporter` asks for Face ID or the passcode
 every time and makes no file when that is refused. The file is a temporary one handed to the share sheet (Copy is
-excluded, as for the Emergency Kit) and removed when the sheet closes, the screen goes away or the app goes to the background. Debug builds take
+excluded, as for the Secret Key) and removed when the sheet closes, the screen goes away or the app goes to the background. Debug builds take
 `-figlock-allow-device-auth` and `-figlock-deny-device-auth` so the UI tests do not depend on simulator biometrics.
 
 ## Forgot password
 
 The lock screen's "I forgot my password or Secret Key" opens `ForgotPasswordView`: Recovery Key code, new
-password, new Emergency Kit, then the check of the new Secret Key. It is the desktop's Forgot flow over the same Rust
+password, new Secret Key, then the check of the new Secret Key. It is the desktop's Forgot flow over the same Rust
 `Vault::recover` (`start_recovery` in `figlock-ffi`); `Onboarding.startRecovery` / `prepareRecovery` /
 `commitRecovery` hold it. Nothing is written until the kit check passes; the commit replaces `vault.json`, drops the
 kept Secret Key, Face ID's blob and any password pause, and the app then unlocks with the new credentials. The old
@@ -117,7 +117,7 @@ matches on, and the editor says so. The generator is the Rust one (`GeneratorSet
 ## Onboarding
 
 `Shared/Sources/Shared/Onboarding` gets a vault onto the phone. `Onboarding` creates one (nothing is stored until the
-Emergency Kit check passes), joins one by pairing through the remote's `inbox/` (`Onboarding.Pairing`), opens one from
+Secret Key check passes), joins one by pairing through the remote's `inbox/` (`Onboarding.Pairing`), opens one from
 Google Drive and restores a missing folder from it, and removes a vault from the phone. The remote is any
 `BlobStoreFfi`; Drive is the Rust `DriveStore` fed tokens by `GoogleAccessTokens` (PKCE sign-in, refresh token in the
 keychain, and the account email from the Drive `about` call, kept beside it, cleared on sign out, shown on the Sync
@@ -140,7 +140,7 @@ nicknames in the device folder. Settings > Devices > Add a device (`DeviceInvite
 stores the invite in the first remote; a failed upload after approving is retried without approving again.
 `SettingsService` revokes a device (`VaultSession.revokeDevice` in the Rust core,
 ADR-0018: needs the password and the Secret Key, which the vault checks; the new files are written snapshot,
-records, `vault.json` last, then pushed when this phone is signed in to Drive), renders the Emergency Kit again from
+records, `vault.json` last, then pushed when this phone is signed in to Drive), renders the Secret Key again from
 the kept Secret Key (`SecretKeyReveal`: Face ID or passcode first, the key masks after 10 s), and deletes the Drive
 copy only after the typed phrase of ADR-0035. Signing out of Google and removing the vault from this phone never
 delete the Drive copy. Settings > Delete vault everywhere (ADR-0051, typed phrase, `SettingsService`
@@ -233,6 +233,6 @@ Copy Password Shift+Cmd+C, Copy Username Shift+Cmd+U, Settings Cmd+, and Lock Cm
 secret. Each window publishes its actions and the key window's are used. Several windows share one `AppLock`; a quick
 unlock prompt is never shown twice at once, a secret shown in one window hides when another shows one or takes focus,
 and every window covers itself (`SceneCover`) when it is inactive, captured, or on an external display.
-`ScreenExposureMonitor` masks revealed secrets, the Secret Key, the Emergency Kit and a new Recovery Key while the
+`ScreenExposureMonitor` masks revealed secrets, the Secret Key and a new Recovery Key while the
 screen is recorded, mirrored or an external display is attached. Debug builds take `-figlock-simulate-capture` and
 `-figlock-simulate-external-display` for the UI tests. Biometric words come from `Biometry` (Face ID, Touch ID).

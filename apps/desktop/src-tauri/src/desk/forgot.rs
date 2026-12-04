@@ -1,7 +1,7 @@
 //! "I forgot my password" on a fresh install (`pairing-recovery.md` 7.3, FIG-103): find the vault, open it with
 //! the Recovery Key code, choose a new password, get a new Secret Key and a new
-//! Emergency Kit, and optionally a new Recovery Key. Nothing is written to storage or to this device until the
-//! new Emergency Kit was confirmed, so an abandoned attempt changes nothing and the Recovery Key still works.
+//! Secret Key, and optionally a new Recovery Key. Nothing is written to storage or to this device until the
+//! new Secret Key was confirmed, so an abandoned attempt changes nothing and the Recovery Key still works.
 
 use figlock_core::{DeviceKeys, Recover, Recovered, RecoveryKey, Vault};
 use figlock_session::config::{self, Config, Place};
@@ -28,7 +28,7 @@ pub(super) struct Prepared {
     vault: Vault,
     out: Recovered,
     password: Zeroizing<String>,
-    /// The person typed the end of the new Secret Key back, so the new Emergency Kit was saved.
+    /// The person typed the end of the new Secret Key back, so the new Secret Key was saved.
     pub(super) key_confirmed: bool,
 }
 
@@ -62,7 +62,7 @@ pub struct Found {
     pub devices: usize,
 }
 
-/// The new Secret Key, to be written into a new Emergency Kit.
+/// The new Secret Key, to be written into a new Secret Key.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct NewCredentials {
@@ -112,7 +112,7 @@ impl Desk {
             Ok(false) => {
                 return Err(CmdError::new(
                     "no_recovery",
-                    "That vault has no Recovery Key, so it cannot be opened this way. Use your Emergency Kit and password, or a device that is already set up.",
+                    "That vault has no Recovery Key, so it cannot be opened this way. Use your Secret Key and password, or a device that is already set up.",
                 ));
             }
             Err(_) => return Err(Fail::new("That vault could not be read.").into()),
@@ -163,7 +163,7 @@ impl Desk {
 
     /// Choose the new password and make the new Secret Key, in memory. With `new_recovery_key` the
     /// confirmed draft (made with `recovery_prepare`) replaces the Recovery Key that was just used. The person
-    /// then saves the new Emergency Kit and confirms it before `forgot_commit` writes anything.
+    /// then saves the new Secret Key and confirms it before `forgot_commit` writes anything.
     pub fn forgot_prepare(
         &self,
         new_password: &str,
@@ -218,7 +218,7 @@ impl Desk {
         Ok(NewCredentials { secret_key })
     }
 
-    /// Store the new `vault.json`, remember this device and unlock. Refused until the new Emergency Kit was
+    /// Store the new `vault.json`, remember this device and unlock. Refused until the new Secret Key was
     /// confirmed. This device's setup is written first and taken back if storage fails, so a failure leaves the
     /// vault as it was.
     pub fn forgot_commit(&self, touch_id: bool) -> CmdRes<super::VaultState> {

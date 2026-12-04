@@ -1,4 +1,4 @@
-//! A device the vault removed, and the Emergency Kit saved again (FIG-135, FIG-134), against a real folder.
+//! A device the vault removed, and the Secret Key saved again (FIG-135, FIG-134), against a real folder.
 
 use std::collections::BTreeMap;
 use std::path::Path;

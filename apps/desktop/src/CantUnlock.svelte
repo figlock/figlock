@@ -45,7 +45,7 @@
         </li>
         <li>
           <strong class="font-medium text-text">You have a Recovery Key</strong>: use it to choose a
-          new password. The Secret Key and Emergency Kit are made again.
+          new password. The Secret Key are made again.
         </li>
         <li>
           <strong class="font-medium text-text">Neither:</strong> the vault cannot be opened. FigLock
@@ -59,8 +59,9 @@
     <section class="flex flex-col gap-1" aria-labelledby="cu-key">
       <h2 id="cu-key" class="font-semibold">I lost my Secret Key</h2>
       <p class="text-(length:--text-sm) text-text-secondary">
-        It is on your Emergency Kit. Another device that is unlocked shows it in Settings, and can
-        make a new one. If you have neither, and no Recovery Key, the vault cannot be opened.
+        It is in your downloaded Secret Key. Another device that is unlocked shows it in Settings,
+        and can make a new one. If you have neither, and no Recovery Key, the vault cannot be
+        opened.
       </p>
     </section>
 
@@ -76,7 +77,7 @@
 {#if confirming}
   <ConfirmDialog
     title="Remove this vault from this Mac?"
-    body="This Mac forgets the vault. Nothing is deleted from the folder or Google Drive, and you can open the vault again later with your Emergency Kit and password."
+    body="This Mac forgets the vault. Nothing is deleted from the folder or Google Drive, and you can open the vault again later with your Secret Key and password."
     confirm="Remove from this Mac"
     danger
     onconfirm={remove}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Eight groups of four after the fixed `FL1-` prefix, as printed on the Emergency Kit. */
+  /** Eight groups of four after the fixed `FL1-` prefix, as printed on the Secret Key. */
   type Props = {
     /** The whole key as typed so far, `FL1-XXXX-...`; groups that are still empty are left off. */
     value: string;

@@ -38,7 +38,7 @@
   let busy = $state(false);
   let error = $state("");
   let confirming = $state(false);
-  /** The Emergency Kit was saved just now. */
+  /** The Secret Key was saved just now. */
   let kitSaved = $state(false);
   /** Asking for the password and Secret Key: to make the kit when this Mac keeps none, or to keep it again. */
   let typing = $state(false);
@@ -98,7 +98,7 @@
   }
 
   /**
-   * Save the Emergency Kit again (FIG-134). With a kept key this asks for Touch ID or the device password and
+   * Download the Secret Key again (FIG-134). With a kept key this asks for Touch ID or the device password and
    * makes the kit from it; without one, from the password and Secret Key typed here. The person picks
    * where the file goes, and cancelling that writes nothing.
    */
@@ -211,7 +211,7 @@
           <p class="text-(length:--text-sm) text-text-secondary" data-testid="key-why">
             {notKeptWhy}
             {#if info.secretKeyOptedOut || !info.touchAvailable}
-              You type it from your Emergency Kit each time you unlock.
+              You type it from your downloaded Secret Key each time you unlock.
             {:else}
               Keep it here and the password is all you type.
             {/if}
@@ -249,7 +249,7 @@
         }}
         disabled={busy}
       >
-        <Icon name="download" />Save Emergency Kit
+        <Icon name="download" />Download Secret Key
       </Button>
       {#if info.secretKeyKept}
         <Button onclick={() => (confirming = true)}>Stop keeping it on this Mac</Button>
@@ -259,7 +259,7 @@
       {#if kitSaved}
         <span data-testid="kit-saved"> Saved. </span>
       {:else}
-        Lost your Emergency Kit? Save a new copy.
+        Lost your Secret Key? Save a new copy.
       {/if}
     </p>
   {/if}
@@ -280,11 +280,11 @@
     <form class="flex flex-col gap-4 p-6" onsubmit={submitTyped}>
       <div class="flex flex-col gap-2">
         <h2 id="kit-title" class="text-(length:--text-md) leading-6 font-semibold">
-          {typingFor === "keep" ? "Keep your Secret Key on this Mac" : "Save your Emergency Kit"}
+          {typingFor === "keep" ? "Keep your Secret Key on this Mac" : "Download your Secret Key"}
         </h2>
         <p class="text-text-secondary">
           {#if typingFor === "keep"}
-            Type your Secret Key from your Emergency Kit once. After that this Mac keeps it.
+            Type your Secret Key from your downloaded copy once. After that this Mac keeps it.
           {:else}
             Type your Secret Key from your old kit. The new kit is saved only where you choose.
           {/if}
@@ -306,7 +306,7 @@
           {#if typingFor === "keep"}
             {busy ? "Keeping..." : "Keep it"}
           {:else}
-            {busy ? "Saving..." : "Save kit"}
+            {busy ? "Downloading..." : "Download Secret Key"}
           {/if}
         </Button>
       </div>
@@ -317,7 +317,7 @@
 {#if confirming}
   <ConfirmDialog
     title="Stop keeping the Secret Key on this Mac?"
-    body="You will type the Secret Key from your Emergency Kit each time you unlock, and this Mac can no longer give the key to a new device."
+    body="You will type the Secret Key from your downloaded copy each time you unlock, and this Mac can no longer give the key to a new device."
     confirm="Stop keeping it"
     danger
     onconfirm={forget}

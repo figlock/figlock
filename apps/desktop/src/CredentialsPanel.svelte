@@ -11,7 +11,7 @@
 
   let changing = $state<"password" | "key" | null>(null);
   let keyKept = $state(false);
-  /** The new Secret Key, while its Emergency Kit has not been saved. */
+  /** The new Secret Key, while its Secret Key has not been saved. */
   let newKey = $state("");
   let done = $state("");
 

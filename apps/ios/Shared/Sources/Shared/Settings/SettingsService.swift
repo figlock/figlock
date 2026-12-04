@@ -1,7 +1,7 @@
 import FigLockFFI
 import Foundation
 
-/// What Settings does to the vault and to this phone, apart from the screens: revoking a device, the Emergency Kit,
+/// What Settings does to the vault and to this phone, apart from the screens: revoking a device, the Secret Key,
 /// deleting the Drive copy. Each call is one deliberate action (ADR-0018, ADR-0022, ADR-0035).
 public struct SettingsService: Sendable {
     public enum Failure: Error, Equatable, Sendable {
@@ -199,7 +199,7 @@ public struct SettingsService: Sendable {
         }
     }
 
-    // MARK: Emergency Kit
+    // MARK: Secret Key
 
     /// The Secret Key this phone keeps, or nil when it keeps none (the person stopped it, ADR-0038).
     public func keptSecretKey() -> String? {
@@ -207,7 +207,7 @@ public struct SettingsService: Sendable {
         return try? keeper.secretKey(vaultId: id)
     }
 
-    /// The Emergency Kit as a one page PDF, dated today, for the kept Secret Key.
+    /// The Secret Key as a one page PDF, dated today, for the kept Secret Key.
     public func emergencyKit(storage: String) throws -> Data {
         guard let key = keptSecretKey() else { throw Failure.secretKeyNeeded }
         let date = String(ISO8601DateFormatter().string(from: now()).prefix(10))

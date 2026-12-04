@@ -223,7 +223,7 @@ pub fn forget(confirmed: bool) -> CmdRes<()> {
 
 impl Desk {
     /// The person cannot unlock and has no way back (no other device, no Recovery Key): this Mac stops using the
-    /// vault so they can open or join one again with their Emergency Kit (`pairing-recovery.md` 6, R3). Only
+    /// vault so they can open or join one again with their Secret Key (`pairing-recovery.md` 6, R3). Only
     /// while locked. Like `forget`, it leaves the folder, the Drive copy and the kept Secret Key alone.
     pub fn forget_locked(&self, confirmed: bool) -> CmdRes<()> {
         if !confirmed {

@@ -73,7 +73,7 @@ struct SettingsView: View {
                 NavigationLink {
                     EmergencyKitView(context: context)
                 } label: {
-                    SettingsRow(symbol: "key", title: "Emergency Kit")
+                    SettingsRow(symbol: "key", title: "Secret Key")
                 }
                 NavigationLink {
                     RecoveryKeyView(context: context)

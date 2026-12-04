@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-/** `secretKey` is set only by a rotation: the new key, shown for the new Emergency Kit. */
+/** `secretKey` is set only by a rotation: the new key, shown for the new Secret Key. */
 export type Changed = { secretKey: string | null };
 
 /**

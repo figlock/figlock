@@ -25,7 +25,7 @@ export type VaultState = {
   autolockSecs: number;
   /** The vault has a Recovery Key. Only while unlocked. */
   recoveryEnabled: boolean;
-  /** The new Secret Key of a rotation whose Emergency Kit step is not finished, while unlocked. */
+  /** The new Secret Key of a rotation whose Secret Key step is not finished, while unlocked. */
   pendingKit: string | null;
   /** This Mac knows a vault but its local folder is gone: offer a way forward, ask for no credentials (FIG-118). */
   folderMissing: MissingFolder | null;
@@ -114,7 +114,7 @@ export const createVault = (storage: Storage, password: string) =>
 /** Resolves `false` when the person cancels the save dialog. */
 export const saveEmergencyKit = () => invoke<boolean>("save_emergency_kit");
 /**
- * Save the Emergency Kit again, made now from the Secret Key this Mac keeps (Touch ID or the device password
+ * Download the Secret Key again, made now from the Secret Key this Mac keeps (Touch ID or the device password
  * first). When none is kept, pass the password and the Secret Key typed from the old kit. Resolves
  * `false` when the person cancels the save dialog (FIG-134).
  */
@@ -236,10 +236,10 @@ export type Found = { name: string; items: number; lastChangeMs: number | null; 
 /** Opens the vault in `storage` with the Recovery Key code. Stores nothing. */
 export const forgotFind = (storage: Storage, code: string) =>
   invoke<Found>("forgot_find", { storage, code });
-/** Chooses the new password and makes the new Secret Key, to be saved in a new Emergency Kit. */
+/** Chooses the new password and makes the new Secret Key, to be saved in a new download. */
 export const forgotPrepare = (newPassword: string, newRecoveryKey: boolean) =>
   invoke<{ secretKey: string }>("forgot_prepare", { newPassword, newRecoveryKey });
-/** Stores the new credentials and unlocks. Needs the new Emergency Kit confirmed first. */
+/** Stores the new credentials and unlocks. Needs the new Secret Key confirmed first. */
 export const forgotCommit = (touchId: boolean) => invoke<VaultState>("forgot_commit", { touchId });
 export const forgotCancel = () => invoke<void>("forgot_cancel");
 

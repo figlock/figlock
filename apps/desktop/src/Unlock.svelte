@@ -90,8 +90,8 @@
     {#if error}<Alert>{error}</Alert>{:else if notice}<Alert tone="warning">{notice}</Alert>{/if}
     {#if vault.secretKeyStale && vault.secretKeyKept}
       <Alert tone="info">
-        Your Secret Key was changed on another device. Type the new one from that device's Emergency
-        Kit or Show Secret Key.
+        Your Secret Key was changed on another device. Type the new one from that device's
+        downloaded Secret Key or Show Secret Key.
       </Alert>
     {/if}
     <TextField
@@ -113,7 +113,7 @@
         disabled={busy !== ""}
         help={vault.secretKeyOptedOut
           ? "You stopped keeping it on this Mac, so it is asked for each time. Turn it back on in Settings after you unlock."
-          : "It is on your Emergency Kit. You can paste the whole key into any box."}
+          : "It is in your downloaded Secret Key. You can paste the whole key into any box."}
       />
     {:else}
       <p class="text-(length:--text-xs) leading-4 text-text-tertiary">

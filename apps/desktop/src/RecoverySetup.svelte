@@ -99,7 +99,7 @@
     {#if error}<Alert>{error}</Alert>{/if}
     <p class="text-text-secondary">
       If you forget your password, a Recovery Key opens the vault so you can set a new one. Anyone
-      who holds it can open your vault, so keep it apart from your password and your Emergency Kit.
+      who holds it can open your vault, so keep it apart from your password and your Secret Key.
     </p>
     <div class="flex gap-2">
       <Button onclick={onback}>{backLabel}</Button>

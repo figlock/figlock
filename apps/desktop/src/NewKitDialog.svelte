@@ -67,12 +67,12 @@
         Save your new Secret Key
       </h2>
       <p class="text-text-secondary">
-        The old Secret Key no longer opens this vault. Replace your Emergency Kit with the new one.
+        The old Secret Key no longer opens this vault. Replace your old Secret Key with the new one.
       </p>
     </div>
     {#if error}<Alert>{error}</Alert>{/if}
     <Alert tone="warning">
-      FigLock cannot recover this key. Keep your Emergency Kit somewhere safe, apart from your
+      FigLock cannot recover this key. Keep your Secret Key somewhere safe, apart from your
       password.
     </Alert>
     <div class="rounded-(--radius-sm) bg-surface-sunken p-4">
@@ -86,7 +86,7 @@
       </p>
       <div class="mt-3 flex gap-2">
         <Button onclick={() => (shown = !shown)}>{shown ? "Hide" : "Show"}</Button>
-        <Button onclick={saveKit}>{kitSaved ? "Saved. Save again" : "Save Emergency Kit"}</Button>
+        <Button onclick={saveKit}>{kitSaved ? "Saved. Save again" : "Download Secret Key"}</Button>
       </div>
     </div>
     <TextField

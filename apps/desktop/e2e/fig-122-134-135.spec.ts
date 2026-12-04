@@ -66,13 +66,13 @@ test.describe("a Mac the vault removed (FIG-135)", () => {
   });
 });
 
-test.describe("save the Emergency Kit again (FIG-134)", () => {
+test.describe("save the Secret Key again (FIG-134)", () => {
   test("a Mac that keeps the key saves it from Settings", async ({ page }) => {
     await openApp(page, { sync: synced });
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByTestId("settings-security").click();
     await expectAccessible(page);
-    await page.getByRole("button", { name: "Save Emergency Kit" }).click();
+    await page.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(page.getByTestId("kit-saved")).toContainText("Saved");
     const saved = await page.evaluate(() => (window as any).__core.kitsSaved as string[]);
     expect(saved).toEqual([KEY]);
@@ -82,7 +82,7 @@ test.describe("save the Emergency Kit again (FIG-134)", () => {
     await openApp(page, { sync: synced, kitDialogCancelled: true });
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByTestId("settings-security").click();
-    await page.getByRole("button", { name: "Save Emergency Kit" }).click();
+    await page.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(page.getByTestId("kit-saved")).toHaveCount(0);
     expect(await page.evaluate(() => (window as any).__core.kitsSaved.length)).toBe(0);
   });
@@ -93,19 +93,19 @@ test.describe("save the Emergency Kit again (FIG-134)", () => {
     await openApp(page, { sync: synced, keyNotKept: true });
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByTestId("settings-security").click();
-    await page.getByRole("button", { name: "Save Emergency Kit" }).click();
-    const dialog = page.getByRole("dialog", { name: "Save your Emergency Kit" });
+    await page.getByRole("button", { name: "Download Secret Key" }).click();
+    const dialog = page.getByRole("dialog", { name: "Download your Secret Key" });
     await expectAccessible(page);
 
     await dialog.getByLabel("Password").fill("not it at all");
     await dialog.getByLabel("Secret Key group 1 of 8").click();
     await page.keyboard.insertText(KEY);
-    await dialog.getByRole("button", { name: "Save kit" }).click();
+    await dialog.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(dialog.getByRole("alert")).toContainText("do not match this vault");
     expect(await page.evaluate(() => (window as any).__core.kitsSaved.length)).toBe(0);
 
     await dialog.getByLabel("Password").fill(PASSWORD);
-    await dialog.getByRole("button", { name: "Save kit" }).click();
+    await dialog.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(page.getByTestId("kit-saved")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__core.kitsSaved)).toEqual([KEY]);
   });

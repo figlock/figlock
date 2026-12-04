@@ -6,7 +6,7 @@ use qrcode::{Color, EcLevel, QrCode};
 use crate::{Error, Result};
 
 /// The modules of a QR code for `text`, one string per row of `'1'` (dark) and `'0'` (light), without the
-/// quiet zone. Error correction level M, like the Emergency Kit.
+/// quiet zone. Error correction level M, like the Secret Key.
 pub fn qr_rows(text: &str) -> Result<Vec<String>> {
     let qr = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::M).map_err(|_| Error)?;
     let width = qr.width();

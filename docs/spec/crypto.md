@@ -71,7 +71,7 @@ No other primitive may be used without an ADR and new test vectors.
 | Name | Size | Created | Stored |
 | ---- | ---- | ------- | ------ |
 | Password `pw` | user chosen | by the user | nowhere; in the user's head or password manager |
-| Secret Key `SK` | 128 bit | at vault creation | Emergency Kit (paper or file), and in each device's store whether or not quick unlock is on (ADR-0027, ADR-0034, ADR-0037: the shared OS login keychain item, or an owner-only file; deliberate releases still confirm with Touch ID or the device password when quick unlock is on) |
+| Secret Key `SK` | 128 bit | at vault creation | Secret Key (paper or file), and in each device's store whether or not quick unlock is on (ADR-0027, ADR-0034, ADR-0037: the shared OS login keychain item, or an owner-only file; deliberate releases still confirm with Touch ID or the device password when quick unlock is on) |
 | Account Unlock Key `AUK` | 256 bit | derived at each full unlock | memory only (and hardware-wrapped for quick unlock, section 8) |
 | Vault Key `VK` | 256 bit | at vault creation, random | storage, wrapped by `AUK` (and by the Recovery Key if enabled) |
 | Item key `IK` | 256 bit | per item, random | inside the vault, wrapped by `VK` |
@@ -303,7 +303,7 @@ additional unlock path. PRF is never the only root of trust (research: PRF suppo
 | ----- | ------------ | ------------------ |
 | Change password | New `pw`, new `salt`, new `AUK`; rewrap `VK`; update `vault.json` | No |
 | Change Argon2 parameters | Same as above | No |
-| Rotate Secret Key | New `SK`, new `AUK`; rewrap `VK`; `sk_gen` + 1 (9.4); new Emergency Kit | No |
+| Rotate Secret Key | New `SK`, new `AUK`; rewrap `VK`; `sk_gen` + 1 (9.4); new Secret Key | No |
 | Revoke a device | New `VK` (epoch + 1), see 9.1 | Item keys rewrapped; payload files rewritten by compaction |
 | Suspected `VK` compromise | Same as revoke | Same |
 

@@ -1753,7 +1753,7 @@ fn a_vault_that_will_not_unlock_gets_one_plain_explanation() {
     for err in [&wrong_pw, &wrong_sk] {
         for part in [
             "could not unlock",
-            "Emergency Kit",
+            "Secret Key",
             "figlock forgot",
             "figlock forget",
         ] {

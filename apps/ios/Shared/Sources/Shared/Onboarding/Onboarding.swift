@@ -108,7 +108,7 @@ public struct Onboarding: Sendable {
         /// The Secret Key, `FL1-XXXX-...`, for the "write this down" screen.
         public func secretKeyText() throws -> String { try created.secretKeyText() }
 
-        /// The Emergency Kit as a one page PDF; `date` is `YYYY-MM-DD`.
+        /// The Secret Key as a one page PDF; `date` is `YYYY-MM-DD`.
         public func emergencyKit(vaultName: String, date: String) throws -> Data {
             try created.renderKit(vaultName: vaultName, storage: "On this \(DeviceNoun.current)", created: date)
         }
@@ -320,7 +320,7 @@ public struct Onboarding: Sendable {
 
     /// "Remove this vault from this iPhone": forgets the keys, the Secret Key, Face ID, the list of remotes, the
     /// Google sign-in and the local copy of the vault. The phone's own device id (no key) is kept, so adding the
-    /// vault again shows this phone once in the device list (ADR-0044). The vault in Google Drive or an iCloud Drive folder and the Emergency Kit are never
+    /// vault again shows this phone once in the device list (ADR-0044). The vault in Google Drive or an iCloud Drive folder and the Secret Key are never
     /// touched. Afterwards `status()` is `noVault`.
     public func removeFromThisPhone() throws {
         let id = rememberedVaultId ?? { if case .ready(let id, _) = vault.status() { id } else { nil } }()

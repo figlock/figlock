@@ -251,7 +251,7 @@
         {#if view.needsUnlock}
           <Alert tone="info">
             Another device changed this vault. Lock and unlock to see everything. A new Secret Key
-            comes from the new Emergency Kit.
+            comes from the new Secret Key.
           </Alert>
           <div><Button onclick={lockToRefresh}><Icon name="lock" />Lock and unlock</Button></div>
         {/if}

@@ -185,7 +185,7 @@ test("after stopping the key being kept, the copy says the person did", async ()
 test("a kept key saves the kit after the prompt, with no key typed and a note of what it holds", async () => {
   core.saveKit.mockResolvedValue(true);
   const user = await toSettings();
-  await user.click(await screen.findByRole("button", { name: "Save Emergency Kit" }));
+  await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
   await waitFor(() => expect(core.saveKit).toHaveBeenCalledWith(undefined, undefined));
   expect((await screen.findByTestId("kit-saved")).textContent).toContain("Saved");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -194,7 +194,7 @@ test("a kept key saves the kit after the prompt, with no key typed and a note of
 test("cancelling the save dialog saves nothing and says nothing was saved", async () => {
   core.saveKit.mockResolvedValue(false);
   const user = await toSettings();
-  await user.click(await screen.findByRole("button", { name: "Save Emergency Kit" }));
+  await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
   await waitFor(() => expect(core.saveKit).toHaveBeenCalled());
   expect(screen.queryByTestId("kit-saved")).toBeNull();
 });
@@ -203,10 +203,10 @@ test("a declined prompt is shown and no kit is saved", async () => {
   core.saveKit.mockRejectedValue({
     code: "not_confirmed",
     message:
-      "The Emergency Kit was not saved because Touch ID or the device password was not confirmed.",
+      "The Secret Key was not saved because Touch ID or the device password was not confirmed.",
   });
   const user = await toSettings();
-  await user.click(await screen.findByRole("button", { name: "Save Emergency Kit" }));
+  await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
   expect(await screen.findByText(/was not saved because Touch ID/)).toBeTruthy();
   expect(screen.queryByTestId("kit-saved")).toBeNull();
 });
@@ -214,13 +214,13 @@ test("a declined prompt is shown and no kit is saved", async () => {
 test("a Mac that keeps no key makes the kit from the password and key typed, checked by the app core", async () => {
   core.vaultState.mockResolvedValue({ ...notKept, quickUnlock: false });
   const user = await toSettings();
-  await user.click(await screen.findByRole("button", { name: "Save Emergency Kit" }));
-  const dialog = await screen.findByRole("dialog", { name: "Save your Emergency Kit" });
+  await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
+  const dialog = await screen.findByRole("dialog", { name: "Download your Secret Key" });
   expect(core.saveKit).not.toHaveBeenCalled();
 
   // An incomplete key never reaches the app core.
   await user.type(within(dialog).getByLabelText("Password"), "correct horse");
-  await user.click(within(dialog).getByRole("button", { name: "Save kit" }));
+  await user.click(within(dialog).getByRole("button", { name: "Download Secret Key" }));
   expect(await within(dialog).findByText(/looks incomplete/)).toBeTruthy();
   expect(core.saveKit).not.toHaveBeenCalled();
 
@@ -230,16 +230,16 @@ test("a Mac that keeps no key makes the kit from the password and key typed, che
   });
   await user.click(within(dialog).getByLabelText("Secret Key group 1 of 8"));
   await user.paste(KEY);
-  await user.click(within(dialog).getByRole("button", { name: "Save kit" }));
+  await user.click(within(dialog).getByRole("button", { name: "Download Secret Key" }));
   expect(await within(dialog).findByText(/do not match this vault/)).toBeTruthy();
   // The same message is not also shown in the page behind the dialog.
   expect(screen.getAllByText(/do not match this vault/, { ignore: "[inert] *" })).toHaveLength(1);
   expect(core.saveKit).toHaveBeenCalledWith("correct horse", KEY);
 
   core.saveKit.mockResolvedValueOnce(true);
-  await user.click(within(dialog).getByRole("button", { name: "Save kit" }));
+  await user.click(within(dialog).getByRole("button", { name: "Download Secret Key" }));
   expect((await screen.findByTestId("kit-saved")).textContent).toContain("Saved");
-  expect(screen.queryByRole("dialog", { name: "Save your Emergency Kit" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Download your Secret Key" })).toBeNull();
 });
 
 test("keeping it again types nothing when the window holds the key", async () => {

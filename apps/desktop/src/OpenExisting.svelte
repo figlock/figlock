@@ -61,7 +61,7 @@
     <SecretKeyField
       bind:value={secretKey}
       error={fieldError.key}
-      help="It is on your Emergency Kit. You can paste the whole key into any box."
+      help="It is in your downloaded Secret Key. You can paste the whole key into any box."
     />
     {#if touchAvailable}<TouchIdOption bind:checked={touchId} />{/if}
     <div class="flex gap-2">

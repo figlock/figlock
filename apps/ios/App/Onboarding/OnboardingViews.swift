@@ -113,7 +113,7 @@ struct SecretKeyView: View {
                 Text("Copied. The clipboard clears in 30 s")
                     .font(FLFont.ui(FLText.sm, relativeTo: .footnote)).foregroundStyle(FLColor.success)
             }
-            Button("Continue to Emergency Kit") {
+            Button("Continue to Secret Key") {
                 model.secretKeyShown = false
                 model.path.append(.kit)
             }
@@ -127,13 +127,13 @@ struct KitView: View {
 
     var body: some View {
         Screen(
-            title: "Save your Emergency Kit", step: "Step 3 of 5",
+            title: "Download your Secret Key", step: "Step 3 of 5",
             subtitle: "Print it or keep it offline."
         ) {
             if let url = model.kitURL {
                 KitShareButton(
                     url: url, onOpen: { model.kitOpened = true },
-                    label: { Label("Save Emergency Kit", systemImage: "square.and.arrow.up") }
+                    label: { Label("Download Secret Key", systemImage: "square.and.arrow.up") }
                 )
                 .buttonStyle(PrimaryActionStyle())
                 if model.kitOpened {
@@ -141,7 +141,7 @@ struct KitView: View {
                         .buttonStyle(SecondaryActionStyle())
                 }
             } else {
-                Notice(text: "FigLock could not make the Emergency Kit. Go back and try again.", isError: true)
+                Notice(text: "FigLock could not download the Secret Key. Go back and try again.", isError: true)
             }
         }
         .task { model.prepareKit() }
@@ -155,7 +155,7 @@ struct VerifyView: View {
         Screen(
             title: "Check that you saved it", step: "Step 4 of 5",
             subtitle:
-                "Type the last two groups of your Secret Key from your Emergency Kit."
+                "Type the last two groups of your Secret Key from your downloaded copy."
         ) {
             LabeledField(label: "Last two groups of your Secret Key") {
                 TextField("XXXX-XXXX", text: $model.verification)
@@ -271,7 +271,10 @@ struct DriveOpenView: View {
                     "FigLock found one vault in \(model.source == .drive ? "your Google Drive" : "that folder"). It was last changed at revision \(found.revision)."
                 )
                 .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
-                LabeledField(label: "Secret Key", hint: "From your Emergency Kit. Needed once on each new device.") {
+                LabeledField(
+                    label: "Secret Key",
+                    hint: "From your downloaded Secret Key. Needed once on each new device."
+                ) {
                     KeyInputField("FL1-...", text: $model.typedSecretKey)
                         .font(FLFont.mono(FLText.md))
                 }

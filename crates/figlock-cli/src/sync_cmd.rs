@@ -483,7 +483,7 @@ pub fn status(json: bool) -> Res<()> {
     }
     if key_changed {
         println!(
-            "Your Secret Key was changed on another device. The next command that unlocks the vault asks for the new one; type it from that device's Emergency Kit or `figlock secret-key show`."
+            "Your Secret Key was changed on another device. The next command that unlocks the vault asks for the new one; type it from that device's downloaded Secret Key or `figlock secret-key show`."
         );
     }
     Ok(())

@@ -46,7 +46,7 @@ extension OnboardingModel {
 
     func openFromRemote() async {
         guard secretKeyLooksValid else {
-            errorText = "That Secret Key is not well formed. It starts with FL1- and is on your Emergency Kit."
+            errorText = "That Secret Key is not well formed. It starts with FL1- and is in your downloaded Secret Key."
             return
         }
         await run {

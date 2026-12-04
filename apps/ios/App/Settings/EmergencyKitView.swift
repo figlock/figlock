@@ -1,7 +1,7 @@
 import Shared
 import SwiftUI
 
-/// The Secret Key and the Emergency Kit (`design/prototypes/ios`, "secret-key"). Showing the key and saving the kit
+/// the Secret Key (`design/prototypes/ios`, "secret-key"). Showing the key and saving the kit
 /// both need Face ID or the passcode; the key hides itself after 10 seconds.
 struct EmergencyKitView: View {
     let context: SettingsContext
@@ -28,7 +28,7 @@ struct EmergencyKitView: View {
                     keyRow
                 } else {
                     Label(
-                        "This \(DeviceNoun.current) does not keep your Secret Key. Find it on your saved Emergency Kit, or on another device that keeps it.",
+                        "This \(DeviceNoun.current) does not keep your Secret Key. Find it in your downloaded copy, or on another device that keeps it.",
                         systemImage: "info.circle"
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
@@ -47,7 +47,7 @@ struct EmergencyKitView: View {
                 Section {
                     if let url = reveal.kitFile {
                         KitShareButton(url: url) {
-                            Label("Save the kit", systemImage: "square.and.arrow.up")
+                            Label("Download Secret Key", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
                         }
                         .buttonStyle(PrimaryActionStyle())
@@ -57,14 +57,14 @@ struct EmergencyKitView: View {
                         Button {
                             Task { failed = await reveal.prepareKit(storage: context.storageLabel) == nil }
                         } label: {
-                            Label("Make a new copy", systemImage: "doc.badge.arrow.up")
+                            Label("Download a new copy", systemImage: "doc.badge.arrow.up")
                                 .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
                         }
                         .buttonStyle(SecondaryActionStyle())
                         .disabled(reveal.blockedReason != nil)
                     }
                 } header: {
-                    Text("Emergency Kit")
+                    Text("Download")
                 } footer: {
                     Text("This document contains your Secret Key and onboarding steps.")
                 }
@@ -72,7 +72,7 @@ struct EmergencyKitView: View {
                 .listRowInsets(EdgeInsets())
             }
             if failed {
-                Notice(text: "The kit could not be made. Try again.", isError: true)
+                Notice(text: "The Secret Key could not be downloaded. Try again.", isError: true)
                     .listRowBackground(Color.clear)
             }
         }
@@ -85,7 +85,7 @@ struct EmergencyKitView: View {
             if phase != .active { reveal.cleanUpForScenePhase(isBackground: phase == .background) }
         }
         .onDisappear { reveal.cleanUp() }
-        // The Emergency Kit view is blocked while the screen is shared: the key and the kit go, with the reason.
+        // The Secret Key view is blocked while the screen is shared: the key and the kit go, with the reason.
         .onChange(of: screens.exposure) { reveal.exposureChanged() }
         .onAppear { reveal.exposureChanged() }
     }

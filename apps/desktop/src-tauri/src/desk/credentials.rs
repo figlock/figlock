@@ -1,7 +1,7 @@
 //! Changing the password and rotating the Secret Key without revoking a device (ADR-0022, ADR-0027).
 //! Both rewrap the same vault key under new credentials, so they ask for the password and Secret Key
 //! again instead of trusting an open session. A rotation keeps the new key here until the person has saved the
-//! new Emergency Kit; other devices find out at their next unlock (`settings_changed`) and ask for the new key.
+//! new Secret Key; other devices find out at their next unlock (`settings_changed`) and ask for the new key.
 
 use figlock_core::{CredentialChange, SecretKey, Vault};
 use figlock_session::session::now_ms;
@@ -15,7 +15,7 @@ use super::{CmdError, CmdRes, Desk, MIN_PASSWORD_CHARS, Reissued};
 #[derive(Serialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Changed {
-    /// The new Secret Key, shown for the Emergency Kit. Only set by a rotation.
+    /// The new Secret Key, shown for the Secret Key. Only set by a rotation.
     pub secret_key: Option<String>,
 }
 
@@ -123,7 +123,7 @@ impl Desk {
         Ok(Changed { secret_key: shown })
     }
 
-    /// Close the new-Emergency-Kit step. Refused until the person typed the end of the new key back.
+    /// Close the new-Secret-Key step. Refused until the person typed the end of the new key back.
     pub fn end_rotation(&self) -> CmdRes<()> {
         let mut inner = self.inner();
         match inner.reissued.as_ref() {

@@ -1,6 +1,6 @@
 # FigLock pairing and recovery specification
 
-Status: draft v1 (FIG-18). Defines how a new device joins a vault, what the Emergency Kit contains, every
+Status: draft v1 (FIG-18). Defines how a new device joins a vault, what the Secret Key contains, every
 supported recovery path and the optional Recovery Key, and how a device is revoked.
 Keys and primitives are in `crypto.md`; storage layout and sync in `sync.md`.
 
@@ -21,7 +21,7 @@ The words MUST, SHOULD and MAY are used as in RFC 2119.
 | Trusted device `T` | a device that is paired, unlocked and holds the vault key in memory |
 | New device `N` | the device being added |
 | Invite | a one-time, short-lived offer created on `T`, shown as a short code and QR |
-| Emergency Kit | printable document holding the Secret Key and how to use it |
+| Secret Key | printable document holding the Secret Key and how to use it |
 | Recovery Key `RK` | optional asymmetric key pair that can unwrap the Vault Key when the password is lost |
 
 ## 3. Device pairing
@@ -30,7 +30,7 @@ The words MUST, SHOULD and MAY are used as in RFC 2119.
 
 To open the vault `N` needs three things: access to the storage (the same Google Drive account, folder or
 sync service), the password (typed by the user), and the Secret Key. Pairing delivers the third.
-Alternatively the user types the Secret Key from the Emergency Kit and skips pairing (section 3.5).
+Alternatively the user types the Secret Key from the downloaded copy and skips pairing (section 3.5).
 
 ### 3.2 Flow (online, with a trusted device)
 
@@ -124,7 +124,7 @@ Properties:
 ### 3.5 Pairing without a trusted device
 
 If no trusted device is available, the user types the password and the Secret Key from the
-Emergency Kit on `N`. `N` derives `AUK` and unwraps `VK`, derives the authority key, creates its own device
+Secret Key on `N`. `N` derives `AUK` and unwraps `VK`, derives the authority key, creates its own device
 record and signs it (any holder of `VK` can). The user is told the vault now has a new device and sees it
 in the device list on the next sync, from where it can be revoked.
 
@@ -182,7 +182,7 @@ in the device list on the next sync, from where it can be revoked.
    copy yet: "Keep reading my copy" is how to get at the data there, and `figlock export` reads it from the CLI.
    iPhone and iPad: after every sync and unlock the app reads the stored `vault.json`; when its `revoked` list names this device (a hint only, step 7) the session refuses every write (`DeviceRemoved`), edit, delete and restore controls turn off, and a banner on every screen shows the message with "Remove vault from this iPhone" (join again from the first screen with a new invite). Reading keeps working (FIG-318).
 
-## 5. Emergency Kit
+## 5. Secret Key
 
 The kit is a printable PDF or a file the user can save, produced at vault creation, whenever the Secret Key is
 rotated (FIG-31), and **on demand** (FIG-134): it is a pure function of the vault name, the storage label, a
@@ -193,8 +193,8 @@ Contents:
 - Title, product name and a version marker `FL-KIT-1`.
 - The Secret Key in the display format of `crypto.md` 4.1, in the mono font with groups, plus a QR code of
   the same string.
-- The vault name, the storage in use (for example "Google Drive, account name") and the date the kit was made ("Kit made", not
-  when the vault was), so the user knows what the kit belongs to and which copy is the newest. No password, no `VK`, no other key.
+- The vault name, the storage in use (for example "Google Drive, account name") and the date the Secret Key was downloaded ("Downloaded", not
+  when the vault was), so the user knows what the Secret Key belongs to and which copy is the newest. No password, no `VK`, no other key.
 - Plain-language steps: install FigLock, choose the storage, sign in, type the password, type or scan
   the Secret Key.
 - A blank line labelled "Password (optional, write it elsewhere)" with a warning against storing it
@@ -206,11 +206,11 @@ Forced verification (MUST, vault creation and each new kit):
 
 1. After the kit is shown or saved, the user is asked to re-enter the last two groups of the Secret Key from
    the saved or printed copy. Copy and paste is allowed, because the user may check a PDF.
-2. The vault does not finish creation until this passes. "Skip" exists but leaves a banner "Emergency Kit
+2. The vault does not finish creation until this passes. "Skip" exists but leaves a banner "Secret Key
    not confirmed" in the app, and quick unlock is not offered until confirmed.
 3. A new kit invalidates the old one when the Secret Key rotates; the app says so and lists the date.
 
-**On demand (FIG-134).** Settings, Secret Key has "Save Emergency Kit", and the CLI has
+**On demand (FIG-134).** Settings, Secret Key has "Download Secret Key", and the CLI has
 `figlock secret-key kit <path>`. Both read the kept Secret Key behind the same gate as Show Secret Key (Touch
 ID or the device password, or none when quick unlock is off, ADR-0037),
 render the PDF in memory and write it only to the path the person picks, owner-only and never over an existing
@@ -227,12 +227,12 @@ except by explicit user action, and the clipboard clears after 30 seconds.
 | # | Situation | Recoverable? | How |
 | - | --------- | ------------ | --- |
 | R1 | Forgot the password, a paired device is unlocked or has quick unlock | Yes | On `T`: Settings > Change password. The user proves presence with biometrics; `T` rewraps `VK` under a new `AUK` (`crypto.md` 9). No data re-encrypted. Optionally rotate the Secret Key and make a new kit. |
-| R2 | Forgot the password, no usable device, has the Emergency Kit, Recovery Key set up | Yes | Use `RK` (section 7): recover `VK`, set a new password and Secret Key, publish a new kit |
+| R2 | Forgot the password, no usable device, has the Secret Key, Recovery Key set up | Yes | Use `RK` (section 7): recover `VK`, set a new password and Secret Key, publish a new kit |
 | R3 | Forgot the password, no usable device, no Recovery Key | **No** | The `VK` is only wrapped under `AUK`; without the password it cannot be derived. The app says this at setup and in the kit. |
 | R4 | Lost the Secret Key, knows the password, has a paired device | Yes | On `T`: show the Secret Key (biometrics), or rotate it and make a new kit |
-| R9 | The Secret Key was rotated on another device (`sk_gen` in `vault.json` is higher than the kept key's, `crypto.md` 9.4) | Yes | The unlock screen says so before anything is typed and asks for the new key (from that device's Emergency Kit or Show Secret Key); one entry is kept and not asked again. A running app shows a banner with Update now, the CLI says it on the next command and in `figlock sync status`. A wrong password never asks for the Secret Key. |
+| R9 | The Secret Key was rotated on another device (`sk_gen` in `vault.json` is higher than the kept key's, `crypto.md` 9.4) | Yes | The unlock screen says so before anything is typed and asks for the new key (from that device's downloaded Secret Key or Show Secret Key); one entry is kept and not asked again. A running app shows a banner with Update now, the CLI says it on the next command and in `figlock sync status`. A wrong password never asks for the Secret Key. |
 | R5 | Lost the Secret Key, knows the password, no device, no Recovery Key | **No** | Same reason as R3 |
-| R6 | Lost every device, has password and Emergency Kit | Yes | Install FigLock on a new device, sign in to the storage, type the password and the Secret Key (section 3.5), and optionally revoke the lost ones |
+| R6 | Lost every device, has password and Secret Key | Yes | Install FigLock on a new device, sign in to the storage, type the password and the Secret Key (section 3.5), and optionally revoke the lost ones |
 | R7 | Storage account lost or wiped | Yes, if any device is left | Any device re-uploads its local copy (`sync.md` 8, rollback); with no device and no copy it is lost |
 | R8 | Device stolen | Yes | Revoke it (section 4), rotate the password and Secret Key if it was unlocked |
 
@@ -241,7 +241,7 @@ Secret Key" on its unlock screen, not only on first run. It lists R1 (change the
 device), R2 (opens the Recovery Key flow for this device's own vault, which keeps the same device identity and
 asks for no storage), R3 and R5 (says plainly that without a device or a Recovery Key the vault cannot be opened and
 that FigLock has no way to reset it, and offers "Remove this vault from this Mac", which leaves the folder, the
-storage copy and the kept Secret Key alone), and R4 (the Emergency Kit, or Show Secret Key on another device).
+storage copy and the kept Secret Key alone), and R4 (the Secret Key, or Show Secret Key on another device).
 
 A device keeps the Secret Key whether or not quick unlock is on (ADR-0034), so R9 is the only time a person who
 has the vault on this device types it again. Rotation on a device updates its own kept key and `sk_gen` in the
@@ -281,7 +281,7 @@ to give several people recovery. This number is kept so references to 7.3 and 7.
 2. They type the code. The app reads `rk_priv` from it and opens `wrapped_vk_rk`.
 3. It derives the authority key, shows what it found (vault name, number of items, last change), and asks
    for a **new password**. A new Secret Key is generated, `AUK` derived, `VK` rewrapped, `vault.json`
-   re-signed, and the old Secret Key is invalidated. A new Emergency Kit is produced and verified.
+   re-signed, and the old Secret Key is invalidated. A new Secret Key is produced and verified.
 4. It offers to rotate `RK` (new key pair, new code) because the old ones were just used on a device the
    user may not fully trust; this is the default.
 5. It recommends revoking all other devices and re-pairing them, since whoever held the old credentials may
@@ -302,9 +302,9 @@ revoke devices that are not trusted.
 
 ### 7.4 Risks stated to the user
 
-- Anyone who has the code can open the vault without the password. It should be kept apart from the Emergency Kit
+- Anyone who has the code can open the vault without the password. It should be kept apart from the downloaded Secret Key
   and from the password, in a place only the owner can reach.
-- The Recovery Key does not replace a good Emergency Kit; it covers the case where the password is lost.
+- The Recovery Key does not replace a good Secret Key; it covers the case where the password is lost.
 
 ## 8. Failure and abuse handling
 
@@ -316,13 +316,13 @@ revoke devices that are not trusted.
 - **Malicious `.inv` or `.req` files in `inbox/`.** Treated as untrusted input: size limits (16 KiB),
   strict CBOR parsing, fuzzed (`sync.md` 12), and never applied without a valid seal.
 - **A kit photographed.** The Secret Key alone is not enough without the password; the app says so and
-  recommends rotating the Secret Key if a kit is lost.
+  recommends rotating the Secret Key if a Secret Key is lost.
 
 ## 9. Required tests and vectors (FIG-20)
 
 1. Invite: `invite_id`, `K_req`, `K_resp` from fixed `s`, `Et`, `En`; request and response seal/open; wrong
    `s` fails; swapped `Et_pub` fails; expired and reused invite refused.
-2. Emergency Kit content check (no password, correct Secret Key encoding); verify step accepts and
+2. Secret Key content check (no password, correct Secret Key encoding); verify step accepts and
    rejects the right and wrong groups.
 3. `seal_to` round trip; rewrap of `VK` for `rk_pub` after rotation without `rk_priv`.
 4. Recovery R1, R2, R6 end to end in a test harness with two simulated devices; R3 and R5 fail with the

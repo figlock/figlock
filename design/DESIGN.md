@@ -24,7 +24,7 @@ The logo, wordmark and app icons live in `design/logo/` (section 7.1).
 - Calm in errors: say what happened and what to do next. Never blame the user, never use exclamation marks,
   never use fear language ("hackers", "danger"). Use "can't" and "won't", not "unable to".
 - Sentence case everywhere (buttons, titles, menus). No em dash character; use a plain dash `-`.
-- Use the product's own terms consistently: **vault**, **item**, **Secret Key**, **Emergency Kit**,
+- Use the product's own terms consistently: **vault**, **item**, **Secret Key**, **Secret Key**,
   **device**, **agent**, **grant** (an approval for an agent), **broker**. Do not say "account", "login" for
   the whole product, or "password" when the item is a token.
 - The secret that opens the vault is the **password**, never "master password". Its pair is the **Secret Key**.
@@ -160,7 +160,7 @@ fingerprint arches on a blue rounded square (ADR-0033), and a wordmark set in Fi
   pressure the user, no dark patterns.
 - **Search.** Always one keystroke away (`/` or Cmd+K on desktop, pull down on mobile). Results update as the
   user types, show why an item matched (alias, domain, typo-corrected), and never display secret values.
-- **Emergency Kit and Secret Key.** Printed layout uses the mono font with grouping and a clear
+- **Secret Key.** Printed layout uses the mono font with grouping and a clear
   "Keep this safe, it is shown only once" notice. Creation requires a "verify you saved it" step
   (re-enter the last group).
 - **Destructive actions** (delete item, revoke device, reset vault) name the object, describe the effect in
@@ -223,7 +223,7 @@ Rules for native shells:
 - Prototypes are references, not shipped code. Implementations live in `packages/ui` and the native apps.
 - The key screens prototype (FIG-23) is `design/prototypes/key-screens/index.html`. It has toggles for
   screen, light or dark, and desktop (1280 x 800) or iPhone (390 x 844). It covers unlock, list and search,
-  item detail, the agent approval sheet, device pairing, the Emergency Kit, settings, and one empty and one
+  item detail, the agent approval sheet, device pairing, the Secret Key, settings, and one empty and one
   error state. Build the real screens from it and from this file, not the other way round.
 - Never import real vault data or personal details into OpenDesign. Use made-up sample items only.
 

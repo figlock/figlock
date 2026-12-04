@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The system share sheet for the Emergency Kit PDF, without Copy (FIG-218). The kit holds the Secret Key, and
+/// The system share sheet for the Secret Key PDF, without Copy (FIG-218). The kit holds the Secret Key, and
 /// Copy would put the whole PDF on the general pasteboard, where other apps and Universal Clipboard can read it.
 /// Save to Files, Print, AirDrop and the other destinations stay.
 struct KitShareSheet: UIViewControllerRepresentable {

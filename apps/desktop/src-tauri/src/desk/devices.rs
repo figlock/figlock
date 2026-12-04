@@ -52,7 +52,7 @@ pub(super) fn revoke_credentials_error(from: KeyFrom) -> CmdError {
         KeyFrom::Held => wrong_password(),
         KeyFrom::Kept => CmdError::new(
             "needs_secret_key",
-            "The kept Secret Key or the password did not open the vault. If the password is right, the Secret Key was changed: type the new one from your Emergency Kit.",
+            "The kept Secret Key or the password did not open the vault. If the password is right, the Secret Key was changed: type the new one from your downloaded Secret Key.",
         ),
     }
 }
@@ -85,7 +85,7 @@ impl Desk {
             .ok_or_else(|| {
                 CmdError::new(
                     "needs_secret_key",
-                    "Type your Secret Key from your Emergency Kit to continue.",
+                    "Type your Secret Key from your downloaded copy to continue.",
                 )
             })?;
         Ok((key, KeyFrom::Kept))

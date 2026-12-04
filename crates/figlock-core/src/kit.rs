@@ -1,4 +1,4 @@
-//! The Emergency Kit PDF and its forced verification step (`pairing-recovery.md` 5).
+//! The Secret Key PDF and its forced verification step (`pairing-recovery.md` 5).
 //!
 //! Pure: [`render_kit`] returns the bytes and the caller decides where they go. Nothing here writes a file,
 //! reads the clock or logs. The kit holds the Secret Key and nothing else secret: no password, no
@@ -105,14 +105,14 @@ const STEPS: [&str; 5] = [
 ];
 
 const NOTICES: [&str; 5] = [
-    "Anyone who holds this kit AND knows your password can open your vault.",
-    "Keep the kit somewhere safe and apart from your password.",
+    "Anyone who holds this Secret Key AND knows your password can open your vault.",
+    "Keep this Secret Key somewhere safe and apart from your password.",
     "FigLock has no server and cannot reset a lost password or Secret Key.",
     "If you lose the password and have no Recovery Key set up, your data cannot be recovered.",
-    "If this kit is lost or photographed, rotate your Secret Key and print a new kit.",
+    "If this is lost or photographed, rotate your Secret Key and download a new one.",
 ];
 
-/// Render the Emergency Kit as a one-page PDF.
+/// Render the Secret Key as a one-page PDF.
 ///
 /// The bytes contain the Secret Key, so they are returned in a zeroizing buffer. The caller writes them only
 /// to the path the user chose and never uploads, logs or copies them on its own (`pairing-recovery.md` 5).
@@ -132,7 +132,7 @@ pub fn render_kit(info: &KitInfo, secret_key: &SecretKey) -> Result<Zeroizing<Ve
     };
     let mut y = PAGE_H - MARGIN - 18.0;
 
-    p.text("F2", 24.0, MARGIN, y, "FigLock Emergency Kit");
+    p.text("F2", 24.0, MARGIN, y, "FigLock Secret Key");
     p.text("F1", 10.0, PAGE_W - MARGIN - 50.0, y + 2.0, KIT_VERSION);
     y -= 38.0;
 
@@ -169,12 +169,12 @@ pub fn render_kit(info: &KitInfo, secret_key: &SecretKey) -> Result<Zeroizing<Ve
     colors.fill(Color::Light);
     y = top - side - 4.0 * QR_MODULE - 18.0;
 
-    p.text("F2", 12.0, MARGIN, y, "This kit belongs to");
+    p.text("F2", 12.0, MARGIN, y, "This Secret Key belongs to");
     y -= 18.0;
     for (k, v) in [
         ("Vault", name.as_str()),
         ("Storage", storage.as_str()),
-        ("Kit made", info.created),
+        ("Downloaded", info.created),
     ] {
         p.text("F2", 10.0, MARGIN, y, k);
         p.text("F1", 10.0, MARGIN + 60.0, y, v);
@@ -205,7 +205,7 @@ pub fn render_kit(info: &KitInfo, secret_key: &SecretKey) -> Result<Zeroizing<Ve
         9.0,
         MARGIN,
         y,
-        "Do not store your password with this kit.",
+        "Do not store your password with this Secret Key.",
     );
     y -= 30.0;
 

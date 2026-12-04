@@ -147,7 +147,7 @@ test("rotating the key shows the new key and cannot be closed until it is confir
   expect(within(dialog).getByTestId("new-secret-key").textContent).toContain("8888");
 
   core.saveEmergencyKit.mockResolvedValue(true);
-  await user.click(within(dialog).getByRole("button", { name: "Save Emergency Kit" }));
+  await user.click(within(dialog).getByRole("button", { name: "Download Secret Key" }));
   expect(await within(dialog).findByRole("button", { name: /Saved/ })).toBeTruthy();
 
   // A wrong confirmation keeps the step open and does not end the rotation.
