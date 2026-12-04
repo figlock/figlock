@@ -32,27 +32,10 @@ struct LockScreen: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: FLSpace.s4) {
-                    brand
-                    VStack(alignment: .leading, spacing: FLSpace.s2) {
-                        Text(showPasswordFields ? "Enter your password" : "Welcome back")
-                            .font(FLFont.ui(FLText.xl3, weight: FLWeight.bold, relativeTo: .title1))
-                            .foregroundStyle(FLColor.text).accessibilityAddTraits(.isHeader)
-                        Text(showPasswordFields ? "Unlocking your vault." : "Unlock your vault to continue.")
-                            .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
-                    }
-                    .padding(.top, FLSpace.s4)
-                    if let message { Notice(text: message.text, isError: message.isError) }
-                    if showPasswordFields {
-                        passwordFields
-                    } else if working {
-                        scanning
-                    }
-                    Spacer(minLength: FLSpace.s6)
-                    actions
+                Group {
+                    if showPasswordFields { passwordLayout } else { restingLayout }
                 }
                 .padding(.horizontal, FLSpace.s4)
-                .padding(.top, FLSpace.s6)
                 .padding(.bottom, FLSpace.s4)
                 .flFormColumn()
                 .frame(minHeight: proxy.size.height)
@@ -74,6 +57,44 @@ struct LockScreen: View {
             default: break
             }
         }
+    }
+
+    /// The screen as it first shows, with Face ID ready: the logo and name in the middle as on the welcome screen, the
+    /// actions at the foot. Tapping Use password swaps it for `passwordLayout`.
+    private var restingLayout: some View {
+        VStack(spacing: FLSpace.s4) {
+            Spacer(minLength: FLSpace.s8)
+            FigLockLogo(size: 88)
+            Text("Welcome back").font(FLFont.ui(FLText.xl3, weight: FLWeight.bold, relativeTo: .title1))
+                .foregroundStyle(FLColor.text).accessibilityAddTraits(.isHeader)
+            Text("Unlock your vault to continue.")
+                .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
+                .multilineTextAlignment(.center)
+            if let message { Notice(text: message.text, isError: message.isError) }
+            if working { scanning }
+            Spacer(minLength: FLSpace.s6)
+            actions
+        }
+    }
+
+    /// The password form, with the brand at the top left (unlock B).
+    private var passwordLayout: some View {
+        VStack(alignment: .leading, spacing: FLSpace.s4) {
+            brand
+            VStack(alignment: .leading, spacing: FLSpace.s2) {
+                Text("Enter your password")
+                    .font(FLFont.ui(FLText.xl3, weight: FLWeight.bold, relativeTo: .title1))
+                    .foregroundStyle(FLColor.text).accessibilityAddTraits(.isHeader)
+                Text("Unlocking your vault.")
+                    .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
+            }
+            .padding(.top, FLSpace.s4)
+            if let message { Notice(text: message.text, isError: message.isError) }
+            passwordFields
+            Spacer(minLength: FLSpace.s6)
+            actions
+        }
+        .padding(.top, FLSpace.s6)
     }
 
     /// The logo and name at the top left (`design/prototypes/first-run-unlock`, unlock B).
