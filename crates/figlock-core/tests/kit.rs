@@ -166,7 +166,7 @@ fn kit_content_matches_the_spec() {
     assert!(has(&sk.format()), "Secret Key in the display format");
     assert!(has(INFO.vault_name) && has(INFO.storage) && has(INFO.created));
     assert!(has("Password (optional, write it elsewhere)"));
-    assert!(has_part("Do not store your password with this kit"));
+    assert!(has_part("Do not store your password with this Secret Key"));
     assert!(has_part("Install FigLock") && has_part("sign in") && has_part("password"));
     assert!(has_part("Secret Key"));
     assert!(has_part("cannot reset a lost password or Secret Key"));
