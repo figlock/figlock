@@ -271,7 +271,10 @@ struct DriveOpenView: View {
                     "FigLock found one vault in \(model.source == .drive ? "your Google Drive" : "that folder"). It was last changed at revision \(found.revision)."
                 )
                 .font(FLFont.ui(FLText.md)).foregroundStyle(FLColor.textSecondary)
-                LabeledField(label: "Secret Key", hint: "From your downloaded Secret Key. Needed once on each new device.") {
+                LabeledField(
+                    label: "Secret Key",
+                    hint: "From your downloaded Secret Key. Needed once on each new device."
+                ) {
                     KeyInputField("FL1-...", text: $model.typedSecretKey)
                         .font(FLFont.mono(FLText.md))
                 }

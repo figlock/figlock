@@ -90,8 +90,8 @@
     {#if error}<Alert>{error}</Alert>{:else if notice}<Alert tone="warning">{notice}</Alert>{/if}
     {#if vault.secretKeyStale && vault.secretKeyKept}
       <Alert tone="info">
-        Your Secret Key was changed on another device. Type the new one from that device's downloaded
-        Secret Key or Show Secret Key.
+        Your Secret Key was changed on another device. Type the new one from that device's
+        downloaded Secret Key or Show Secret Key.
       </Alert>
     {/if}
     <TextField
