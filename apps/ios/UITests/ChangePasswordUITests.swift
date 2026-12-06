@@ -1,6 +1,6 @@
 import XCTest
 
-/// FIG-346: Settings > Master password against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`),
+/// FIG-346: Settings > Password and keys > Change password against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`),
 /// which keeps its Secret Key. Runs on an iPhone and an iPad. Every value here is made up.
 @MainActor
 final class ChangePasswordUITests: XCTestCase {
@@ -35,11 +35,14 @@ final class ChangePasswordUITests: XCTestCase {
         let settings = isPad ? app.buttons["sidebar-settings"] : app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
         settings.tap()
-        let row = app.buttons["settings-master-password"]
-        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp() }
+        let hub = app.buttons["settings-password-and-keys"]
+        for _ in 0..<4 where !hub.exists || !hub.isHittable { app.swipeUp() }
+        XCTAssertTrue(hub.waitForExistence(timeout: 10))
+        hub.tap()
+        let row = app.buttons["settings-change-password"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.navigationBars["Master password"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Password"].waitForExistence(timeout: 10))
 
         let save = app.buttons["change-password-save"]
         XCTAssertFalse(save.isEnabled, "nothing typed yet")

@@ -4,7 +4,7 @@ import Testing
 
 @testable import Shared
 
-// Settings > Change master password (FIG-346, ADR-0022). Passwords and keys are generated for these tests.
+// Settings > Change password (FIG-346, ADR-0022). Passwords and keys are generated for these tests.
 
 @MainActor
 private func unlocked(_ phone: Phone) async throws -> VaultSession {

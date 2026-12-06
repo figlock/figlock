@@ -2,7 +2,7 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// The Recovery Key in Settings (ADR-0029): whether the vault has one, turning it on or replacing it, and turning it
+/// The Recovery Key in Settings > Password and keys (ADR-0029): whether the vault has one, turning it on or replacing it, and turning it
 /// off. The code is made here, shown once, checked by typing its last two groups, and only then written into the
 /// vault, so backing out at any point leaves the vault as it was. FigLock never keeps it and never shows an old one.
 @MainActor
@@ -142,82 +142,4 @@ final class RecoveryKeyModel {
             return code.split(separator: "-").suffix(2).joined(separator: "-")
         }
     #endif
-}
-
-struct RecoveryKeyView: View {
-    @State private var model: RecoveryKeyModel
-    @State private var settingUp = false
-    @State private var removing = false
-
-    init(context: SettingsContext) {
-        _model = State(initialValue: RecoveryKeyModel(context: context))
-    }
-
-    var body: some View {
-        List {
-            if let notice = model.notice {
-                Notice(text: notice, isError: false).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-            }
-            Section {
-                SettingsRow(
-                    symbol: model.hasKey ? "checkmark.shield" : "shield.slash", title: model.hasKey ? "On" : "Off",
-                    detail: model.hasKey
-                        ? "Opens your vault if you forget your password."
-                        : "Without one, a forgotten password can't be recovered.")
-            } header: {
-                Text("Recovery Key").textCase(nil)
-            } footer: {
-                Text(
-                    "FigLock can't show it again. If you lost it, make a new one."
-                )
-            }
-            .flTileRows()
-
-            Section {
-                Button {
-                    model.notice = nil
-                    model.begin()
-                    settingUp = true
-                } label: {
-                    Label(
-                        model.hasKey ? "Replace Recovery Key" : "Set up a Recovery Key",
-                        systemImage: "arrow.triangle.2.circlepath"
-                    )
-                    .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
-                }
-                if model.hasKey {
-                    Button(role: .destructive) {
-                        model.notice = nil
-                        removing = true
-                    } label: {
-                        Label("Turn off the Recovery Key", systemImage: "xmark.shield")
-                            .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
-                    }
-                    .tint(FLColor.danger)
-                }
-            }
-            .flTileRows()
-        }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(FLColor.bg)
-        .navigationTitle("Recovery Key")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { model.reload() }
-        .sheet(
-            isPresented: $settingUp,
-            onDismiss: {
-                model.cancel()
-                model.reload()
-            },
-            content: { SetUpRecoveryKeySheet(model: model) }
-        )
-        .sheet(
-            isPresented: $removing,
-            onDismiss: {
-                model.cancel()
-                model.reload()
-            },
-            content: { RemoveRecoveryKeySheet(model: model) })
-    }
 }

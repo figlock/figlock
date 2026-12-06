@@ -64,7 +64,7 @@ Sign-in is not required: FigLock has no accounts. Leave "Sign-in required" off a
 > 4. The vault opens. Use the plus button to add a login, an API token or a note. Tap an item to see it. Copy
 >    clears the clipboard after 30 seconds. Tapping the eye shows a secret (no extra prompt, the vault is already unlocked; it is
 >    refused while the screen is recorded or mirrored) and hides it after 10 seconds.
-> 5. Settings has auto-lock, the Secret Key, the Recovery Key, devices and where the vault syncs.
+> 5. Settings has auto-lock, Password and keys (change password, Secret Key, Recovery Key), devices and where the vault syncs.
 > 6. AutoFill: Settings, General, AutoFill & Passwords, turn on FigLock. It reads the vault on the phone only and
 >    needs Face ID.
 >
