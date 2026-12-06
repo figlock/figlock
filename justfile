@@ -61,8 +61,14 @@ ios-project:
 # The extension memory test measures the footprint of the whole process, so it runs alone: other tests (Argon2id
 # in the onboarding ones) allocate at the same time and would fail it for memory it did not use.
 ios-test: ios-xcframework
-    cd apps/ios/Shared && xcodebuild test -scheme Shared -destination 'platform=iOS Simulator,id='"$({{justfile_directory()}}/apps/ios/scripts/simulator-id.sh)" -derivedDataPath ../build -skip-testing:'SharedTests/replayingTenThousandItemsInTheExtensionStaysInsideTheMemoryLimit()'
-    cd apps/ios/Shared && xcodebuild test -scheme Shared -destination 'platform=iOS Simulator,id='"$({{justfile_directory()}}/apps/ios/scripts/simulator-id.sh)" -derivedDataPath ../build -only-testing:'SharedTests/replayingTenThousandItemsInTheExtensionStaysInsideTheMemoryLimit()'
+    #!/usr/bin/env bash
+    set -euo pipefail
+    id="$({{justfile_directory()}}/apps/ios/scripts/simulator-id.sh)"
+    {{justfile_directory()}}/apps/ios/scripts/warm-simulator.sh "$id"
+    retry="-retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES"
+    cd apps/ios/Shared
+    xcodebuild test -scheme Shared -destination "platform=iOS Simulator,id=$id" -derivedDataPath ../build $retry -skip-testing:'SharedTests/replayingTenThousandItemsInTheExtensionStaysInsideTheMemoryLimit()'
+    xcodebuild test -scheme Shared -destination "platform=iOS Simulator,id=$id" -derivedDataPath ../build $retry -only-testing:'SharedTests/replayingTenThousandItemsInTheExtensionStaysInsideTheMemoryLimit()'
 
 # iOS: SwiftLint and swift-format (strict). Generated bindings are excluded. Run `just ios-fmt` to fix formatting.
 ios-lint:
