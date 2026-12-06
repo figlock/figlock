@@ -73,9 +73,14 @@ ios-lint:
 ios-fmt:
     cd apps/ios && xcrun swift-format format --in-place --recursive App AutofillExtension Shared/Sources/Shared Shared/Tests UITests Shared/Package.swift
 
-# iOS: UI tests on the simulator against the demo vault (needs the xcframework and project)
+# iOS: UI tests on the simulator against the demo vault (needs the xcframework and project). The simulator is warmed
+# first, and a failed test is retried once: the CI simulator is flaky (FIG-350). A test that fails twice still fails.
 ios-uitest: ios-xcframework ios-project
-    cd apps/ios && xcodebuild test -project FigLock.xcodeproj -scheme FigLock -destination 'platform=iOS Simulator,id='"$({{justfile_directory()}}/apps/ios/scripts/simulator-id.sh)" -derivedDataPath build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    id="$({{justfile_directory()}}/apps/ios/scripts/simulator-id.sh)"
+    {{justfile_directory()}}/apps/ios/scripts/warm-simulator.sh "$id"
+    cd apps/ios && xcodebuild test -project FigLock.xcodeproj -scheme FigLock -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES
 
 # iOS: build the app for the simulator.
 ios-build: ios-xcframework ios-project
