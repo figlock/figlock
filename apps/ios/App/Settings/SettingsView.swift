@@ -24,9 +24,31 @@ struct SettingsView: View {
     @State private var confirmingRemoval = false
     @State private var removalFailed = false
     @State private var deletingEverywhere = false
+    /// Whether the App Store has a newer FigLock (FIG-348). Looked up at most once a day.
+    @State private var appUpdate = AppUpdateModel(
+        installed: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         List {
+            // Only while a newer version is listed; it is not there when the app is current.
+            if let listing = appUpdate.available {
+                Section {
+                    Button {
+                        openURL(listing.url)
+                    } label: {
+                        SettingsRow(
+                            symbol: "arrow.down.circle", title: "Update FigLock", value: listing.version)
+                    }
+                    .accessibilityIdentifier("settings-update")
+                } header: {
+                    FLSectionHeader("App")
+                } footer: {
+                    Text("Opens FigLock in the App Store.")
+                }
+                .flTileRows()
+            }
+
             // Only while FigLock is not a password provider; it goes away once the person turns it on (FIG-324).
             if context.autofill.needsSetup {
                 Section {
@@ -186,6 +208,7 @@ struct SettingsView: View {
         }
         .flTileList()
         .navigationTitle("Settings")
+        .task { await appUpdate.refreshIfDue() }
         .alert(removalTitle, isPresented: $confirmingRemoval) {
             Button("Cancel", role: .cancel) {}
             Button("Remove from this \(DeviceNoun.current)", role: .destructive) { remove() }

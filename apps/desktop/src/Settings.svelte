@@ -28,11 +28,7 @@
   let latest = $state<VaultState | null>(null);
 
   const updateValue = $derived(
-    updates.view?.state === "ready"
-      ? "Restart to update"
-      : updates.view?.state === "available"
-        ? "Update available"
-        : "",
+    updates.view?.state === "ready" ? "Restart to update" : (updates.view?.version ?? ""),
   );
 </script>
 
@@ -68,13 +64,15 @@
     <SettingsGroup title="General">
       <AppearanceRow />
       <AutoLockPanel />
-      <SettingsRow
-        icon="download"
-        title="Updates"
-        testid="settings-updates"
-        value={updateValue}
-        onclick={() => nav.go({ p: "settings", page: "updates" })}
-      />
+      {#if updates.pending}
+        <SettingsRow
+          icon="download"
+          title="Update FigLock"
+          testid="settings-updates"
+          value={updateValue}
+          onclick={() => nav.go({ p: "settings", page: "updates" })}
+        />
+      {/if}
     </SettingsGroup>
 
     <SettingsGroup title="This vault">

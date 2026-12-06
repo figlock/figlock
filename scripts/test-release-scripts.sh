@@ -262,6 +262,21 @@ if python3 -c "import json;n=json.load(open('$r/latest.json'))['notes'];assert l
 "$here/set-update-notes.sh" "$r/latest.json" "$work/empty.md" 2> /dev/null
 if python3 -c "import json;assert json.load(open('$r/latest.json'))['notes'].startswith('aaa')"; then pass "empty notes leave the manifest as it was"; else bad "empty notes leave the manifest as it was"; fi
 
+# check-release-notes.sh (FIG-348): the release gate for the user-facing notes.
+notes_dir="$work/notes"
+mkdir -p "$notes_dir"
+check_notes() { FIGLOCK_RELEASE_NOTES_DIR="$notes_dir" "$here/check-release-notes.sh" "$@"; }
+if check_notes 9.9.9 2> "$work/err"; then bad "a release without notes is refused"; elif grep -q "is missing" "$work/err"; then pass "a release without notes is refused"; else bad "a release without notes is refused"; fi
+printf '## New\n' > "$notes_dir/9.9.9.md"
+if check_notes 9.9.9 2> "$work/err"; then bad "notes with no bullets are refused"; elif grep -q "no bullets" "$work/err"; then pass "notes with no bullets are refused"; else bad "notes with no bullets are refused"; fi
+printf '## New\n- one\n- two\n- three\n- four\n- five\n- six\n- seven\n' > "$notes_dir/9.9.9.md"
+if check_notes 9.9.9 2> "$work/err"; then bad "long notes are refused"; elif grep -q "7 bullets" "$work/err"; then pass "long notes are refused"; else bad "long notes are refused"; fi
+printf '## New\n- one \xe2\x80\x94 two\n' > "$notes_dir/9.9.9.md"
+if check_notes 9.9.9 2> "$work/err"; then bad "an em dash is refused"; elif grep -q "em dash" "$work/err"; then pass "an em dash is refused"; else bad "an em dash is refused"; fi
+printf '# FigLock 9.9.9\n\n## New\n- You can do a thing.\n\n## Fixed\n- The other thing no longer breaks.\n' > "$notes_dir/9.9.9.md"
+check_notes 9.9.9 --plain "$work/plain.txt"
+if [ "$(cat "$work/plain.txt")" = $'New\n- You can do a thing.\n\nFixed\n- The other thing no longer breaks.' ]; then pass "good notes pass and become plain text"; else bad "good notes pass and become plain text"; fi
+
 echo
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]
