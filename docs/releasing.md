@@ -111,7 +111,7 @@ the person clicks. `site/_redirects` sends that URL to `latest.json` on the late
 After two real releases, for example `v0.3.0` and then a small real `v0.3.1`:
 
 1. On a clean Mac or a fresh user account, install `FigLock-0.3.0-universal.dmg`. Gatekeeper opens it without a
-   warning, `figlock --version` says 0.3.0 (Settings > Command line tool, if installed), Settings > Updates says
+   warning, `figlock --version` says 0.3.0 (Settings > Command line tool, if installed), Settings > About says
    the app is up to date, and `https://figlock.com/update/latest.json` returns the manifest.
 2. Publish `v0.3.1`. In the installed app the sidebar shows Update available, Install update downloads and verifies
    it through figlock.com, Restart opens 0.3.1, the CLI inside reports 0.3.1, the vault still unlocks, and the

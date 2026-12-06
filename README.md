@@ -46,7 +46,7 @@ Command line, macOS or Linux (x86_64 and aarch64):
 curl -fsSL https://figlock.com/install.sh | sh
 ```
 
-To update the Mac app, use Settings. The installer checks the download against the release's `SHA256SUMS` and installs to `~/.local/bin`. The macOS
+To update the Mac app, use the Update FigLock row in Settings when one appears, or Check for updates in About. The installer checks the download against the release's `SHA256SUMS` and installs to `~/.local/bin`. The macOS
 binary is signed and notarized. The Linux builds are static and are published but have had little testing so far.
 Then run `figlock --help`.
 
