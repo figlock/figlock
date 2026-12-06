@@ -9,6 +9,7 @@
   import BrokerBanner from "./BrokerBanner.svelte";
   import RemovedBanner from "./RemovedBanner.svelte";
   import SecretKeyBanner from "./SecretKeyBanner.svelte";
+  import WhatsNewBanner from "./WhatsNewBanner.svelte";
   import Settings from "./Settings.svelte";
   import { onOpenAbout } from "./about";
   import { SyncStatus } from "./sync.svelte";
@@ -421,6 +422,7 @@
       {#if removedAtMs !== null}
         <RemovedBanner {removedAtMs} onoptions={onremoved} />
       {/if}
+      <WhatsNewBanner />
       <SecretKeyBanner />
       <BrokerBanner />
       <AgentRequests />

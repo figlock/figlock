@@ -31,7 +31,12 @@ targets:
   FigLock:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      # The release notes are bundled so the "FigLock is now <version>" card works offline (FIG-348).
+      - path: ../../release-notes
+        includes: ["[0-9]*.md"]
+        buildPhase: resources
     dependencies:
       - package: Shared
       - target: AutofillExtension

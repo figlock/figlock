@@ -27,17 +27,22 @@ test.describe("updates", () => {
     await openApp(page);
     await expect(page.getByTestId("update-badge")).toHaveCount(0);
     await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByTestId("settings-updates").click();
+    // No update: there is no Updates row to open (FIG-348).
+    await expect(page.getByTestId("settings-updates")).toHaveCount(0);
+    await page.getByTestId("settings-about").click();
     await page.getByRole("button", { name: "Check for updates" }).click();
-    await expect(page.getByTestId("update-current")).toContainText("9.9.9");
+    await expect(page.getByTestId("about-update-status")).toHaveText("FigLock is up to date.");
     await expectAccessible(page);
   });
 
   test("a build that cannot update says so", async ({ page }) => {
     await openApp(page, { updateUnavailable: true });
     await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByTestId("settings-updates").click();
-    await expect(page.getByTestId("update-unavailable")).toBeVisible();
+    await expect(page.getByTestId("settings-updates")).toHaveCount(0);
+    await page.getByTestId("settings-about").click();
+    await expect(page.getByTestId("about-update-status")).toHaveText(
+      "This build does not update itself.",
+    );
     await expect(page.getByRole("button", { name: "Check for updates" })).toHaveCount(0);
   });
 });

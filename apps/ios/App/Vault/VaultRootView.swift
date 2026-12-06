@@ -43,6 +43,7 @@ struct VaultRootView: View {
         .background { WindowShortcuts(actions: windowActions) }
         .task { await unlocked.load() }
         .modifier(AutofillOffer())
+        .modifier(WhatsNewCard())
         // A sync finished: items it covered are no longer "not synced".
         .onChange(of: sync.rows) { unlocked.editor?.refreshUnsynced() }
         // A sync that brought files in: read the log again.

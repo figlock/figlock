@@ -9,16 +9,19 @@ release is what every installed app trusts for updates, so a broken release woul
 ## Cut a release
 
 1. Bump `version` under `[workspace.package]` in `Cargo.toml` (and the path-dependency `version` fields in
-   `crates/*/Cargo.toml`), merge it to `main` through a PR.
+   `crates/*/Cargo.toml`) and write `release-notes/<version>.md` (format in `release-notes/README.md`), then merge
+   it to `main` through a PR. The run fails in `check-version` if the notes are missing or empty.
 2. Tag the merge commit and push the tag: `git tag v<version> && git push origin v<version>`.
 3. Approve the `release` environment when the run asks: once for each of the Linux builds, once for the macOS
    signing job, and once for `publish`. The approval for `publish` only comes after verification has passed.
 4. The run goes through these jobs:
-   - `check-version`: the tag must match the workspace version. A version with a suffix (`0.3.0-rc1`) is a
+   - `check-version`: the tag must match the workspace version, and `release-notes/<version>.md` must exist
+     (`scripts/check-release-notes.sh`). A version with a suffix (`0.3.0-rc1`) is a
      pre-release, see below.
    - `linux` and `macos`: build and sign everything.
-   - `stage`: packages the files, writes the release notes (GitHub's generated notes for the release page; the
-     manifest's "What is new" gets the same list as plain `- title (#123)` lines, without the links), and uploads it all to a **draft** release. A draft is private.
+   - `stage`: packages the files, writes the release notes (the curated `release-notes/<version>.md`, then GitHub's generated list under
+     "All changes", on the release page; the manifest's "What is new" gets the curated notes alone as plain text; the
+     apps bundle the same file for their once-per-update "FigLock is now <version>" card), and uploads it all to a **draft** release. A draft is private.
    - `verify`: downloads the draft's assets as they were uploaded and runs `scripts/verify-release.sh`.
    - `publish`: makes the draft public as the latest release, checks the production feed, and updates the Homebrew
      tap.

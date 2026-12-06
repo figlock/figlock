@@ -31,6 +31,8 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The user-facing notes must exist before anything is built (FIG-348).
+          scripts/check-release-notes.sh "$version"
           case "$version" in
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
@@ -129,8 +131,12 @@ jobs:
         # One text for the GitHub release and for "What is new" in the app. The notes are not signed, so setting
         # them after the update was packaged changes nothing the signature covers.
         run: |
-          gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body > release-notes.md
-          scripts/set-update-notes.sh release/latest.json release-notes.md
+          # The curated notes (release-notes/<version>.md) lead; GitHub's generated list follows on the release
+          # page only. The manifest gets the curated notes alone, as plain text.
+          scripts/check-release-notes.sh "$VERSION" --plain manifest-notes.txt
+          gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body > generated-notes.md
+          { cat "release-notes/$VERSION.md"; printf '\n## All changes\n\n'; sed '/^#* *What.s Changed *$/d' generated-notes.md; } > release-notes.md
+          scripts/set-update-notes.sh release/latest.json manifest-notes.txt
           python3 -m json.tool release/latest.json > /dev/null
 
       - name: Stage the draft release
