@@ -23,11 +23,14 @@ final class ImportUITests: XCTestCase {
 
     func testPreviewShowsWhatWasFoundAndWritesNothingUntilConfirmed() {
         launch(fixture: "good")
+        let warning = app.descendants(matching: .any)["import-plain-text-warning"]
+        XCTAssertFalse(warning.exists, "no warning before a file is chosen")
         app.buttons["import-choose"].tap()
         let counts = app.descendants(matching: .any)["import-counts"]
         XCTAssertTrue(counts.waitForExistence(timeout: 10))
         XCTAssertTrue(counts.label.contains("2 logins"))
         XCTAssertTrue(app.staticTexts["Imported One"].exists)
+        XCTAssertFalse(warning.exists, "no warning while previewing")
         // Cancel goes back to the chooser with nothing added.
         app.buttons["import-cancel"].tap()
         XCTAssertTrue(app.buttons["import-choose"].waitForExistence(timeout: 10))
@@ -38,6 +41,8 @@ final class ImportUITests: XCTestCase {
         let message = app.descendants(matching: .any)["import-message"]
         XCTAssertTrue(message.waitForExistence(timeout: 30))
         XCTAssertTrue(message.label.contains("Imported 2 items"))
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.label.contains("Recently Deleted"))
     }
 
     func testAFileThatIsNotThatExportShowsAClearError() {
@@ -47,5 +52,6 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(message.waitForExistence(timeout: 10))
         XCTAssertTrue(message.label.contains("does not look like an export"))
         XCTAssertFalse(app.buttons["import-confirm"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["import-plain-text-warning"].exists)
     }
 }
