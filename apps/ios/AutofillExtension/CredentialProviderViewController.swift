@@ -10,6 +10,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
     private var vault: AutofillVault?
     private var hosting: UIHostingController<AnyView>?
+    /// The unlock to run once the sheet is on screen. Face ID cannot be shown before that: on an iPad the sheet is
+    /// still presenting when the request arrives, and the system refuses the prompt, which looked like a broken vault.
+    private var pendingStart: (() -> Void)?
+    private var hasAppeared = false
+    private var lastStart: (() -> Void)?
 
     private func access() -> AutofillAccess? {
         guard let container = try? VaultContainer.appGroup(Self.appGroup) else { return nil }
@@ -30,14 +35,34 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         guard let identity = credentialRequest.credentialIdentity as? ASPasswordCredentialIdentity,
             let itemId = identity.recordIdentifier
         else { return finish(error: .credentialIdentityNotFound) }
-        show(.working("Unlocking"))
-        Task { await unlockThen { vault in await self.complete(vault: vault, itemId: itemId) } }
+        start { Task { await self.unlockThen { vault in await self.complete(vault: vault, itemId: itemId) } } }
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
-        show(.working("Unlocking"))
         let identifiers = serviceIdentifiers.map(\.identifier)
-        Task { await unlockThen { vault in self.showList(vault: vault, identifiers: identifiers) } }
+        start { Task { await self.unlockThen { vault in self.showList(vault: vault, identifiers: identifiers) } } }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hasAppeared = true
+        if let run = pendingStart {
+            pendingStart = nil
+            run()
+        }
+    }
+
+    /// Show the wait and run `unlock` now if the sheet is visible, otherwise as soon as it is.
+    private func start(_ unlock: @escaping () -> Void) {
+        show(.working("Unlocking"))
+        lastStart = unlock
+        if hasAppeared { unlock() } else { pendingStart = unlock }
+    }
+
+    private func retry() {
+        guard let run = lastStart else { return }
+        show(.working("Unlocking"))
+        run()
     }
 
     // MARK: Flow
@@ -110,7 +135,9 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
     private func show(_ screen: AutofillScreen.Content) {
         let view = AnyView(
-            AutofillScreen(content: screen, cancel: { [weak self] in self?.finish(error: .userCanceled) }))
+            AutofillScreen(
+                content: screen, cancel: { [weak self] in self?.finish(error: .userCanceled) },
+                retry: { [weak self] in self?.retry() }))
         if let hosting {
             hosting.rootView = view
             return

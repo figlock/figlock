@@ -10,6 +10,14 @@ struct AutofillScreen: View {
         case failed
         case storage
 
+        /// A failure that may pass on a second try; the other messages need the app first.
+        var canRetry: Bool {
+            switch self {
+            case .failed, .retry: true
+            case .openApp, .storage: false
+            }
+        }
+
         var title: String {
             switch self {
             case .openApp: "Open FigLock to unlock"
@@ -38,6 +46,7 @@ struct AutofillScreen: View {
 
     let content: Content
     let cancel: () -> Void
+    let retry: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -46,7 +55,13 @@ struct AutofillScreen: View {
                 case .working(let text):
                     ProgressView(text).frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .message(let message):
-                    ContentUnavailableView(message.title, systemImage: "lock", description: Text(message.detail))
+                    ContentUnavailableView {
+                        Label(message.title, systemImage: "lock")
+                    } description: {
+                        Text(message.detail)
+                    } actions: {
+                        if message.canRetry { Button("Try again", action: retry).buttonStyle(.borderedProminent) }
+                    }
                 case .list(let model):
                     CredentialListView(model: model)
                 }
