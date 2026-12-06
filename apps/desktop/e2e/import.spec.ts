@@ -28,11 +28,12 @@ test.describe("import (FIG-285)", () => {
     await openApp(page, { items: [GITHUB], importFile: { preview: PREVIEW } });
     await openImport(page);
     await expectAccessible(page);
-    await expect(page.getByRole("alert")).toContainText("plain text");
+    await expect(page.getByText("plain text")).toBeHidden();
 
     await page.getByLabel("Where is the file from?").selectOption("apple");
     await page.getByRole("button", { name: "Choose file..." }).click();
     await expect(page.getByTestId("import-preview")).toBeVisible();
+    await expect(page.getByText("plain text")).toBeHidden();
     await expect(page.getByTestId("import-counts")).toContainText("2 logins, 1 note");
     await expect(page.getByRole("list", { name: "Items found" })).toContainText("Trip plan");
     await expectAccessible(page);
@@ -40,7 +41,8 @@ test.describe("import (FIG-285)", () => {
 
     await page.getByRole("button", { name: "Import 3 items" }).click();
     await expect(page.getByTestId("import-done")).toContainText("Imported 3 items");
-    await expect(page.getByTestId("import-done")).toContainText("Delete the export file");
+    await expect(page.getByTestId("import-plain-text-warning")).toContainText("plain text");
+    await expect(page.getByTestId("import-plain-text-warning")).toContainText("Trash");
     expect((await core(page)).added).toEqual([3]);
   });
 
@@ -68,6 +70,7 @@ test.describe("import (FIG-285)", () => {
     await openImport(page);
     await page.getByRole("button", { name: "Choose file..." }).click();
     await expect(page.getByRole("alert").last()).toContainText("does not look like an export");
+    await expect(page.getByText("plain text")).toBeHidden();
     await expect(page.getByTestId("import-preview")).toBeHidden();
     expect(await core(page)).toEqual({ asked: ["chrome"], held: false, added: [] });
   });

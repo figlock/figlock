@@ -125,10 +125,6 @@
     </div>
     <SelectField label="Where is the file from?" bind:value={source} options={SOURCES} />
     <p class="text-(length:--text-sm) text-text-secondary">{HELP[source]}</p>
-    <Alert
-      >The file holds your passwords in plain text. Delete it once the import is done, and empty the
-      Trash.</Alert
-    >
     <div>
       <Button variant="primary" onclick={choose} disabled={busy}>
         {busy ? "Reading..." : "Choose file..."}
@@ -136,8 +132,13 @@
     </div>
     {#if added !== null}
       <p class="text-text-secondary" data-testid="import-done" aria-live="polite">
-        Imported {added} item{added === 1 ? "" : "s"}. Delete the export file now.
+        Imported {added} item{added === 1 ? "" : "s"}.
       </p>
+      <div data-testid="import-plain-text-warning">
+        <Alert tone="warning"
+          >The file holds your passwords in plain text. Delete it now, and empty the Trash.</Alert
+        >
+      </div>
     {/if}
   {/if}
   {#if error}<Alert>{error}</Alert>{/if}
