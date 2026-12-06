@@ -71,23 +71,11 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings-password-health")
                 }
                 NavigationLink {
-                    ChangePasswordView(context: context)
+                    PasswordAndKeysView(context: context)
                 } label: {
-                    SettingsRow(symbol: "lock.rotation", title: "Master password")
+                    SettingsRow(symbol: "key", title: "Password and keys")
                 }
-                .accessibilityIdentifier("settings-master-password")
-                NavigationLink {
-                    EmergencyKitView(context: context)
-                } label: {
-                    SettingsRow(symbol: "key", title: "Secret Key")
-                }
-                NavigationLink {
-                    RecoveryKeyView(context: context)
-                } label: {
-                    SettingsRow(
-                        symbol: "lifepreserver", title: "Recovery Key",
-                        value: context.recoveryKeyIsOn ? "On" : "Off")
-                }
+                .accessibilityIdentifier("settings-password-and-keys")
             } header: {
                 FLSectionHeader("Security")
             }

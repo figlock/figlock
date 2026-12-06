@@ -193,9 +193,9 @@ public struct SettingsService: Sendable {
         }.value
     }
 
-    // MARK: Master password (ADR-0022)
+    // MARK: Password (ADR-0022)
 
-    /// Set a new master password after the current password and Secret Key (the typed one, or the kept one) were
+    /// Set a new password after the current password and Secret Key (the typed one, or the kept one) were
     /// checked by the vault. The Secret Key and the Vault Key stay the same. A wrong pair changes nothing. The new
     /// `vault.json` is written to this phone's folder; the sync that follows sends it on. The caller turns Face ID
     /// on again, because its key opened the old password.

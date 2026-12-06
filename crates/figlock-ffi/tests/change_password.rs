@@ -1,4 +1,4 @@
-//! Changing the master password from the phone through the exported API (FIG-346). Values are generated.
+//! Changing the password from the phone through the exported API (FIG-346). Values are generated.
 
 use std::sync::Arc;
 
