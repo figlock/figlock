@@ -95,9 +95,6 @@ mod tests {
             *self.0.key.borrow_mut() = None;
             Ok(())
         }
-        fn boot_id(&self) -> String {
-            "boot".to_owned()
-        }
     }
 
     fn place() -> Place {

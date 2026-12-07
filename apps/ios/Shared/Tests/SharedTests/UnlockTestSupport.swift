@@ -109,24 +109,11 @@ struct Phone {
     let secretKey: String
     let vaultId: String
     let deviceKeys: DeviceKeysHandle
-    var boot = BootBox("boot-1")
-
-    final class BootBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var id: String
-        init(_ id: String) { self.id = id }
-        var value: String {
-            get { lock.withLock { id } }
-            set { lock.withLock { id = newValue } }
-        }
-    }
 
     var keeper: SecretKeyKeeper { SecretKeyKeeper(store: secrets, container: container) }
 
     var quick: QuickUnlock {
-        let boot = boot
-        let clock = clock
-        return QuickUnlock(container: container, chip: chip, bootSession: { boot.value }, now: { clock.date })
+        QuickUnlock(container: container, chip: chip)
     }
 
     func cleanup() { try? FileManager.default.removeItem(at: container.root) }

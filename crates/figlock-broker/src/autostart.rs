@@ -29,7 +29,7 @@ fn quick_unlock_ready() -> bool {
     let Ok(quick) = quick::system() else {
         return false;
     };
-    quick.usable(&vault, session::now_ms() / 1000)
+    quick.usable(&vault)
 }
 
 /// Make sure something answers on `socket`: a running broker or the FigLock app, or one started now in the

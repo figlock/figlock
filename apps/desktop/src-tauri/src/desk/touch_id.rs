@@ -6,7 +6,7 @@
 
 use figlock_core::Vault;
 use figlock_session::quick;
-use figlock_session::session::{now_ms, peek_vault_id, peek_vault_json};
+use figlock_session::session::{peek_vault_id, peek_vault_json};
 
 use super::{CmdError, CmdRes, Desk, VaultState, wrong_credentials};
 
@@ -44,7 +44,7 @@ impl Desk {
         let vault_json = peek_vault_json()?;
         let auk =
             Vault::unlock_key(&vault_json, password, &key).map_err(|_| wrong_credentials())?;
-        q.enable(&peek_vault_id()?, &auk, now_ms() / 1000)?;
+        q.enable(&peek_vault_id()?, &auk)?;
         self.state()
     }
 }

@@ -207,7 +207,7 @@ pub(crate) fn offer_quick_unlock(
                 "Unlock this device with Touch ID instead of your password?",
             )
         };
-        Ok(quick.offer_at_init(choice, interactive, ask, vault, auk, now_ms() / 1000))
+        Ok(quick.offer_at_init(choice, interactive, ask, vault, auk))
     };
     let retry = "run `figlock quick-unlock enable` to try again";
     match attempt() {

@@ -19,8 +19,7 @@ struct Blank {
     var keeper: SecretKeyKeeper { SecretKeyKeeper(store: secrets, container: container) }
 
     var quick: QuickUnlock {
-        let clock = clock
-        return QuickUnlock(container: container, chip: chip, bootSession: { "boot-1" }, now: { clock.date })
+        QuickUnlock(container: container, chip: chip)
     }
 
     var onboarding: Onboarding {

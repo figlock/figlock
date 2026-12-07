@@ -1,26 +1,26 @@
 import Foundation
 
-/// When Face ID may stand in for the password (`crypto.md` 8). The limits are defaults a person can only
-/// tighten. The state is local to this phone and never synced.
+/// When Face ID may stand in for the password (`crypto.md` 8, ADR-0054). It stays valid until something real ends it:
+/// five misrecognised attempts in a row, a changed Face ID set, or a password changed on another device. There is no
+/// idle, age or restart limit. The state is local to this phone and never synced.
 public struct QuickUnlockPolicy: Codable, Equatable, Sendable {
-    /// A full password unlock is needed after this long without any unlock.
-    public static let idleLimit: TimeInterval = 4 * 3600
-    /// ... and after this long since the last full password unlock.
-    public static let fullUnlockLimit: TimeInterval = 7 * 86400
-    /// ... and after this many failed Face ID attempts in a row.
+    /// A full password unlock is needed after this many failed Face ID attempts in a row.
     public static let failureLimit = 5
 
     public enum Reason: String, Codable, Equatable, Sendable {
-        /// The phone restarted since the last full unlock. Replaces "after an app restart", which does not exist
-        /// on iOS where the system ends and restarts processes at will (ADR-0041 decision 6).
-        case phoneRestarted
-        case idleTooLong
-        case fullUnlockTooOld
         case tooManyFailures
         /// Face ID or Touch ID enrolments changed (the system ended the key, ADR-0046), or the key is gone.
         case biometricsChanged
         case lockedByUser
+        /// The vault no longer opens with the key Face ID holds: the password changed on another device.
         case passwordChanged
+
+        /// States saved before ADR-0054 may name a limit that no longer exists. Quick unlock was ended then, so the
+        /// password is needed once; it reads as a plain "enter your password".
+        public init(from decoder: any Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = Self(rawValue: raw) ?? .passwordChanged
+        }
     }
 
     public enum Decision: Equatable, Sendable {
@@ -28,44 +28,25 @@ public struct QuickUnlockPolicy: Codable, Equatable, Sendable {
         case needsPassword(Reason)
     }
 
-    /// Identifies one run of the phone, from the boot session id. Changes at every restart.
-    public var bootSession: String
-    public var lastFullUnlock: Date
-    public var lastUse: Date
     public var failedAttempts: Int
     /// Set when a rule above (or the person) ended quick unlock. It stays until a full unlock turns it on again.
     public var endedBy: Reason?
 
-    public init(
-        bootSession: String,
-        lastFullUnlock: Date,
-        lastUse: Date? = nil,
-        failedAttempts: Int = 0,
-        endedBy: Reason? = nil
-    ) {
-        self.bootSession = bootSession
-        self.lastFullUnlock = lastFullUnlock
-        self.lastUse = lastUse ?? lastFullUnlock
+    public init(failedAttempts: Int = 0, endedBy: Reason? = nil) {
         self.failedAttempts = failedAttempts
         self.endedBy = endedBy
     }
 
     /// Whether quick unlock may be tried now. A change of the enrolled faces is not decided here: the system ends the
     /// key itself (ADR-0046) and the unlock then finds it gone.
-    public func decision(now: Date, bootSession current: String) -> Decision {
+    public var decision: Decision {
         if let endedBy { return .needsPassword(endedBy) }
-        if current != bootSession { return .needsPassword(.phoneRestarted) }
         if failedAttempts >= Self.failureLimit { return .needsPassword(.tooManyFailures) }
-        if now.timeIntervalSince(lastFullUnlock) >= Self.fullUnlockLimit {
-            return .needsPassword(.fullUnlockTooOld)
-        }
-        if now.timeIntervalSince(lastUse) >= Self.idleLimit { return .needsPassword(.idleTooLong) }
         return .allowed
     }
 
     /// A Face ID unlock worked.
-    public mutating func recordQuickUnlock(at now: Date) {
-        lastUse = now
+    public mutating func recordQuickUnlock() {
         failedAttempts = 0
     }
 
@@ -131,13 +112,10 @@ extension QuickUnlockPolicy.Reason {
     /// follow the device (Face ID or Touch ID, iPhone or iPad).
     public func endedText(biometry: Biometry = .current, device: String = DeviceNoun.current) -> String {
         switch self {
-        case .phoneRestarted: "This \(device) restarted since you last used the password."
-        case .idleTooLong: "FigLock has not been unlocked for several hours."
-        case .fullUnlockTooOld: "It has been a week since you last used the password."
         case .tooManyFailures: "\(biometry.name) did not recognise you too often."
         case .biometricsChanged: "\(biometry.name) on this \(device) changed."
         case .lockedByUser: "FigLock was locked by you."
-        case .passwordChanged: "Your password changed."
+        case .passwordChanged: "Your password changed on another device."
         }
     }
 }

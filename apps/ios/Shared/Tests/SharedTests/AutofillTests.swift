@@ -287,19 +287,16 @@ private func login(_ title: String, user: String, url: String, password: String)
     #expect(setup.phone.chip.prompts == 0)
 }
 
-@Test func theExtensionRefusesAfterAPhoneRestart() async throws {
+@Test func theExtensionStillOpensAfterAMonthOfNotUsingIt() async throws {
     let setup = try AutofillPhone.make(logins: [
         login("Example", user: "ada", url: "https://example.com", password: "generated-pass-1")
     ])
     defer { setup.phone.cleanup() }
-    let phone = setup.phone
-    phone.boot.value = "boot-2"
-    let access = setup.access
-    guard case .needsApp(let reason)? = access.canUnlock() else {
-        Issue.record("a restart should send the person to the app")
-        return
-    }
-    #expect(reason != nil)
+    setup.phone.clock.advance(30 * 86400)
+    #expect(setup.access.canUnlock() == nil)
+    let vault = try await setup.access.open(reason: "Fill")
+    #expect(vault.logins.count == 1)
+    vault.close()
 }
 
 @Test func aCancelledOrFailedFaceIDPromptOpensNothing() async throws {
@@ -374,7 +371,7 @@ enum Memory {
 
 @Test func everyReasonFaceIDEndedHasItsOwnSentence() {
     let reasons: [QuickUnlockPolicy.Reason] = [
-        .phoneRestarted, .idleTooLong, .fullUnlockTooOld, .tooManyFailures, .biometricsChanged, .lockedByUser,
+        .tooManyFailures, .biometricsChanged, .lockedByUser,
         .passwordChanged,
     ]
     let sentences = reasons.map { $0.endedText() }

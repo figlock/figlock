@@ -248,12 +248,10 @@ struct LockScreen: View {
 
     private static func reasonText(_ reason: QuickUnlockPolicy.Reason) -> String {
         switch reason {
-        case .phoneRestarted: "Enter your password after a restart."
-        case .idleTooLong: "Enter your password to unlock."
-        case .fullUnlockTooOld: "Enter your password to keep using \(Biometry.current.name)."
         case .tooManyFailures: "\(Biometry.current.name) failed too often. Enter your password."
         case .biometricsChanged: "\(Biometry.current.name) changed. Enter your password."
-        case .lockedByUser, .passwordChanged: "Enter your password to unlock."
+        case .lockedByUser: "Enter your password to unlock."
+        case .passwordChanged: "Your password changed on another device. Enter your new password."
         }
     }
 
