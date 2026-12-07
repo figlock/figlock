@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy - FigLock</title>
   <meta name="description" content="What FigLock stores, where it lives and who can see it. We run no server that holds your vault, and this website uses no cookies or analytics.">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#faf9f9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#faf9f9">
   <link rel="canonical" href="https://figlock.com/privacy/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FigLock">
@@ -68,10 +67,7 @@
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/" aria-label="FigLock home">
-        <picture>
-          <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-          <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-        </picture>
+        <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
       </a>
       <nav class="site-nav" aria-label="Main">
         <a href="/#apps">Apps</a>
@@ -80,7 +76,10 @@
         <a href="/install/">Install</a>
         <a href="/faq/">FAQ</a>
       </nav>
-      <a class="button button--primary header-cta" href="/#get">Get FigLock</a>
+      <div class="header-actions">
+        <label class="theme-toggle" title="Dark mode"><input type="checkbox" role="switch" aria-label="Dark mode"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></label>
+        <a class="button button--primary header-cta" href="/#get">Get FigLock</a>
+      </div>
     </div>
   </header>
 
@@ -88,7 +87,7 @@
     <div class="wrap">
       <article class="prose">
         <h1>Privacy</h1>
-        <p class="meta">Last updated 26 November 2026. FigLock 0.5 is an early release: the Mac app and the command line. The iPhone app is in beta. The Android app is not built yet, so parts of this describe how it is designed to work.</p>
+        <p class="meta">Last updated 8 December 2026. FigLock 0.7 is an early release: the Mac app and the command line are out, and the iPhone and iPad apps are in beta. The Android app is not built yet, so parts of this describe how it is designed to work.</p>
 
         <section class="summary" aria-labelledby="summary-title">
           <h2 id="summary-title">The short version</h2>
@@ -125,8 +124,8 @@
           </div>
         </dl>
 
-        <h2>The iPhone app</h2>
-        <p>The iPhone app keeps the vault in its own protected storage on the phone and shares it only with FigLock's AutoFill extension. It collects no data about you, has no analytics or crash reporting that leaves the phone, and does not track you across other apps or websites.</p>
+        <h2>The iPhone and iPad apps</h2>
+        <p>The iPhone and iPad apps keep the vault in their own protected storage on the device and shares it only with FigLock's AutoFill extension. It collects no data about you, has no analytics or crash reporting that leaves the phone, and does not track you across other apps or websites.</p>
         <ul>
           <li><strong>Face ID.</strong> iOS checks your face and tells FigLock only whether it matched. FigLock never receives face data. A key held in the phone's Secure Enclave can open the vault after a match.</li>
           <li><strong>Files and Google Drive.</strong> The app reads and writes only the vault files, in the Google Drive app folder or a folder you pick in the Files app. Sign-in goes to Google, not to us, and the sign-in token stays in your phone's keychain.</li>
@@ -167,10 +166,7 @@
     <div class="wrap">
       <div class="foot-brand">
         <a class="brand" href="/" aria-label="FigLock home">
-          <picture>
-            <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-            <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-          </picture>
+          <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
         </a>
         <p>FigLock is free software, dual licensed MIT or Apache-2.0.</p>
       </div>
