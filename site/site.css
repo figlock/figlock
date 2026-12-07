@@ -484,7 +484,7 @@ html, body { overflow-x: clip; }
 }
 .chip .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--color-primary); }
 .chip--a { right: 2%; top: -1%; }
-.chip--b { left: -3%; top: 20%; }
+.chip--b { left: 3%; top: -5%; }
 .chip--b .icon { color: var(--color-success); }
 
 /* ---- Sync picture ---- */
