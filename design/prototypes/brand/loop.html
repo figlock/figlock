@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FigLock approval loop</title>
+<link rel="stylesheet" href="/site/tokens.css"><link rel="stylesheet" href="/site/site.css">
+<style>
+  :root{color-scheme:light dark}
+  html,body{margin:0;width:960px;height:504px;overflow:hidden;background:var(--brand-900)}
+  .stage{width:960px;height:504px;box-sizing:border-box;padding:40px 44px;display:grid;align-content:center;gap:22px;background:var(--brand-900);color:#fff}
+  .stage h2{margin:0;font-size:34px;line-height:1.08;letter-spacing:-0.03em;font-weight:600;color:#fff}
+  .stage h2 span{color:#5cc8d6}
+  .stage .flow{margin:0;padding:24px;gap:18px}
+  .stage .flow-steps{font-size:14px}
+  .stage .flow *,.stage .flow *::after{animation-duration:6s!important;animation-play-state:paused!important;animation-delay:calc(var(--t,0) * -1ms)!important}
+  .stage .flow-track{--nw:7.5rem}
+</style></head><body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+      <symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+      <symbol id="i-mac" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+      <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+      <symbol id="i-touch" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+      <symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+    </defs>
+  </svg>
+<div class="stage">
+<h2>Your AI helper can use a key. <span>It can't keep it.</span></h2>
+<div class="flow" role="img" aria-label="Diagram in four steps: an AI helper asks to use a key, you approve with Touch ID, FigLock makes the request and adds the key itself, and the helper gets only the answer.">
+          <div class="flow-track" aria-hidden="true">
+            <div class="flow-node flow-node--a"><svg class="icon"><use href="#i-bot"/></svg><strong>AI helper</strong><span>Never sees the key</span></div>
+            <div class="flow-node flow-node--b"><svg class="icon"><use href="#i-lock"/></svg><strong>FigLock</strong><span>Holds the key</span></div>
+            <div class="flow-node flow-node--c"><svg class="icon"><use href="#i-cloud"/></svg><strong>The service</strong><span>api.github.com</span></div>
+            <div class="flow-line"></div>
+            <div class="pkt pkt--req">Asks</div>
+            <div class="pkt pkt--key"><svg class="icon"><use href="#i-key"/></svg>Key</div>
+            <div class="pkt pkt--ans">Answer</div>
+            <div class="flow-ok"><svg class="icon"><use href="#i-touch"/></svg>Approved</div>
+          </div>
+          <ol class="flow-steps" aria-hidden="true">
+            <li class="s1"><b>1</b> The helper asks to use your GitHub key.</li>
+            <li class="s2"><b>2</b> You approve with Touch ID, for 15 minutes.</li>
+            <li class="s3"><b>3</b> FigLock sends the request and adds the key.</li>
+            <li class="s4"><b>4</b> The helper gets the answer, never the key.</li>
+          </ol>
+        </div>
+</div>
+<script>document.documentElement.style.setProperty('--t', new URLSearchParams(location.search).get('t')||'0');</script>
+</body></html>
