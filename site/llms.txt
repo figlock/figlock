@@ -2,11 +2,11 @@
 
 > FigLock is a free, open-source, headless, agent-aware password and secrets manager. One encrypted vault holds passwords, API tokens and notes. The vault lives as ciphertext in storage you already own (Google Drive, iCloud Drive or a synced folder), and FigLock runs no server that holds vault data. An AI agent can use a secret after you approve it with Touch ID, without seeing it.
 
-Status: early release, version 0.5.1. The Mac app and the command line (macOS and Linux) are released. The iPhone app is in beta and not released yet. The Android app, a browser extension and Windows are planned. There has been no outside security audit yet.
+Status: early release, version 0.7.0. The Mac app and the command line (macOS and Linux) are released. The iPhone and iPad apps are in beta and not released yet. The Android app, a browser extension and Windows are planned. There has been no outside security audit yet.
 
 ## Pages
 
-- [Home](https://figlock.com/): what FigLock is, how agents use secrets, and what is coming next
+- [Home](https://figlock.com/): what FigLock is, how agents use secrets, and which apps there are (iPhone, iPad, Mac and terminal) and what each can do
 - [Install](https://figlock.com/install/): download the Mac app, or install the command line with Homebrew or one command
 - [FAQ](https://figlock.com/faq/): short answers about where the vault lives, how agents use secrets, recovery and supported devices
 - [Support](https://figlock.com/support/): how to reach us, and help with pairing, AutoFill, sync and recovery

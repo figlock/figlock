@@ -4,15 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support - FigLock</title>
-  <meta name="description" content="Get help with FigLock: pairing an iPhone, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#faf9f9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Get help with FigLock: pairing an iPhone or iPad, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#faf9f9">
   <link rel="canonical" href="https://figlock.com/support/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FigLock">
   <meta property="og:title" content="Support - FigLock">
-  <meta property="og:description" content="Get help with FigLock: pairing an iPhone, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
+  <meta property="og:description" content="Get help with FigLock: pairing an iPhone or iPad, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
   <meta property="og:url" content="https://figlock.com/support/">
   <meta property="og:image" content="https://figlock.com/logo/figlock-social-card.png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +20,7 @@
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Support - FigLock">
-  <meta name="twitter:description" content="Get help with FigLock: pairing an iPhone, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
+  <meta name="twitter:description" content="Get help with FigLock: pairing an iPhone or iPad, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.">
   <meta name="twitter:image" content="https://figlock.com/logo/figlock-social-card.png">
   <meta name="twitter:image:alt" content="FigLock, your secrets approved by you. A lock icon next to the FigLock wordmark.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -36,7 +35,7 @@
         "@id": "https://figlock.com/support/#webpage",
         "url": "https://figlock.com/support/",
         "name": "Support - FigLock",
-        "description": "Get help with FigLock: pairing an iPhone, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.",
+        "description": "Get help with FigLock: pairing an iPhone or iPad, AutoFill, sync, a forgotten password, the Secret Key and Recovery Key, and how to reach us.",
         "isPartOf": {
           "@id": "https://figlock.com/#website"
         }
@@ -68,18 +67,19 @@
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/" aria-label="FigLock home">
-        <picture>
-          <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-          <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-        </picture>
+        <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
       </a>
       <nav class="site-nav" aria-label="Main">
+        <a href="/#apps">Apps</a>
         <a href="/#features">Features</a>
-        <a href="/#how-it-works">How it works</a>
+        <a href="/#ai-helpers">AI helpers</a>
         <a href="/install/">Install</a>
-        <a href="/#whats-next">What's next</a>
+        <a href="/faq/">FAQ</a>
       </nav>
-      <a class="button button--primary header-cta" href="/install/#mac-app">Download</a>
+      <div class="header-actions">
+        <label class="theme-toggle" title="Dark mode"><input type="checkbox" role="switch" aria-label="Dark mode"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></label>
+        <a class="button button--primary header-cta" href="/#get">Get FigLock</a>
+      </div>
     </div>
   </header>
 
@@ -87,7 +87,7 @@
     <div class="wrap">
       <article class="prose">
         <h1>Support</h1>
-        <p class="meta">Help for the FigLock iPhone app, the Mac app and the command line. FigLock is run by a small team, so there is no ticket queue. Write to us and a person answers.</p>
+        <p class="meta">Help for the FigLock iPhone and iPad apps, the Mac app and the command line. FigLock is run by a small team, so there is no ticket queue. Write to us and a person answers.</p>
 
         <section class="summary" aria-labelledby="summary-title">
           <h2 id="summary-title">How to reach us</h2>
@@ -105,11 +105,11 @@
         <h2>I lost my Secret Key</h2>
         <p>On a device where FigLock is already unlocked, open Settings, choose Secret Key and make a new copy. If every device is locked out and you have neither the Secret Key nor the Recovery Key, the vault can't be opened by anyone, including us. You can remove it from your phone and start a new one.</p>
 
-        <h2>Adding my iPhone to an existing vault</h2>
-        <p>On the welcome screen choose "Join my vault by pairing". Scan the code, or type the code, shown in FigLock on your other device. Then approve the iPhone on that device. Pairing needs the vault's storage, such as Google Drive or a synced folder, to be reachable from both devices.</p>
+        <h2>Adding my iPhone or iPad to an existing vault</h2>
+        <p>On the welcome screen choose "Join my vault by pairing". Scan the code, or type the code, shown in FigLock on your other device. Then approve the iPhone or iPad on that device. Pairing needs the vault's storage, such as Google Drive or a synced folder, to be reachable from both devices.</p>
 
         <h2>Turning on AutoFill</h2>
-        <p>On your iPhone, open Settings, then General, then AutoFill &amp; Passwords, and turn on FigLock. AutoFill needs Face ID and reads your vault on the phone only. It never writes to it.</p>
+        <p>On your iPhone or iPad, open Settings, then General, then AutoFill &amp; Passwords, and turn on FigLock. AutoFill needs Face ID and reads your vault on the phone only. It never writes to it.</p>
 
         <h2>My vault is not syncing</h2>
         <p>Open Settings in FigLock and look under "Where your vault is kept" to see each place the vault syncs to and whether it is working. Check that you are online and, for Google Drive, that you are still signed in. If you chose a folder in the Files app, make sure that folder is downloaded and not paused by its provider. A change made on your phone shows as "not synced" until it has been sent.</p>
@@ -130,10 +130,7 @@
     <div class="wrap">
       <div class="foot-brand">
         <a class="brand" href="/" aria-label="FigLock home">
-          <picture>
-            <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-            <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-          </picture>
+          <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
         </a>
         <p>FigLock is free software, dual licensed MIT or Apache-2.0.</p>
       </div>
