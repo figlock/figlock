@@ -387,7 +387,7 @@ pub fn should_lock(idle: Duration, since_last_tick: Duration, autolock: Duration
 impl Desk {
     pub fn new() -> Self {
         // The person's choice for this device, else the default. `FIGLOCK_AUTOLOCK_SECS` can only shorten the
-        // timeout, for tests (like `FIGLOCK_QUICK_IDLE_SECS`).
+        // timeout, for tests.
         let chosen = config::load()
             .ok()
             .and_then(|c| c.autolock_secs)
@@ -885,7 +885,7 @@ impl Desk {
             // Touch ID is a convenience: failing to turn it on never undoes the setup.
             if let (Ok(vault), Ok(q)) = (figlock_session::session::peek_vault_id(), quick::system())
             {
-                let _ = q.enable(&vault, &auk, now_ms() / 1000);
+                let _ = q.enable(&vault, &auk);
             }
         }
         self.install_holding(session, held);

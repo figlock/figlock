@@ -285,13 +285,12 @@ Quick unlock is local to a device and is never synced.
   made with `.userPresence` (Touch ID or the device password) and the watch constraint on macOS, so a paired Apple
   Watch can approve where the Mac allows, and with `.biometryCurrentSet` on iOS (no passcode fallback, ADR-0046).
   Vectors for the software half are in `quick-unlock.json`.
-- A full password unlock is required: after a reboot or app restart, after 4 hours without use, after 7 days since the last full
-  unlock, after 5 failed biometric attempts, after a password change or key rotation, and when the vault is
-  locked by the user. These are defaults; users MAY tighten them.
-  **iOS is the exception (ADR-0054):** it has no restart, idle or age rule, so AutoFill works with the app closed. There
-  a full unlock is needed only after 5 failed biometric attempts, when the password changed on another device, when
-  the enrolled Face ID or Touch ID set changed (the system ends the key itself and quick unlock finds it gone,
-  ADR-0046), and when Face ID is turned off.
+- Quick unlock has **no idle, age or restart limit** (ADR-0054), so a restart, hours of inactivity or a week without
+  the password never ask for it, and iOS AutoFill works with the app closed. A full password unlock is required only
+  after 5 failed biometric attempts in a row, after the password or Secret Key changed (here or on another device,
+  which shows as a kept key that no longer opens the vault), after the enrolled Face ID or Touch ID set changed (on
+  iOS the system ends the key itself and quick unlock finds it gone, ADR-0046), and when quick unlock is turned off
+  or the device is revoked.
 - Disabling quick unlock or revoking the device deletes `qu_blob` and `QK`.
 
 The web app (PWA) MAY keep `qu_blob` under a non-extractable WebCrypto key, and MAY offer passkey PRF as an

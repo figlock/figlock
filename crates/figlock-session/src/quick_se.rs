@@ -285,10 +285,6 @@ impl<E: Enclave, K: Backend> Backend for Hardware<E, K> {
         self.keychain.delete_key(vault)
     }
 
-    fn boot_id(&self) -> String {
-        self.keychain.boot_id()
-    }
-
     fn protection(&self, vault: &str) -> Option<&'static str> {
         if self.has_chip_key() {
             Some("secure-enclave")
@@ -311,7 +307,6 @@ mod tests {
 
     const VAULT: &str = "0123456789abcdef0123456789abcdef";
     const DEVICE: [u8; 16] = [3; 16];
-    const T0: u64 = 1_700_000_000;
 
     fn auk() -> Key {
         Key::random().unwrap()
@@ -402,9 +397,6 @@ mod tests {
             *self.0.key.borrow_mut() = None;
             Ok(())
         }
-        fn boot_id(&self) -> String {
-            "boot".into()
-        }
         fn protection(&self, _vault: &str) -> Option<&'static str> {
             self.0.key.borrow().is_some().then_some("keychain")
         }
@@ -433,7 +425,7 @@ mod tests {
             )
         }
         fn quick(&self) -> Quick<Hardware<FakeChip, MemKeychain>> {
-            Quick::new(self.dir.path().to_path_buf(), self.hw(), 3600)
+            Quick::new(self.dir.path().to_path_buf(), self.hw())
         }
         fn qk(&self) -> PathBuf {
             self.dir.path().join(QUICK_SLOT.qk)
@@ -454,7 +446,7 @@ mod tests {
     fn the_unlock_key_goes_to_the_chip_and_comes_back_after_the_prompt() {
         let rig = Rig::new();
         let key = auk();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         assert!(rig.qk().is_file() && rig.blob().is_file());
         assert!(
             rig.keychain.0.key.borrow().is_none(),
@@ -462,7 +454,7 @@ mod tests {
         );
         assert_eq!(rig.chip.0.asked.get(), 0, "wrapping asks nobody");
 
-        let got = rig.quick().fetch(VAULT, T0 + 60).unwrap();
+        let got = rig.quick().fetch(VAULT).unwrap();
         assert_eq!(opened(got), Some(*key.expose()));
         assert_eq!(rig.chip.0.asked.get(), 1, "one prompt to open it");
         assert_eq!(rig.keychain.0.asked.get(), 0, "the app prompt is not used");
@@ -473,7 +465,7 @@ mod tests {
     fn a_refill_without_the_chip_leaves_no_chip_files_and_the_keychain_key_opens() {
         let rig = Rig::new();
         let key = auk();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         assert!(rig.qk().is_file() && rig.blob().is_file());
 
         rig.chip.0.missing.set(true);
@@ -502,7 +494,7 @@ mod tests {
     fn nothing_on_disk_holds_the_key_or_any_secret_in_the_clear() {
         let rig = Rig::new();
         let key = auk();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         for path in [
             rig.qk(),
             rig.blob(),
@@ -524,10 +516,10 @@ mod tests {
     #[test]
     fn declining_the_chip_prompt_gives_no_key_and_five_declines_delete_it() {
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &auk(), T0).unwrap();
+        rig.quick().enable(VAULT, &auk()).unwrap();
         rig.chip.0.answer.set(Some(enclave::Error::Declined));
         for n in 1..=5u64 {
-            let got = rig.quick().fetch(VAULT, T0 + n).unwrap();
+            let got = rig.quick().fetch(VAULT).unwrap();
             assert!(
                 matches!(got, Fetch::Full(Fallback::NotConfirmed)),
                 "try {n}"
@@ -537,16 +529,13 @@ mod tests {
             !rig.qk().exists() && !rig.blob().exists(),
             "files removed after five"
         );
-        assert!(matches!(
-            rig.quick().fetch(VAULT, T0 + 6).unwrap(),
-            Fetch::Full(_)
-        ));
+        assert!(matches!(rig.quick().fetch(VAULT).unwrap(), Fetch::Full(_)));
     }
 
     #[test]
     fn a_timeout_or_a_chip_failure_falls_back_to_the_password() {
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &auk(), T0).unwrap();
+        rig.quick().enable(VAULT, &auk()).unwrap();
         for e in [
             enclave::Error::TimedOut,
             enclave::Error::Unavailable,
@@ -554,13 +543,13 @@ mod tests {
         ] {
             rig.chip.0.answer.set(Some(e));
             assert!(matches!(
-                rig.quick().fetch(VAULT, T0 + 1).unwrap(),
+                rig.quick().fetch(VAULT).unwrap(),
                 Fetch::Full(Fallback::NotConfirmed)
             ));
         }
         // None of those counted as a failed attempt, so the key is still there.
         rig.chip.0.answer.set(None);
-        assert!(opened(rig.quick().fetch(VAULT, T0 + 2).unwrap()).is_some());
+        assert!(opened(rig.quick().fetch(VAULT).unwrap()).is_some());
     }
 
     #[test]
@@ -569,33 +558,33 @@ mod tests {
 
         // Another chip key in place of the real one: the shared secret differs, so the tag fails.
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         fs::write(rig.qk(), rig.chip.create().unwrap().blob).unwrap();
         assert!(
-            opened(rig.quick().fetch(VAULT, T0 + 1).unwrap()).is_none(),
+            opened(rig.quick().fetch(VAULT).unwrap()).is_none(),
             "wrong key"
         );
 
         // The key file removed while the wrapped blob stays: nothing is kept any more.
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         fs::remove_file(rig.qk()).unwrap();
         assert!(!rig.hw().has_key(VAULT).unwrap());
         assert!(
-            opened(rig.quick().fetch(VAULT, T0 + 1).unwrap()).is_none(),
+            opened(rig.quick().fetch(VAULT).unwrap()).is_none(),
             "removed key"
         );
 
         // Any flipped byte of the wrapped blob.
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         let blob = fs::read(rig.blob()).unwrap();
         for at in [0, 1, 40, 66, blob.len() - 1] {
             let mut bad = blob.clone();
             bad[at] ^= 1;
             fs::write(rig.blob(), &bad).unwrap();
             assert!(
-                opened(rig.quick().fetch(VAULT, T0 + 1).unwrap()).is_none(),
+                opened(rig.quick().fetch(VAULT).unwrap()).is_none(),
                 "byte {at}"
             );
         }
@@ -620,14 +609,14 @@ mod tests {
         rig.keychain.put_key(VAULT, key.expose()).unwrap();
         // State as the previous version left it: quick unlock on, key in the keychain.
         let seed = Rig::new();
-        seed.quick().enable(VAULT, &auk(), T0).unwrap();
+        seed.quick().enable(VAULT, &auk()).unwrap();
         fs::copy(
             seed.dir.path().join("quick-unlock.json"),
             rig.dir.path().join("quick-unlock.json"),
         )
         .unwrap();
 
-        let got = rig.quick().fetch(VAULT, T0 + 60).unwrap();
+        let got = rig.quick().fetch(VAULT).unwrap();
         assert_eq!(
             opened(got),
             Some(*key.expose()),
@@ -643,7 +632,7 @@ mod tests {
             "keychain item removed"
         );
 
-        let again = rig.quick().fetch(VAULT, T0 + 120).unwrap();
+        let again = rig.quick().fetch(VAULT).unwrap();
         assert_eq!(opened(again), Some(*key.expose()), "same key from the chip");
         assert_eq!(rig.chip.0.asked.get(), 1);
         assert_eq!(rig.keychain.0.asked.get(), 1, "no more keychain prompts");
@@ -654,11 +643,11 @@ mod tests {
         let rig = Rig::new();
         rig.chip.0.missing.set(true);
         let key = auk();
-        rig.quick().enable(VAULT, &key, T0).unwrap();
+        rig.quick().enable(VAULT, &key).unwrap();
         assert!(!rig.qk().exists() && !rig.blob().exists());
         assert!(rig.keychain.0.key.borrow().is_some());
         assert_eq!(
-            opened(rig.quick().fetch(VAULT, T0 + 1).unwrap()),
+            opened(rig.quick().fetch(VAULT).unwrap()),
             Some(*key.expose())
         );
         assert_eq!(rig.keychain.0.asked.get(), 1);
@@ -684,7 +673,7 @@ mod tests {
     #[test]
     fn disabling_removes_the_chip_key_the_blob_and_the_state() {
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &auk(), T0).unwrap();
+        rig.quick().enable(VAULT, &auk()).unwrap();
         rig.quick().forget(VAULT).unwrap();
         assert!(!rig.qk().exists() && !rig.blob().exists());
         assert!(!rig.dir.path().join("quick-unlock.json").exists());
@@ -694,14 +683,14 @@ mod tests {
     #[test]
     fn a_new_full_unlock_reuses_the_chip_key_and_wraps_the_new_unlock_key() {
         let rig = Rig::new();
-        rig.quick().enable(VAULT, &auk(), T0).unwrap();
+        rig.quick().enable(VAULT, &auk()).unwrap();
         let qk_before = fs::read(rig.qk()).unwrap();
         let newer = auk();
-        rig.quick().remember(VAULT, &newer, T0 + 10).unwrap();
+        rig.quick().remember(VAULT, &newer).unwrap();
         assert_eq!(fs::read(rig.qk()).unwrap(), qk_before, "same chip key");
         assert_eq!(rig.chip.0.created.get(), 1);
         assert_eq!(
-            opened(rig.quick().fetch(VAULT, T0 + 20).unwrap()),
+            opened(rig.quick().fetch(VAULT).unwrap()),
             Some(*newer.expose())
         );
     }

@@ -407,7 +407,7 @@ impl Session {
 
         let mut quick_unlocked = None;
         if !force_full {
-            match quick.fetch_or_full(&vault_id, now / 1000, ui.as_ref()) {
+            match quick.fetch_or_full(&vault_id, ui.as_ref()) {
                 quick::Fetch::Key(auk) => match unlock(&auk)? {
                     Ok(done) => quick_unlocked = Some((done, auk)),
                     Err(_) => {
@@ -442,7 +442,7 @@ impl Session {
                     ui.as_ref(),
                     &unlock,
                 )?;
-                if let Err(e) = quick.remember(&vault_id, &auk, now / 1000) {
+                if let Err(e) = quick.remember(&vault_id, &auk) {
                     ui.warn(&format!("quick unlock was not refreshed: {e}"));
                 }
                 creds = Some((password, secret_key));
@@ -1333,9 +1333,6 @@ mod tests {
             fn delete_key(&self, _: &str) -> Res<()> {
                 *self.0.key.borrow_mut() = None;
                 Ok(())
-            }
-            fn boot_id(&self) -> String {
-                String::new()
             }
         }
 

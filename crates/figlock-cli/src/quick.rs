@@ -39,7 +39,7 @@ pub fn enable(json: bool) -> Res<()> {
     crate::sync_cmd::pull_first();
     let (_session, auk) = Session::open_full(prompt::terminal())?;
     let vault = figlock_session::session::peek_vault_id()?;
-    quick.enable(&vault, &auk, figlock_session::session::now_ms() / 1000)?;
+    quick.enable(&vault, &auk)?;
     say(
         json,
         "Quick unlock is on. Later commands ask for Touch ID or your device password.",

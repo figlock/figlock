@@ -1,9 +1,9 @@
-# ADR-0054: Face ID on iPhone and iPad has no idle, age or restart limit
+# ADR-0054: Quick unlock has no idle, age or restart limit
 
 - Status: Accepted
 - Date: 2026-12-08
 - Decision: D54 in `docs/decisions.md`
-- Amends: ADR-0041 decision 6 and 7, `crypto.md` 8 (the iOS rules)
+- Amends: ADR-0041 decision 6 and 7, ADR-0025, `crypto.md` 8
 - Task: FIG-351
 
 ## Context
@@ -17,8 +17,11 @@ already a Secure Enclave key that needs a current Face ID or Touch ID match on e
 
 ## Decision
 
-1. On iOS the policy has no clock and no boot id. The 4 hour idle limit, the 7 day full-unlock limit and the
-   phone-restart rule are removed, for the app and for the AutoFill extension alike.
+1. The policy has no clock and no boot id, on iPhone, iPad, the Mac app and the CLI (they share one rule in
+   `figlock-session`). The 4 hour idle limit, the 7 day full-unlock limit and the restart rule are removed, for the
+   apps and for the iOS AutoFill extension alike. `FIGLOCK_QUICK_IDLE_SECS` goes away with them. The broker's own
+   idle lock for agents (ADR-0050) and the desktop auto-lock timer are separate and unchanged: they lock the app
+   screen, and Touch ID opens it again.
 2. The password is asked again only when the hardware or the vault forces it:
    - the password changed on another device (the vault no longer opens with the key Face ID holds: `passwordChanged`);
    - the enrolled Face ID or Touch ID set changed, or the key is gone (`biometricsChanged`, ADR-0046);
@@ -26,7 +29,7 @@ already a Secure Enclave key that needs a current Face ID or Touch ID match on e
    - the person turned Face ID off, or removed the vault from the phone.
 3. A quick unlock state saved before this change may name a removed rule. It decodes as `passwordChanged`: Face ID was
    already ended, so the password is needed once, and the next password unlock turns Face ID on again.
-4. `crypto.md` 8 keeps the 4 hour and 7 day defaults for other platforms. The iOS exception is written there.
+4. `crypto.md` 8 now states the rule once for every platform.
 5. No change to the blob format, the keys or the extension's read-only, no-derivation rule.
 
 ## Consequences

@@ -4,7 +4,6 @@
 //! new Secret Key; other devices find out at their next unlock (`settings_changed`) and ask for the new key.
 
 use figlock_core::{CredentialChange, SecretKey, Vault};
-use figlock_session::session::now_ms;
 use figlock_session::{quick, secret_key_store};
 use serde::Serialize;
 
@@ -117,7 +116,7 @@ impl Desk {
         if let Ok(q) = quick::system() {
             let _ = q.forget(&vault_id);
             if let Some(key) = unlock_key {
-                let _ = q.enable(&vault_id, &key, now_ms() / 1000);
+                let _ = q.enable(&vault_id, &key);
             }
         }
         Ok(Changed { secret_key: shown })
