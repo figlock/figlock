@@ -537,6 +537,21 @@ mod tests {
     }
 
     #[test]
+    fn an_old_state_with_stale_times_and_a_restart_still_unlocks() {
+        let (d, fake, q) = setup();
+        q.enable(VAULT, &key()).unwrap();
+        let path = d.path().join("quick-unlock.json");
+        let mut state: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        state["unlocked_at"] = json!(1);
+        state["last_used"] = json!(1);
+        state["boot_id"] = json!("boot-from-years-ago");
+        fs::write(&path, state.to_string()).unwrap();
+        assert!(q.usable(VAULT));
+        assert!(got_key(q.fetch(VAULT).unwrap()));
+        assert_eq!(fake.0.asked.get(), 1);
+    }
+
+    #[test]
     fn a_declined_prompt_gives_no_key() {
         let (_d, fake, q) = setup();
         q.enable(VAULT, &key()).unwrap();
