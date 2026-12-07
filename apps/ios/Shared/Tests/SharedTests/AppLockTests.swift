@@ -190,19 +190,14 @@ private func lockWithFaceIDOn(_ phone: Phone) async throws -> AppLock {
 }
 
 @MainActor
-@Test func aPhoneRestartAndLongIdleAndAgeEachNeedThePassword() async throws {
+@Test func faceIDStillOpensAfterLongIdleAndAWeekOfNotUsingIt() async throws {
     let phone = try Phone.make()
     defer { phone.cleanup() }
     let lock = try await lockWithFaceIDOn(phone)
 
-    phone.clock.advance(4 * 3600 + 1)
-    #expect(await lock.unlockWithFaceID() == .passwordNeeded(.idleTooLong))
-
-    // Turned on again by the password; then the phone restarts.
-    #expect(await lock.unlock(password: Phone.password, secretKey: nil) == .unlocked)
     lock.lock()
-    phone.boot.value = "boot-2"
-    #expect(await lock.unlockWithFaceID() == .passwordNeeded(.phoneRestarted))
+    phone.clock.advance(30 * 86400)
+    #expect(await lock.unlockWithFaceID() == .unlocked)
 }
 
 @MainActor

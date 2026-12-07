@@ -34,20 +34,14 @@ public struct QuickUnlock: Sendable {
     private let chip: any QuickUnlockChip
     private let stateFile: URL
     private let blobFile: URL
-    private let bootSession: @Sendable () -> String
-    private let now: @Sendable () -> Date
 
     public init(
         container: VaultContainer,
         chip: any QuickUnlockChip,
-        bootSession: @escaping @Sendable () -> String = BootSession.current,
-        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.chip = chip
         self.stateFile = container.deviceFolder.appendingPathComponent("quick-unlock.json")
         self.blobFile = container.deviceFolder.appendingPathComponent("quick-unlock.blob")
-        self.bootSession = bootSession
-        self.now = now
     }
 
     public var isAvailable: Bool { chip.isAvailable }
@@ -76,8 +70,7 @@ public struct QuickUnlock: Sendable {
         guard let policy = saved.policy, FileManager.default.fileExists(atPath: blobFile.path) else {
             return .needsPassword(saved.policy?.endedBy ?? .passwordChanged)
         }
-        let decision = policy.decision(now: now(), bootSession: bootSession())
-        switch decision {
+        switch policy.decision {
         case .allowed: return .ready
         case .needsPassword(let reason): return .needsPassword(reason)
         }
@@ -94,10 +87,7 @@ public struct QuickUnlock: Sendable {
             let publicPoint = try chip.createKey()
             let blob = try key.sealForQuickUnlock(qkPublic: publicPoint, vaultId: vaultId, deviceId: deviceId)
             try blob.write(to: blobFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            let stamp = now()
-            let policy = QuickUnlockPolicy(
-                bootSession: bootSession(), lastFullUnlock: stamp)
-            try save(Saved(wanted: true, policy: policy))
+            try save(Saved(wanted: true, policy: QuickUnlockPolicy()))
         } catch {
             removeKeyMaterial()
             throw error
@@ -111,10 +101,8 @@ public struct QuickUnlock: Sendable {
         let saved = load()
         guard saved.wanted, chip.isAvailable else { return false }
         if case .ready = status() {
-            // Still valid: only the full unlock clock restarts.
+            // Still valid: only the failure count restarts.
             var policy = saved.policy
-            policy?.lastFullUnlock = now()
-            policy?.lastUse = now()
             policy?.failedAttempts = 0
             try? save(Saved(wanted: true, policy: policy))
             return true
@@ -134,8 +122,7 @@ public struct QuickUnlock: Sendable {
         removeKeyMaterial()
         var saved = load()
         guard saved.wanted else { return }
-        var policy =
-            saved.policy ?? QuickUnlockPolicy(bootSession: bootSession(), lastFullUnlock: now())
+        var policy = saved.policy ?? QuickUnlockPolicy()
         policy.endedBy = reason
         saved.policy = policy
         try? save(saved)
@@ -148,7 +135,7 @@ public struct QuickUnlock: Sendable {
 
     // MARK: Unlock
 
-    /// Ask for Face ID and return the unlock key. The check order is: the limits of `crypto.md` 8 first (no prompt
+    /// Ask for Face ID and return the unlock key. The check order is: the rules of `crypto.md` 8 first (no prompt
     /// when one is hit), then the chip.
     public func unlock(vaultId: String, deviceId: String, reason: String) async throws -> UnlockKey {
         let saved = load()
@@ -156,8 +143,7 @@ public struct QuickUnlock: Sendable {
         guard var policy = saved.policy, let blob = try? Data(contentsOf: blobFile) else {
             throw Failure.needsPassword(saved.policy?.endedBy ?? .passwordChanged)
         }
-        let decision = policy.decision(now: now(), bootSession: bootSession())
-        switch decision {
+        switch policy.decision {
         case .allowed: break
         case .needsPassword(let why):
             end(why)
@@ -170,7 +156,7 @@ public struct QuickUnlock: Sendable {
             let shared = try await chip.agree(ephemeralPublic: ephemeral, reason: reason)
             let key = try openQuickUnlock(
                 blob: blob, qkPublic: qkPublic, shared: shared, vaultId: vaultId, deviceId: deviceId)
-            policy.recordQuickUnlock(at: now())
+            policy.recordQuickUnlock()
             try? save(Saved(wanted: true, policy: policy))
             return key
         } catch ChipError.cancelled {
@@ -195,16 +181,5 @@ public struct QuickUnlock: Sendable {
             // Lockout, a busy keychain and the like are not the end of quick unlock: keep the key and try later.
             throw Failure.failed
         }
-    }
-}
-
-public enum BootSession {
-    /// The system's id of this boot, which changes at every restart of the phone.
-    @Sendable public static func current() -> String {
-        var size = 0
-        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
-        var buffer = [UInt8](repeating: 0, count: size)
-        guard sysctlbyname("kern.bootsessionuuid", &buffer, &size, nil, 0) == 0 else { return "unknown" }
-        return String(validating: buffer.prefix { $0 != 0 }, as: UTF8.self) ?? "unknown"
     }
 }

@@ -21,10 +21,7 @@ import Testing
     #expect(touch == "Touch ID on this iPad changed.")
     let face = QuickUnlockPolicy.Reason.tooManyFailures.endedText(biometry: Biometry(.faceID), device: "iPhone")
     #expect(face == "Face ID did not recognise you too often.")
-    #expect(
-        QuickUnlockPolicy.Reason.phoneRestarted.endedText(biometry: Biometry(.touchID), device: "iPad").contains("iPad")
-    )
-    for reason in [QuickUnlockPolicy.Reason.biometricsChanged, .tooManyFailures, .phoneRestarted, .idleTooLong] {
+    for reason in [QuickUnlockPolicy.Reason.biometricsChanged, .tooManyFailures, .passwordChanged] {
         #expect(!reason.endedText(biometry: Biometry(.touchID), device: "iPad").contains("Face ID"))
     }
 }

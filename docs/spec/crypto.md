@@ -288,10 +288,10 @@ Quick unlock is local to a device and is never synced.
 - A full password unlock is required: after a reboot or app restart, after 4 hours without use, after 7 days since the last full
   unlock, after 5 failed biometric attempts, after a password change or key rotation, and when the vault is
   locked by the user. These are defaults; users MAY tighten them.
-  On iOS "after a reboot or app restart" means after the phone restarts (detected from the boot session id),
-  because the system ends and restarts app processes at will (ADR-0041 decision 6). A change of the enrolled
-  Face ID or Touch ID set also needs a full unlock: on iOS the system ends the key itself and quick unlock finds it
-  gone (ADR-0046, FIG-160).
+  **iOS is the exception (ADR-0054):** it has no restart, idle or age rule, so AutoFill works with the app closed. There
+  a full unlock is needed only after 5 failed biometric attempts, when the password changed on another device, when
+  the enrolled Face ID or Touch ID set changed (the system ends the key itself and quick unlock finds it gone,
+  ADR-0046), and when Face ID is turned off.
 - Disabling quick unlock or revoking the device deletes `qu_blob` and `QK`.
 
 The web app (PWA) MAY keep `qu_blob` under a non-extractable WebCrypto key, and MAY offer passkey PRF as an
