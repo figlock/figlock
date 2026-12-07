@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frequently asked questions - FigLock</title>
   <meta name="description" content="Answers about FigLock: where your vault lives, how AI agents use secrets without seeing them, what happens if you forget your password, and which devices it runs on.">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#faf9f9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#faf9f9">
   <link rel="canonical" href="https://figlock.com/faq/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FigLock">
@@ -66,7 +65,7 @@
             "name": "What is FigLock?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "FigLock is a free, open-source password and secrets manager. It keeps your passwords, API tokens and notes in one encrypted vault that lives in storage you already own. AI agents can use a secret after you approve it, without seeing it. Today it is a Mac app and a command line tool."
+              "text": "FigLock is a free, open-source password and secrets manager. It keeps your passwords, API tokens and notes in one encrypted vault that lives in storage you already own. AI agents can use a secret after you approve it, without seeing it. Today it is a Mac app and a command line tool, with iPhone and iPad apps in beta."
             }
           },
           {
@@ -122,7 +121,7 @@
             "name": "Which devices does FigLock run on?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The Mac app runs on Apple silicon and Intel Macs. The command line runs on macOS and Linux (x86_64 and ARM64), and the Linux builds are lightly tested so far. The iPhone app is in beta and coming soon. An Android app, a browser extension and Windows are planned. There is no hosted web version by design, so no website holds your vault or asks for your password."
+              "text": "The Mac app runs on Apple silicon and Intel Macs. The command line runs on macOS and Linux (x86_64 and ARM64), and the Linux builds are lightly tested so far. The iPhone and iPad apps are in beta and coming soon. An Android app, a browser extension and Windows are planned. There is no hosted web version by design, so no website holds your vault or asks for your password."
             }
           },
           {
@@ -138,7 +137,7 @@
             "name": "Has FigLock been security audited?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not yet. FigLock 0.5 is an early release and has had no outside security audit. Please don't store real secrets in it until the audit is done and published."
+              "text": "Not yet. FigLock 0.7 is an early release and has had no outside security audit. Please don't store real secrets in it until the audit is done and published."
             }
           },
           {
@@ -169,18 +168,19 @@
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/" aria-label="FigLock home">
-        <picture>
-          <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-          <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-        </picture>
+        <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
       </a>
       <nav class="site-nav" aria-label="Main">
+        <a href="/#apps">Apps</a>
         <a href="/#features">Features</a>
-        <a href="/#how-it-works">How it works</a>
+        <a href="/#ai-helpers">AI helpers</a>
         <a href="/install/">Install</a>
-        <a href="/#whats-next">What's next</a>
+        <a href="/faq/">FAQ</a>
       </nav>
-      <a class="button button--primary header-cta" href="/install/#mac-app">Download</a>
+      <div class="header-actions">
+        <label class="theme-toggle" title="Dark mode"><input type="checkbox" role="switch" aria-label="Dark mode"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></label>
+        <a class="button button--primary header-cta" href="/#get">Get FigLock</a>
+      </div>
     </div>
   </header>
 
@@ -188,10 +188,10 @@
     <div class="wrap">
       <article class="prose">
         <h1>Frequently asked questions</h1>
-        <p class="meta">Last updated 25 November 2026. FigLock 0.5 is an early release: the Mac app and the command line. The iPhone app is in beta.</p>
+        <p class="meta">Last updated 8 December 2026. FigLock 0.7 is an early release: the Mac app and the command line are out, and the iPhone and iPad apps are in beta.</p>
 
         <h2>What is FigLock?</h2>
-        <p>FigLock is a free, open-source password and secrets manager. It keeps your passwords, API tokens and notes in one encrypted vault that lives in storage you already own. AI agents can use a secret after you approve it, without seeing it. Today it is a Mac app and a command line tool.</p>
+        <p>FigLock is a free, open-source password and secrets manager. It keeps your passwords, API tokens and notes in one encrypted vault that lives in storage you already own. AI agents can use a secret after you approve it, without seeing it. Today it is a Mac app and a command line tool, with iPhone and iPad apps in beta.</p>
 
         <h2>Is FigLock free and open source?</h2>
         <p>Yes. FigLock is free software, dual licensed MIT or Apache-2.0, and the source is on GitHub. There are no FigLock accounts and nothing to subscribe to. <a href="https://github.com/figlock/figlock">See the source on GitHub</a>.</p>
@@ -212,13 +212,13 @@
         <p>Only if you choose to reveal it. Reveal is opt-in per item and needs its own approval every time. Approving an agent only limits what the agent is handed, and a revealed secret can still end up in an agent&#x27;s transcript, so reveal sparingly.</p>
 
         <h2>Which devices does FigLock run on?</h2>
-        <p>The Mac app runs on Apple silicon and Intel Macs. The command line runs on macOS and Linux (x86_64 and ARM64), and the Linux builds are lightly tested so far. The iPhone app is in beta and coming soon. An Android app, a browser extension and Windows are planned. There is no hosted web version by design, so no website holds your vault or asks for your password.</p>
+        <p>The Mac app runs on Apple silicon and Intel Macs. The command line runs on macOS and Linux (x86_64 and ARM64), and the Linux builds are lightly tested so far. The iPhone and iPad apps are in beta and coming soon. An Android app, a browser extension and Windows are planned. There is no hosted web version by design, so no website holds your vault or asks for your password.</p>
 
         <h2>How do I install FigLock?</h2>
         <p>Download the Mac app from the install page, or install the command line with Homebrew using brew install figlock/tap/figlock, or with the installer script for macOS and Linux. The Mac app updates itself when you click, and the command line updates with brew upgrade figlock. See the <a href="/install/">install guide</a>.</p>
 
         <h2>Has FigLock been security audited?</h2>
-        <p>Not yet. FigLock 0.5 is an early release and has had no outside security audit. Please don&#x27;t store real secrets in it until the audit is done and published.</p>
+        <p>Not yet. FigLock 0.7 is an early release and has had no outside security audit. Please don&#x27;t store real secrets in it until the audit is done and published.</p>
 
         <h2>Does this website track me?</h2>
         <p>No. These pages are plain static files with no cookies, no analytics and no scripts or fonts from other sites.</p>
@@ -236,10 +236,7 @@
     <div class="wrap">
       <div class="foot-brand">
         <a class="brand" href="/" aria-label="FigLock home">
-          <picture>
-            <source srcset="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
-            <img src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32">
-          </picture>
+          <img class="theme-light" src="/logo/lockups/figlock-lockup-horizontal.svg" alt="FigLock" width="114" height="32"><img class="theme-dark" src="/logo/lockups/figlock-lockup-horizontal-on-dark.svg" alt="FigLock" width="114" height="32" loading="lazy">
         </a>
         <p>FigLock is free software, dual licensed MIT or Apache-2.0.</p>
       </div>
