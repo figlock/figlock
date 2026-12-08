@@ -222,10 +222,10 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --color-bg: #121114;
-    --color-surface: #1b191d;
-    --color-surface-sunken: #0d0c0e;
-    --color-surface-raised: #242127;
+    --color-bg: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-sunken: #0a0a0a;
+    --color-surface-raised: #2c2c2e;
 
     --color-text: #f2f0f1;
     --color-text-secondary: #c4bfc3;
@@ -233,7 +233,7 @@
     --color-text-on-primary: #121114;
     --color-text-link: #9fb0ff;
 
-    --color-border: #2a272c;
+    --color-border: #38383a;
     --color-border-strong: #6f6972;
 
     --color-primary: #9fb0ff;
@@ -262,10 +262,10 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-bg: #121114;
-  --color-surface: #1b191d;
-  --color-surface-sunken: #0d0c0e;
-  --color-surface-raised: #242127;
+  --color-bg: #000000;
+  --color-surface: #1c1c1e;
+  --color-surface-sunken: #0a0a0a;
+  --color-surface-raised: #2c2c2e;
 
   --color-text: #f2f0f1;
   --color-text-secondary: #c4bfc3;
@@ -273,7 +273,7 @@
   --color-text-on-primary: #121114;
   --color-text-link: #9fb0ff;
 
-  --color-border: #2a272c;
+  --color-border: #38383a;
   --color-border-strong: #6f6972;
 
   --color-primary: #9fb0ff;
@@ -902,6 +902,32 @@ ol.steps { margin: 0; padding: 0 var(--space-4) var(--space-4) calc(var(--space-
 .main { flex: 1 1 0; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .pane-split { flex: 1 1 0; min-height: 0; }
 
+
+.form > .btn.text { justify-self: start; }
+/* ---------------- Synced with the iPhone app: grouped cards, tinted icon tiles, section headers ---------------- */
+.tilecard { margin: 0 var(--space-4); border-radius: var(--radius-lg); background: var(--md-container-low); overflow: hidden; }
+.tilecard.sheetcard { background: var(--md-surface); }
+.tf-sheet .tilecard.sheetcard, .sheet .tilecard.sheetcard { background: var(--md-surface); }
+.li .lead.tile { border-radius: var(--radius-md); background: var(--color-primary-subtle); color: var(--color-primary); }
+.li .lead.tile.danger { background: var(--color-danger-subtle); color: var(--color-danger); }
+.li .lead.accent { color: var(--color-primary); }
+.li.lead-dv.dv::after { left: calc(var(--space-4) + 40px + var(--space-4)); }
+.li.quiet { color: var(--color-text-secondary); }
+.li.quiet .lead.bare { color: var(--color-text-secondary); }
+.li .rv { color: var(--color-text-secondary); font-size: var(--f16); text-align: right; overflow-wrap: anywhere; }
+.sec-h { padding: var(--space-5) var(--space-4) var(--space-2); font-size: var(--f20); line-height: 1.3; font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
+.sec-title.big { font-size: var(--f30); font-weight: var(--weight-bold); line-height: 1.2; letter-spacing: var(--tracking-tight); }
+.brandrow { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4) var(--space-2); font-size: var(--f18); font-weight: var(--weight-bold); }
+.brandrow + .sec-title { padding-top: var(--space-4); }
+.welcome-hero { padding-top: 190px; }
+.thisdev { color: var(--color-success); font-size: var(--f14); line-height: 1.4; }
+.devhero-card { display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-4); text-align: center; }
+.devhero-card p { color: var(--color-text-secondary); font-size: var(--f16); line-height: 1.5; }
+.devhero { position: relative; width: 160px; height: 160px; margin: 0 auto; border-radius: 50%; background: var(--color-primary-subtle); color: var(--color-primary); display: flex; align-items: flex-end; justify-content: center; gap: var(--space-3); padding-bottom: 46px; }
+.devhero .dbadge { position: absolute; top: 24px; right: 28px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-primary); color: var(--color-text-on-primary); }
+.devfoot { display: flex; gap: var(--space-2); align-items: flex-start; }
+.devfoot .od-icon { margin-top: 2px; flex: none; }
+.qrbox { display: grid; place-items: center; margin: 0 var(--space-6) var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--md-container); color: var(--color-text); }
 </style>
 </head>
 <body>
@@ -1043,20 +1069,32 @@ const ME = 'mira.okafor@example.com';
 const ITEMS0 = [
   { id: 'cloudflare', type: 'login', name: 'Cloudflare', sub: ME, alias: 'cf', domain: 'dash.cloudflare.com', user: ME, secret: 'Maple-Orbit-Lantern-58', site: 'dash.cloudflare.com', notes: 'DNS for the demo domain. Recovery codes live in the Secret Key folder.', tags: ['dns', 'work'], updated: 'Edited 3 days ago' },
   { id: 'fastmail', type: 'login', name: 'Fastmail', sub: ME, alias: 'mail', domain: 'app.fastmail.com', user: ME, secret: 'Quartz-Meadow-Harbor-31', site: 'app.fastmail.com', notes: 'Personal mailbox.', tags: ['email'], updated: 'Edited 3 weeks ago' },
-  { id: 'github', type: 'token', name: 'GitHub token', sub: 'Personal access token', alias: 'gh', domain: 'api.github.com', hosts: ['api.github.com'], secret: 'fl_demo_gh_Qp7xV2mK9d4R', scopes: 'repo (read), workflow', tags: ['code', 'agents'], updated: 'Created 2 months ago' },
+  { id: 'github', type: 'token', name: 'GitHub token', sub: 'github', alias: 'gh', domain: 'api.github.com', hosts: ['api.github.com'], secret: 'fl_demo_gh_Qp7xV2mK9d4R', scopes: 'repo (read), workflow', tags: ['code', 'agents'], updated: 'Created 2 months ago' },
   { id: 'linear', type: 'login', name: 'Linear', sub: ME, alias: 'tasks', domain: 'linear.app', user: ME, secret: 'Birch-Signal-Copper-77', site: 'linear.app', notes: 'Team planning workspace.', tags: ['work'], updated: 'Edited 1 month ago' },
-  { id: 'notion', type: 'login', name: 'Notion', sub: ME, alias: 'wiki', domain: 'notion.so', user: ME, secret: 'Tidal-Ember-Pine-19', site: 'notion.so', notes: '', tags: ['work', 'docs'], updated: 'Edited 5 days ago' },
-  { id: 'sentry', type: 'token', name: 'Sentry auth token', sub: 'Organization token', alias: 'errors', domain: 'sentry.io', hosts: ['sentry.io'], secret: 'fl_demo_sn_Lw3tH8cB6y2Z', scopes: 'project:read, event:read', tags: ['monitoring'], updated: 'Created 5 months ago' },
+  { id: 'notion', type: 'login', name: 'Notion', sub: ME, alias: 'wiki', domain: 'notion.so', user: ME, secret: 'Birch-Signal-Copper-77', site: 'notion.so', notes: '', tags: ['work', 'docs'], updated: 'Edited 5 days ago' },
+  { id: 'sentry', type: 'token', name: 'Sentry auth token', sub: 'sentry', alias: 'errors', domain: 'sentry.io', hosts: ['sentry.io'], secret: 'fl_demo_sn_Lw3tH8cB6y2Z', scopes: 'project:read, event:read', tags: ['monitoring'], updated: 'Created 5 months ago' },
   { id: 'signing', type: 'doc', name: 'Apple signing certificate', sub: 'figlock-demo-signing.p12', alias: 'cert', domain: 'developer.apple.com', file: { name: 'figlock-demo-signing.p12', size: '4.2 KB', kind: 'PKCS #12 certificate' }, secret: 'fl_demo_p12_Zt3kN8wL5c', tags: ['signing'], updated: 'Added 2 weeks ago' },
-  { id: 'stripe', type: 'token', name: 'Stripe API key', sub: 'Restricted key, test mode', alias: 'payments', domain: 'api.stripe.com', hosts: ['api.stripe.com'], secret: 'fl_demo_st_Rk9mF4vD1q7J', scopes: 'charges (read), customers (read)', tags: ['billing'], updated: 'Created 3 months ago' },
-  { id: 'vercel', type: 'token', name: 'Vercel token', sub: 'Deploy token', alias: 'deploy', domain: 'api.vercel.com', hosts: ['api.vercel.com'], secret: 'fl_demo_vc_Xn5aP2sG8e0U', scopes: 'deployments (write)', tags: ['hosting'], updated: 'Created 4 months ago' }
+  { id: 'stripe', type: 'token', name: 'Stripe API key', sub: 'stripe', alias: 'payments', domain: 'api.stripe.com', hosts: ['api.stripe.com'], secret: 'fl_demo_st_Rk9mF4vD1q7J', scopes: 'charges (read), customers (read)', tags: ['billing'], updated: 'Created 3 months ago' },
+  { id: 'forum', type: 'login', name: 'Old forum', sub: 'mira', alias: 'forum', domain: 'forum.example.com', user: 'mira', secret: 'summer2020', site: 'forum.example.com', notes: '', tags: [], updated: 'Edited 2 years ago' },
+  { id: 'wifi', type: 'note', name: 'Wifi at home', sub: 'Note', alias: 'wifi', domain: 'example.com', notes: 'Network: demo-net', tags: [], updated: 'Edited 4 months ago' },
+  { id: 'vercel', type: 'token', name: 'Vercel token', sub: 'vercel', alias: 'deploy', domain: 'api.vercel.com', hosts: ['api.vercel.com'], secret: 'fl_demo_vc_Xn5aP2sG8e0U', scopes: 'deployments (write)', tags: ['hosting'], updated: 'Created 4 months ago' }
 ];
 const DELETED0 = [
-  { id: 'trello', type: 'login', name: 'Trello', sub: ME, alias: 'boards', domain: 'trello.com', user: ME, secret: 'Fern-Atlas-Quill-64', site: 'trello.com', notes: '', tags: [], updated: 'Deleted 2 days ago', gone: 'Deleted 2 days ago, removed for good in 28 days' },
-  { id: 'heroku', type: 'token', name: 'Heroku token (rotated)', sub: 'Old API token', alias: 'hk', domain: 'api.heroku.com', hosts: ['api.heroku.com'], secret: 'fl_demo_hk_Bd6yN1wT3c8M', scopes: 'read', tags: [], updated: 'Deleted 12 days ago', gone: 'Deleted 12 days ago, removed for good in 18 days' }
+  { id: 'trello', type: 'login', name: 'Trello', sub: ME, alias: 'boards', domain: 'trello.com', user: ME, secret: 'Fern-Atlas-Quill-64', site: 'trello.com', notes: '', tags: [], updated: 'Deleted 2 days ago', gone: 'Deleted 2 days ago' },
+  { id: 'heroku', type: 'token', name: 'Heroku token (rotated)', sub: 'heroku', alias: 'hk', domain: 'api.heroku.com', hosts: ['api.heroku.com'], secret: 'fl_demo_hk_Bd6yN1wT3c8M', scopes: 'read', tags: [], updated: 'Deleted 12 days ago', gone: 'Deleted 12 days ago' }
 ];
 
 Object.assign(P, {
+  contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+  shieldPlain: '<path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/>',
+  shieldCheck: '<path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
+  shieldOff: '<path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M4 4l16 16"/>',
+  keyRound: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>',
+  download: '<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>',
+  upload: '<path d="M12 15V4M8 7.5L12 4l3.5 3.5M5 19.5h14"/>',
+  wand: '<path d="M5 19 16 8M14 6l4 4"/><path d="M6.5 4.5v3M5 6h3M18 14.5v3M16.5 16h3"/>',
+  terminal: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7 10l3 2-3 2M12.5 15h4"/>',
+  sshkey: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 19.5h19"/><rect x="10" y="8.5" width="4" height="4" rx="1"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   moreV: '<circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/>',
   face: '<path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 10v1M15 10v1M9.5 15a3.5 3.5 0 0 0 5 0"/>',
@@ -1081,9 +1119,9 @@ const DEVICES0 = [
   { id: 'mac', name: 'Studio Mac', kind: 'laptop', meta: 'macOS 15 - Active now' },
   { id: 'work', name: 'Work laptop', kind: 'laptop', meta: 'Linux - Last active 5 days ago' }
 ];
-const TYPE_ICON = { login: 'globe', token: 'key', doc: 'doc' };
-const TYPE_NAME = { login: 'Login', token: 'API token', doc: 'Document' };
-const FILTERS = [['all', 'All'], ['login', 'Logins'], ['token', 'API tokens'], ['doc', 'Documents']];
+const TYPE_ICON = { login: 'globe', note: 'text', token: 'key', doc: 'doc', env: 'terminal', ssh: 'sshkey' };
+const TYPE_NAME = { login: 'Password', note: 'Secure note', token: 'API token', doc: 'Document', env: 'Env bundle', ssh: 'SSH key' };
+const FILTERS = [['all', 'All'], ['login', 'Passwords'], ['note', 'Notes'], ['other', 'Other']];
 const AUTOLOCKS = [['0', 'Immediately'], ['1', 'After 1 minute'], ['5', 'After 5 minutes'], ['15', 'After 15 minutes'], ['60', 'After 1 hour']];
 const alLabel = (v) => (AUTOLOCKS.find((a) => a[0] === v) || AUTOLOCKS[2])[1];
 const addMin = (m) => { const t = 9 * 60 + 41 + m; const h = Math.floor(t / 60) % 12 || 12; return `${h}:${String(t % 60).padStart(2, '0')} ${t >= 720 ? 'PM' : 'AM'}`; };
@@ -1093,14 +1131,14 @@ function fresh() {
   return {
     items: clone(ITEMS0), deleted: clone(DELETED0), devices: clone(DEVICES0),
     filter: 'all', q: '', search: false, emptyDemo: false, reveal: {}, cur: 'cloudflare', sel: 'cloudflare',
-    settings: { bio: true, block: true, autolock: '5' }, sync: 'synced', provider: 'drive',
-    create: { pw: '', pw2: '', show: false, step: 1, keyShown: false, kitSaved: false, verify: '', err: '', pwErr: '', busy: false },
-    pair: { tab: 'scan', code: '', err: '', step: 'scan', name: "Mira's Pixel" },
-    unlock: { fails: 0, err: '', pw: '', useKey: false, key: '', show: false },
+    settings: { bio: true, block: true, autolock: '5' }, sync: 'synced', provider: 'drive', places: ['drive'], rk: false, breach: 'idle', keyShown: false, addMore: false, imp: { src: 'chrome', step: 'choose' }, exp: { del: false, sec: false },
+    create: { pw: '', pw2: '', show: false, step: 1, keyShown: false, copied: false, kitSaved: false, verify: '', err: '', pwErr: '', busy: false },
+    pair: { tab: 'scan', code: '', err: '', step: 'scan', name: "Mira's Pixel", pw: '' },
+    unlock: { fails: 0, err: '', pw: '', useKey: false, key: '', show: false, pwMode: false },
     edit: null, req: { status: 'pending', mode: 'http', mins: 15 },
     grants: [{ id: 'g1', agent: 'Claude Code', item: 'Sentry auth token', until: 'until 10:20 AM', mode: 'Use through HTTP' }],
     history: [{ id: 'h1', agent: 'Claude Code', text: 'Used Vercel token through HTTP', when: 'Yesterday, 4:12 PM', ok: true }, { id: 'h2', agent: 'Claude Code', text: 'Asked to reveal Stripe API key', when: 'Yesterday, 11:03 AM', ok: false }],
-    af: { state: 'drop' }, gen: { len: 20, sym: true, num: true, val: '' }, rec: { key: '', err: '' }, vaultName: "Mira's vault"
+    af: { state: 'drop' }, gen: { mode: 'password', len: 20, lower: true, upper: true, digits: true, sym: true, avoid: true, words: 4, sep: 'hyphen', cap: true, num: true, val: '' }, rec: { key: '', err: '' }, vaultName: "Mira's vault"
   };
 }
 const S = Object.assign(fresh(), { screen: 'welcome', stack: ['welcome'], dir: 'fade', theme: 'light', size: '360', fs: 1, rm: false, bio: 'fingerprint', tb: false, ov: [], snack: null });
@@ -1111,8 +1149,8 @@ const live = (t) => { const l = $('#live'); l.textContent = ''; setTimeout(() =>
 
 /* biometric wording */
 const B = () => (S.bio === 'face'
-  ? { n: 'face', icon: 'face', unlock: 'Unlock with face', approve: 'Approve with face', use: 'face unlock', status: 'Looking for you', done: 'Face recognized', hint: 'Look at the front of your phone.' }
-  : { n: 'fingerprint', icon: 'fingerprint', unlock: 'Unlock with fingerprint', approve: 'Approve with fingerprint', use: 'fingerprint', status: 'Touch the fingerprint sensor', done: 'Fingerprint recognized', hint: 'Touch the sensor.' });
+  ? { n: 'face', name: 'Face unlock', icon: 'face', unlock: 'Unlock with face', approve: 'Approve with face', use: 'face unlock', status: 'Looking for you', done: 'Face recognized', hint: 'Look at the front of your phone.' }
+  : { n: 'fingerprint', name: 'Fingerprint', icon: 'fingerprint', unlock: 'Unlock with fingerprint', approve: 'Approve with fingerprint', use: 'fingerprint', status: 'Touch the fingerprint sensor', done: 'Fingerprint recognized', hint: 'Touch the sensor.' });
 
 /* ================= components ================= */
 const btn = (kind, label, act, o = {}) => `<button type="button" class="btn ${kind} sl${o.icon ? ' ic' : ''}${o.block ? ' block' : ''}${o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o.arg != null ? ` data-arg="${esc(o.arg)}"` : ''} data-fk="${o.fk || act + (o.arg || '')}"${o.dis ? ' disabled' : ''}${o.id ? ` id="${o.id}"` : ''}>${o.icon ? ic(o.icon, 18) : ''}<span>${label}</span></button>`;
@@ -1142,11 +1180,11 @@ const topbar = (o = {}) => {
   return `<header class="topbar${o.large ? ' large' : ''}"><div class="tb-row">${navi}<h2 class="tb-title">${o.title || ''}</h2>${o.actions || ''}</div></header>`;
 };
 const navbar = (active) => {
-  const tabs = [['list', 'lock', 'Vault'], ['agents', 'bot', 'Agents'], ['settings', 'gear', 'Settings']];
-  return `<nav class="navbar" aria-label="Main">${tabs.map(([id, icon, l]) => `<button type="button" class="nb sl" data-act="tab" data-arg="${id}" data-fk="nav-${id}"${active === id ? ' aria-current="page"' : ''}><span class="pill">${ic(icon, 24)}${id === 'agents' && S.req.status === 'pending' ? '<i class="badge"></i>' : ''}<span class="rp"></span></span><span>${l}</span></button>`).join('')}</nav>`;
+  const tabs = [['list', 'lock', 'Vault'], ['settings', 'gear', 'Settings']];
+  return `<nav class="navbar" aria-label="Main">${tabs.map(([id, icon, l]) => `<button type="button" class="nb sl" data-act="tab" data-arg="${id}" data-fk="nav-${id}"${active === id ? ' aria-current="page"' : ''}><span class="pill">${ic(icon, 24)}<span class="rp"></span></span><span>${l}</span></button>`).join('')}</nav>`;
 };
 const railbar = (active) => {
-  const tabs = [['list', 'lock', 'Vault'], ['agents', 'bot', 'Agents'], ['settings', 'gear', 'Settings']];
+  const tabs = [['list', 'lock', 'Vault'], ['settings', 'gear', 'Settings']];
   return `<nav class="rail" aria-label="Main">${tabs.map(([id, icon, l]) => `<button type="button" class="nb sl" data-act="tab" data-arg="${id}" data-fk="rail-${id}"${active === id ? ' aria-current="page"' : ''}><span class="pill">${ic(icon, 24)}</span><span>${l}</span></button>`).join('')}</nav>`;
 };
 const frameScr = (top, body, o = {}) => `${top}<div class="main"><div class="body">${body}${o.noPad ? '' : '<div style="height:' + (o.fab ? '88' : '16') + 'px"></div>'}</div>${o.fab || ''}</div>${o.foot || ''}${o.nav ? navbar(o.nav) : o.noInset ? '' : '<div class="bottom-pad"></div>'}`;
@@ -1207,7 +1245,7 @@ function hideSnack() { const e = $('[data-snack]'); if (e) e.classList.remove('i
 
 /* ================= router + render ================= */
 const SCREENS = {}, ACT = {};
-const TABS = { list: 1, agents: 1, settings: 1 };
+const TABS = { list: 1, settings: 1 };
 function render(anim) {
   const sc = SCREENS[S.screen]; const app = $('#app');
   const old = $('.body', app); const st = old && !anim ? old.scrollTop : 0;
@@ -1246,6 +1284,11 @@ phone.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   const fn = ACT[el.dataset.act]; if (fn) fn(el, el.dataset.arg, e);
 });
+phone.addEventListener('contextmenu', (e) => { const r = e.target.closest('[data-act="open-item"]'); if (!r) return; e.preventDefault(); ACT['row-menu'](r, r.dataset.arg); });
+let lpT = null;
+phone.addEventListener('pointerdown', (e) => { const r = e.target.closest('[data-act="open-item"]'); if (!r) return; clearTimeout(lpT); lpT = setTimeout(() => { r.dataset.lp = '1'; ACT['row-menu'](r, r.dataset.arg); }, 550); });
+['pointerup', 'pointercancel', 'pointermove', 'pointerleave'].forEach((t) => phone.addEventListener(t, () => clearTimeout(lpT)));
+phone.addEventListener('click', (e) => { const r = e.target.closest('[data-lp]'); if (r) { e.stopPropagation(); delete r.dataset.lp; } }, true);
 phone.addEventListener('input', (e) => {
   const el = e.target; if (!el.matches('input, textarea')) return;
   if (el.dataset.bind) setPath(el.dataset.bind, el.value);
@@ -1351,14 +1394,14 @@ function matchItem(it, q) {
   if (s.length >= 3) { const words = [...it.name.toLowerCase().split(/[^a-z0-9]+/), it.alias, ...it.domain.split(/[^a-z0-9]+/)].filter((w) => w.length >= 3); const mx = s.length >= 6 ? 2 : 1; const hit = words.find((w) => lev(s, w) <= mx); if (hit) return { text: `Typo-corrected to "${hit}"`, typo: true, word: hit }; }
   return null;
 }
-const visible = () => S.items.filter((i) => S.filter === 'all' || i.type === S.filter).map((it) => ({ it, m: matchItem(it, S.q) })).filter((x) => x.m).sort((a, b) => a.it.name.localeCompare(b.it.name));
+const visible = () => S.items.filter((i) => S.filter === 'all' || scopeOf(i.type) === S.filter).map((it) => ({ it, m: matchItem(it, S.q) })).filter((x) => x.m).sort((a, b) => a.it.name.localeCompare(b.it.name));
 const syncInfo = () => ({
   synced: { icon: 'okc', label: 'Synced', cap: 'Last synced 9:41 AM' },
   syncing: { icon: 'sync', label: 'Syncing', cap: 'Checking for changes' },
   notsynced: { icon: 'warn', label: 'Not synced', cap: 'Last synced yesterday at 6:48 PM' },
   offline: { icon: 'wifiOff', label: 'Offline', cap: "Changes save here and sync when you're back online" }
 }[S.sync]);
-const provName = () => (S.provider === 'drive' ? 'Google Drive' : 'a folder on this phone');
+const provName = () => (S.places.length ? S.places.map((p) => (p === 'drive' ? 'Google Drive' : 'Folder')).join(', ') : 'this phone only');
 let secretTimers = {};
 function reveal(id) {
   S.reveal[id] = true; clearTimeout(secretTimers[id]);
@@ -1367,45 +1410,63 @@ function reveal(id) {
 const copyToast = (what) => toast(`${what} copied. The clipboard clears in 30 seconds`, 'Clear now', () => toast('Clipboard cleared'));
 function secretRow(it, label) {
   const open = !!S.reveal[it.id];
-  return li({ ovl: label, two: 1, hl: open ? `<span class="secret open">${esc(it.secret)}</span>` : '<span class="secret" role="img" aria-label="Hidden">••••••••••••</span>',
+  return li({ split: 1, label: `Copy ${label.toLowerCase()}`, ovl: label, two: 1, act: 'copy-secret', arg: it.id, fk: 'copy-' + it.id, hl: open ? `<span class="secret open">${esc(it.secret)}</span>` : '<span class="secret" role="img" aria-label="Hidden">••••••••••••</span>',
     sup: open ? 'Hides again in 10 seconds' : '', extra: open ? '<span class="lp countdown" style="--cd:10s;margin-top:4px" aria-hidden="true"><i></i></span>' : '',
-    trail: icb(open ? 'eyeOff' : 'eye', `${open ? 'Hide' : 'Show'} ${label.toLowerCase()}`, 'toggle-reveal', { arg: it.id, pressed: open, fk: 'reveal-' + it.id }) + icb('copy', `Copy ${label.toLowerCase()}`, 'copy-secret', { arg: it.id, fk: 'copy-' + it.id }) });
+    trail: icb(open ? 'eyeOff' : 'eye', `${open ? 'Hide' : 'Show'} ${label.toLowerCase()}`, 'toggle-reveal', { arg: it.id, pressed: open, fk: 'reveal-' + it.id }) });
 }
 
-/* ================= welcome + create vault ================= */
+/* ================= welcome + open + create vault ================= */
 SCREENS.welcome = {
-  render: () => frameScr(spacerTop, `<div class="hero" style="padding-top:var(--space-8)">${logo(88)}<h1>Welcome to FigLock</h1><p>Passwords, API tokens and files in a vault that only you can open.</p></div>
-    <div class="actions">${btn('filled', 'Create a new vault', 'ob-create', { block: 1 })}${btn('tonal', 'Join my vault by pairing', 'ob-pair', { block: 1, icon: 'phone' })}${btn('outlined', 'Open my vault from Google Drive', 'ob-drive', { block: 1, icon: 'cloud' })}${btn('text', 'Help me get back in', 'ob-recover', { block: 1 })}</div>
-    <p class="foot" style="text-align:center">You can change where your vault syncs later in Settings.</p>`, { noPad: 1 })
+  render: () => frameScr(spacerTop, `<div class="hero welcome-hero">${logo(88)}<h1>Welcome to FigLock</h1><p>Passwords, tokens and files. Only you can open them.</p></div>`,
+    { noPad: 1, noInset: 1, foot: `<div class="stickyfoot">${btn('filled', 'Create a new vault', 'ob-create', { block: 1 })}${btn('tonal', 'Open an existing vault', 'ob-open', { block: 1 })}</div>` })
 };
 ACT['ob-create'] = () => { S.create = fresh().create; go('create'); };
+ACT['ob-open'] = () => go('open');
 ACT['ob-pair'] = () => { S.pair = fresh().pair; go('pair'); };
 ACT['ob-drive'] = () => { S.unlock = fresh().unlock; S.unlock.useKey = true; toast('Google Drive sign-in is simulated here'); go('unlock'); };
+ACT['ob-folder'] = () => { S.unlock = fresh().unlock; S.unlock.useKey = true; toast('The Android file picker opens here'); go('unlock'); };
 ACT['ob-recover'] = () => go('recovery');
+
+SCREENS.open = {
+  render: () => frameScr(topbar({ title: '' }), `<h1 class="sec-title">Open an existing vault</h1><p class="sec-sub">Choose how your vault gets to this phone.</p>
+    <div class="tilecard">${group([
+      li({ lead: 'phone', leadCls: 'tile', hl: 'Join by pairing', sup: 'Scan or enter a code from a device that already has your vault.', three: 1, act: 'ob-pair', fk: 'ex-pair', trail: ic('chevR', 20) }),
+      li({ lead: 'cloud', leadCls: 'tile', hl: 'Google Drive', sup: 'Open the vault saved there.', two: 1, act: 'ob-drive', fk: 'ex-drive', trail: ic('chevR', 20) }),
+      li({ lead: 'folder', leadCls: 'tile', hl: 'A folder on this phone', sup: 'Pick the folder it is saved in.', two: 1, act: 'ob-folder', fk: 'ex-folder', trail: ic('chevR', 20) })])}</div>`, {})
+};
 
 SCREENS.create = {
   onBack: () => { const c = S.create; if (c.step > 1 && !c.busy) { c.step--; render(true); return true; } return false; },
   render: () => {
-    const c = S.create; const n = c.step;
-    const head = `<div class="stp"><span class="cap">Step ${n} of 3</span><div class="lp" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}"><i style="width:${n * 33.4}%"></i></div></div>`;
+    const c = S.create; const n = c.step; const N = 5;
+    const head = `<div class="stp"><span class="cap">Step ${n} of ${N}</span><div class="lp" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${n}"><i style="width:${n * 100 / N}%"></i></div></div>`;
     let body, foot;
     if (n === 1) {
-      body = `${head}<h1 class="sec-title">Choose a password</h1><p class="sec-sub">It unlocks your vault. FigLock can't reset it, so pick something long that you can remember.</p>
-      <div class="form">${tf('cp1', 'Password', { filled: 1, type: c.show ? 'text' : 'password', bind: 'create.pw', req: 1, supp: 'At least 12 characters.', trail: eyeBtn(c.show, 'password', 'cr-eye') })}<div id="pwm">${meterHtml(c.pw)}</div>
+      body = `${head}<h1 class="sec-title">Choose a password</h1><p class="sec-sub">FigLock can't reset it. Make it long and memorable.</p>
+      <div class="form">${tf('cp1', 'Password', { filled: 1, type: c.show ? 'text' : 'password', bind: 'create.pw', req: 1, supp: 'Use at least 8 characters.', trail: eyeBtn(c.show, 'password', 'cr-eye') })}<div id="pwm">${meterHtml(c.pw)}</div>
       ${tf('cp2', 'Confirm password', { filled: 1, type: c.show ? 'text' : 'password', bind: 'create.pw2', req: 1, err: c.pwErr, supp: 'Type it again.' })}</div>`;
       foot = btn('filled', 'Continue', 'cr-1', { block: 1, id: 'cr-go', dis: !(c.pw && c.pw2) });
     } else if (n === 2) {
       const g = c.keyShown ? KEY.map((k) => `<span>${k}</span>`).join('') : `<span class="sr">Hidden</span>${KEY.map((k) => `<span aria-hidden="true">${'•'.repeat(k.length)}</span>`).join('')}`;
-      body = `${head}<h1 class="sec-title">Your Secret Key</h1><p class="sec-sub">With your password, it protects your vault. You need both to add a new device.</p>
-      <div class="banner warn">${ic('warn', 20)}<div><b>Keep this safe, it is shown only once.</b><br>FigLock can't recover it for you.</div></div>
+      body = `${head}<h1 class="sec-title">Your Secret Key</h1><p class="sec-sub">You need it, with your password, to add a device.</p>
+      <div class="banner">${ic('info', 20)}<div>Shown once. FigLock can't recover it.</div></div>
       <div class="keybox" aria-label="Secret Key">${g}</div>
-      <div class="actions" style="padding-bottom:0">${btn('outlined', c.keyShown ? 'Hide Secret Key' : 'Show Secret Key', 'ck-show', { icon: c.keyShown ? 'eyeOff' : 'eye', block: 1 })}${btn('tonal', c.kitSaved ? 'Download Secret Key again' : 'Download Secret Key', 'kit-sheet', { icon: 'doc', block: 1 })}</div>
+      <div class="actions" style="padding-bottom:0">${btn('outlined', c.keyShown ? 'Hide Secret Key' : 'Show Secret Key', 'ck-show', { icon: c.keyShown ? 'eyeOff' : 'eye', block: 1 })}${btn('tonal', 'Copy Secret Key', 'ck-copy', { icon: 'copy', block: 1 })}</div>
+      ${c.copied ? `<p class="foot" style="color:var(--color-success)">Copied. The clipboard clears in 30 s</p>` : ''}`;
+      foot = btn('filled', 'Continue', 'ck-go', { block: 1 });
+    } else if (n === 3) {
+      body = `${head}<h1 class="sec-title">Download your Secret Key</h1><p class="sec-sub">Print it or keep it offline.</p>
+      <div class="actions" style="padding-bottom:0">${btn('tonal', c.kitSaved ? 'Download Secret Key again' : 'Download Secret Key', 'kit-sheet', { icon: 'share', block: 1 })}</div>
       ${c.kitSaved ? `<div class="banner ok" style="margin-top:var(--space-3)">${ic('okc', 20)}<div><b>Saved as FigLock Secret Key.pdf</b><br>Store it printed or offline, away from this phone.</div></div>` : ''}`;
-      foot = btn('filled', 'I saved it, continue', 'ck-go', { block: 1, dis: !c.kitSaved }) + (c.kitSaved ? '' : '<p class="foot" style="padding:0;text-align:center">Download your Secret Key first.</p>');
+      foot = btn('filled', 'I saved it, continue', 'kv-go', { block: 1, dis: !c.kitSaved });
+    } else if (n === 4) {
+      body = `${head}<h1 class="sec-title">Check that you saved it</h1><p class="sec-sub">Type the last two groups of your Secret Key from your downloaded copy.</p>
+      <div class="form">${tf('vk', 'Last two groups of your Secret Key', { bind: 'create.verify', mono: 1, req: 1, max: 9, err: c.err, supp: 'Looks like XXXX-XXXX.' })}</div>`;
+      foot = btn('filled', 'Continue', 'vk-go', { block: 1, id: 'vk-btn', dis: normKey(c.verify).length !== 8 });
     } else {
-      body = `${head}<h1 class="sec-title">Check that you saved it</h1><p class="sec-sub">Open the Secret Key you downloaded and type its last group, the four characters after the final dash.</p>
-      <div class="form">${tf('vk', 'Last group of your Secret Key', { bind: 'create.verify', mono: 1, req: 1, max: 4, err: c.err, supp: 'Four letters or numbers.' })}</div>`;
-      foot = btn('filled', c.busy ? 'Creating vault' : 'Create vault', 'vk-go', { block: 1, id: 'vk-btn', icon: c.busy ? 'sync' : null, cls: c.busy ? 'busy' : '', dis: c.verify.length !== 4 || c.busy });
+      body = `${head}<h1 class="sec-title">Set up a Recovery Key</h1><p class="sec-sub">A way back in if you lose both your password and your Secret Key. You can skip this.</p>
+      <p class="foot">You can turn it on later in Settings.</p>`;
+      foot = btn('filled', c.busy ? 'Creating vault' : 'Create Recovery Key', 'rk-create', { block: 1, icon: c.busy ? 'sync' : null, cls: c.busy ? 'busy' : '', dis: c.busy }) + btn('text', 'Skip for now', 'rk-skip', { block: 1, dis: c.busy });
     }
     return frameScr(topbar({ title: 'Create vault' }), body, { foot: `<div class="stickyfoot">${foot}</div>`, noPad: 1, noInset: 1 });
   },
@@ -1413,22 +1474,29 @@ SCREENS.create = {
     const c = S.create;
     if (el.id === 'cp1') { $('#pwm').innerHTML = meterHtml(c.pw); }
     if (el.id === 'cp1' || el.id === 'cp2') { const b = $('#cr-go'); if (b) b.disabled = !(c.pw && c.pw2); if (c.pwErr) { c.pwErr = ''; render(); } }
-    if (el.id === 'vk') { c.verify = el.value = el.value.toUpperCase(); c.err = ''; const b = $('#vk-btn'); if (b) b.disabled = c.verify.length !== 4; }
+    if (el.id === 'vk') { const v = normKey(el.value).slice(0, 8); c.verify = el.value = v.length > 4 ? `${v.slice(0, 4)}-${v.slice(4)}` : v; c.err = ''; const b = $('#vk-btn'); if (b) b.disabled = v.length !== 8; }
   },
   onBlur: (el) => { const c = S.create; if (el.id === 'cp2' && c.pw2 && c.pw !== c.pw2 && !c.pwErr) { c.pwErr = "The passwords don't match. Type the same password in both fields."; render(); } }
 };
 ACT['cr-eye'] = () => { S.create.show = !S.create.show; render(); };
-ACT['cr-1'] = () => { const c = S.create; if (c.pw !== c.pw2) { c.pwErr = "The passwords don't match. Type the same password in both fields."; render(); return; } if (c.pw.length < 12) { c.pwErr = 'That password is too short. Use at least 12 characters.'; render(); return; } c.step = 2; render(true); };
+ACT['cr-1'] = () => { const c = S.create; if (c.pw !== c.pw2) { c.pwErr = "The passwords don't match. Type the same password in both fields."; render(); return; } if (c.pw.length < 8) { c.pwErr = 'That password is too short. Use at least 8 characters.'; render(); return; } c.step = 2; render(true); };
 ACT['ck-show'] = () => { S.create.keyShown = !S.create.keyShown; render(); };
+ACT['ck-copy'] = () => { S.create.copied = true; render(); live('Secret Key copied. The clipboard clears in 30 seconds'); };
 ACT['ck-go'] = () => { S.create.keyShown = false; S.create.step = 3; render(true); };
+ACT['kv-go'] = () => { S.create.step = 4; render(true); };
 ACT['kit-sheet'] = () => sheet(() => ({ title: 'Download Secret Key', body: `<p class="expl" style="padding-top:0">FigLock Secret Key.pdf - 1 page - contains your Secret Key</p>${[['cloud', 'Save to Google Drive', 'Choose a folder in your Drive.'], ['folder', 'Save to this phone', 'Use the Android file picker.'], ['printer', 'Print', 'Keep a paper copy somewhere safe.'], ['share', 'Share', 'Send it to another app.']].map(([i, t, s]) => li({ lead: i, hl: t, sup: s, two: 1, act: 'kit-do', arg: t, fk: 'kit-' + i })).join('')}` }));
 ACT['kit-do'] = (el, what) => closeOv(() => { S.create.kitSaved = true; render(); toast(`Secret Key: ${what.toLowerCase()} done`); });
 ACT['vk-go'] = () => {
   const c = S.create;
-  if (c.verify !== KEY[5]) { c.err = "That doesn't match the last group of your Secret Key. Check the Secret Key you downloaded and try again."; render(); $('#vk').focus(); return; }
-  c.busy = true; render(); live('Creating vault');
-  setTimeout(() => { c.busy = false; S.items = []; S.deleted = []; reset('list'); toast('Your vault is ready'); }, S.rm ? 0 : 1400);
+  if (normKey(c.verify) !== normKey(KEY[4] + KEY[5])) { c.err = "That doesn't match the last two groups of your Secret Key. Check the Secret Key you downloaded and try again."; render(); $('#vk').focus(); return; }
+  c.step = 5; render(true);
 };
+const finishCreate = (rk) => {
+  const c = S.create; c.busy = true; render(); live('Creating vault');
+  setTimeout(() => { c.busy = false; S.items = []; S.deleted = []; reset('list'); toast(rk ? 'Your vault is ready. Recovery Key saved' : 'Your vault is ready'); }, S.rm ? 0 : 1400);
+};
+ACT['rk-create'] = () => finishCreate(true);
+ACT['rk-skip'] = () => finishCreate(false);
 
 /* ================= pairing ================= */
 let pairT = null;
@@ -1446,14 +1514,13 @@ SCREENS.pair = {
       title = 'Pairing';
       body = `<div class="hero" style="padding-top:var(--space-8)"><div class="cp" role="img" aria-label="Waiting"></div><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold);margin-top:var(--space-3)">Waiting for approval</h1><p>On Studio Mac, open FigLock and approve “${esc(p.name)}”. Check that it shows this number.</p></div>
       <div class="cardo" style="text-align:center;padding:var(--space-4)"><span class="ovl" style="display:block;color:var(--color-text-secondary);font-size:var(--f14)">Number to check</span><span class="bigcode" aria-label="4 8 2 1">4821</span></div>
-      <p class="foot" style="text-align:center">There is no time limit. You can leave this screen and pair later.</p>`;
+      <p class="foot" style="text-align:center">No time limit. You can pair later.</p>`;
       foot = btn('outlined', 'Cancel pairing', 'back', { block: 1, fk: 'pw-cancel' });
     } else {
-      title = 'Paired';
-      body = `<div class="hero" style="padding-top:var(--space-6)"><span class="badge-tile ok">${ic('shield', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">This phone is paired</h1><p>Studio Mac approved “${esc(p.name)}”. Your vault is syncing now.</p></div>
-      <div class="form" style="padding-bottom:0">${tf('dn', 'Device name', { bind: 'pair.name', supp: 'Shown in the device list on your other devices.' })}</div>
-      ${li({ hl: B().unlock, sup: `Use your ${B().n} instead of typing the password.`, two: 1, trail: sw(S.settings.bio, B().unlock, 'set-bio') })}`;
-      foot = btn('filled', 'Finish', 'pair-finish', { block: 1 });
+      title = 'Pair this phone';
+      body = `<div class="hero" style="padding-top:var(--space-6)"><span class="badge-tile ok">${ic('shield', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">This phone is approved</h1><p>Enter your password.</p></div>
+      <div class="form" style="padding-bottom:0">${tf('pp', 'Password', { filled: 1, type: 'password', bind: 'pair.pw', supp: ' ' })}</div>`;
+      foot = btn('filled', 'Continue', 'pair-finish', { block: 1 });
     }
     return frameScr(topbar({ title, back: p.step === 'done' ? false : true }), body, { foot: foot ? `<div class="stickyfoot">${foot}</div>` : '', noInset: !!foot, noPad: !!foot });
   },
@@ -1471,29 +1538,36 @@ ACT['set-bio'] = () => {
 
 /* ================= unlock + recovery ================= */
 SCREENS.unlock = {
-  tb: [['#h-unlock', 'Heading: FigLock is locked'], ['[data-fk="un-bio"]', 'Unlock with fingerprint, button'], ['#up', 'Vault password, edit box, hidden. Double-tap to edit'], ['[data-fk="un-eye"]', 'Show password, toggle button, not pressed'], ['[data-fk="un-pw"]', 'Unlock with password, button'], ['[data-fk="un-key"]', 'Use my Secret Key instead, button']],
+  tb: [['#h-unlock', 'Heading: Enter your password'], ['#up', 'Password, edit box, hidden. Double-tap to edit'], ['[data-fk="un-eye"]', 'Show password, toggle button, not pressed'], ['[data-fk="un-pw"]', 'Unlock, button'], ['[data-fk="un-forgot"]', 'Forgot password, button']],
   render: () => {
-    const u = S.unlock, locked = u.fails >= 3;
-    return frameScr(spacerTop, `<div class="hero" style="padding-top:var(--space-4)">${logo(72)}<h1 id="h-unlock" style="font-size:var(--f24);font-weight:var(--weight-semibold)">FigLock is locked</h1><p style="margin-top:0">${esc(S.vaultName)}</p></div>
+    const u = S.unlock, locked = u.fails >= 3, bio = S.settings.bio;
+    const pwMode = u.pwMode || !bio || locked || u.useKey;
+    if (!pwMode) {
+      return frameScr(spacerTop, `<div class="hero welcome-hero">${logo(88)}<h1 id="h-unlock">Welcome back</h1><p>Unlock your vault to continue.</p></div>`,
+        { noPad: 1, noInset: 1, foot: `<div class="stickyfoot">${btn('filled', B().unlock, 'un-bio', { icon: B().icon, block: 1 })}${btn('tonal', 'Use password', 'un-usepw', { block: 1 })}${btn('text', 'Forgot password?', 'ob-recover', { block: 1, fk: 'un-forgot' })}</div>` });
+    }
+    return frameScr(spacerTop, `<div class="brandrow">${logo(32)}<span>FigLock</span></div>
+      <h1 id="h-unlock" class="sec-title big">Enter your password</h1><p class="sec-sub">Unlocking your vault.</p>
       <div class="form">
-      ${locked ? `<div class="banner bad" style="margin:0">${ic('lock', 20)}<div><b>Password entry is paused.</b><br>Too many wrong passwords. You can try again at 9:46 AM. ${B().n === 'face' ? 'Face unlock' : 'Fingerprint'} still works.</div></div>` : ''}
-      ${S.settings.bio ? btn('filled', B().unlock, 'un-bio', { icon: B().icon, block: 1 }) : ''}
-      ${tf('up', 'Vault password', { filled: 1, type: u.show ? 'text' : 'password', bind: 'unlock.pw', err: u.err, dis: locked, supp: u.err ? '' : 'The password that opens your vault.', trail: eyeBtn(u.show, 'password', 'un-eye') })}
-      ${u.useKey ? tf('uk', 'Secret Key', { filled: 1, bind: 'unlock.key', mono: 1, supp: 'Starts with FL1. Find it in your downloaded Secret Key.' }) : ''}
-      ${btn(S.settings.bio ? 'tonal' : 'filled', 'Unlock with password', 'un-pw', { block: 1, dis: locked })}
-      ${btn('text', u.useKey ? 'Unlock without Secret Key' : 'Use my Secret Key instead', 'un-key', { block: 1 })}
-      ${btn('text', 'Forgot your password?', 'ob-recover', { block: 1, fk: 'un-forgot' })}</div>`, { noPad: 1 })
+      ${locked ? `<div class="banner bad" style="margin:0">${ic('lock', 20)}<div><b>Too many tries.</b><br>Try again at 9:46 AM${bio ? `, or use ${B().use}.` : '.'}</div></div>` : ''}
+      ${u.useKey ? tf('uk', 'Secret Key (FL1-...)', { filled: 1, bind: 'unlock.key', mono: 1, supp: 'Find it in your downloaded Secret Key.' }) : ''}
+      ${tf('up', 'Password', { filled: 1, type: u.show ? 'text' : 'password', bind: 'unlock.pw', err: u.err, dis: locked, supp: u.err ? '' : ' ', trail: eyeBtn(u.show, 'password', 'un-eye') })}</div>`,
+      { noPad: 1, noInset: 1, foot: `<div class="stickyfoot">${btn('filled', 'Unlock', 'un-pw', { block: 1, dis: locked || !u.pw })}${bio && !u.useKey ? btn('tonal', `Use ${B().use} instead`, 'un-usebio', { block: 1 }) : ''}${btn('text', 'Forgot password?', 'ob-recover', { block: 1, fk: 'un-forgot' })}</div>` });
   },
+  onInput: (el) => { if (el.id === 'up') { const b = $('[data-fk="un-pw"]'); if (b) b.disabled = !S.unlock.pw; } },
   onEnter: (el) => { if (el.id === 'up' || el.id === 'uk') ACT['un-pw'](); }
 };
 ACT['un-eye'] = () => { S.unlock.show = !S.unlock.show; render(); };
-ACT['un-key'] = () => { S.unlock.useKey = !S.unlock.useKey; render(); };
-ACT['un-bio'] = () => biometric('Unlock FigLock', `Confirm it's you to open ${S.vaultName}.`, () => { S.unlock = fresh().unlock; reset('list'); }, () => { const e = $('#up'); if (e) e.focus(); });
+ACT['un-usepw'] = () => { S.unlock.pwMode = true; render(true); const e = $('#up'); if (e) e.focus(); };
+ACT['un-usebio'] = () => { S.unlock.pwMode = false; render(true); };
+ACT['un-bio'] = () => biometric('Unlock FigLock', `Confirm it's you to open ${S.vaultName}.`, () => { S.unlock = fresh().unlock; reset('list'); }, () => { S.unlock.pwMode = true; render(true); const e = $('#up'); if (e) e.focus(); });
 ACT['un-pw'] = () => {
   const u = S.unlock; const keyOk = !u.useKey || normKey(u.key) === normKey(KEY_FULL);
+  if (!u.pw) return;
   if (u.pw === SAMPLE_PW && keyOk) { S.unlock = fresh().unlock; reset('list'); return; }
-  u.fails++; u.err = u.fails >= 3 ? '' : (!keyOk && u.pw === SAMPLE_PW ? "That Secret Key isn't right. Check your Secret Key and try again." : `That password isn't right. Check it and try again. ${3 - u.fails} ${3 - u.fails === 1 ? 'try' : 'tries'} left before FigLock pauses password entry.`);
-  render(); live(u.err || 'Password entry is paused');
+  u.fails++; const left = 3 - u.fails;
+  u.err = u.fails >= 3 ? '' : (!keyOk && u.pw === SAMPLE_PW ? 'Enter your Secret Key to continue.' : `That password isn't right. ${left} ${left === 1 ? 'try' : 'tries'} left.`);
+  render(); live(u.err || 'Too many tries');
 };
 
 SCREENS.recovery = {
@@ -1509,41 +1583,46 @@ ACT['rec-drive'] = () => recGo('Google Drive');
 ACT['rec-folder'] = () => recGo('your folder');
 
 /* ================= vault list ================= */
+const KIND_DESC = { login: 'A login for a site or app', note: 'Private text, like a recovery code', doc: 'A PDF or scan, kept encrypted', token: 'Hosts agents may use it for', env: 'Variables for figlock run', ssh: 'Private key and passphrase' };
+const KIND_EMPTY = { login: 'Save a login for a site or app', note: 'Keep private text safe', doc: 'Store a PDF or scan' };
+const scopeOf = (t) => (t === 'login' ? 'login' : t === 'note' ? 'note' : 'other');
 function rowHtml(x) {
   const { it, m } = x;
-  const hasAgent = it.hosts && it.hosts.length;
-  return li({ split: 1, two: 1, dv: 1, label: `${it.name}, ${it.sub}${m.text ? '. ' + m.text : ''}`, lead: TYPE_ICON[it.type], leadSize: 22, hl: esc(it.name), sup: esc(it.sub), extra: m.text && S.q ? `<span class="tchip">${ic('search', 14)}${esc(m.text)}</span>` : '', act: 'open-item', arg: it.id, fk: 'item-' + it.id,
-    trail: (hasAgent ? `<span class="agentic" role="img" aria-label="Agents can use this with your approval">${ic('bot', 20)}</span>` : '') + icb('copy', `Copy ${it.type === 'login' ? 'password' : 'secret'} for ${it.name}`, 'row-copy', { arg: it.id, fk: 'rc-' + it.id }) });
+  return li({ two: 1, dv: 1, label: `${it.name}, ${it.sub}${m.text ? '. ' + m.text : ''}`, lead: TYPE_ICON[it.type], leadCls: 'tile', leadSize: 22, hl: esc(it.name), sup: esc(it.sub), extra: m.text && S.q ? `<span class="tchip">${ic('search', 14)}${esc(m.text)}</span>` : '', act: 'open-item', arg: it.id, fk: 'item-' + it.id,
+    trail: ic('chevR', 20) });
 }
+function kindRow(t, o = {}) { return li({ lead: TYPE_ICON[t], leadCls: 'tile', hl: o.title || TYPE_NAME[t], sup: o.sup || KIND_DESC[t], two: 1, act: 'new-type', arg: t, fk: 'nt-' + t }); }
 function emptyHtml() {
-  return `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile">${ic('lock', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Your vault is empty</h1><p>Add your first login, API token or document. Items you add are encrypted on this phone.</p>${btn('filled', 'Add an item', 'add-item', { icon: 'plus', cls: 'pad-t' })}</div>`;
+  return `<h2 class="sec-h" style="text-align:center;padding-top:var(--space-6)">Your vault is empty</h2>
+    <div class="tilecard">${group(['login', 'note', 'doc'].map((t) => li({ lead: TYPE_ICON[t], leadCls: 'tile', hl: t === 'note' ? 'Note' : TYPE_NAME[t], sup: KIND_EMPTY[t], two: 1, act: 'new-type', arg: t, fk: 'em-' + t })))}</div>
+    ${li({ lead: S.addMore ? 'chevD' : 'chevR', leadCls: 'bare', hl: 'More', act: 'add-more-inline', fk: 'em-more', cls: 'quiet' })}
+    ${S.addMore ? `<p class="sub-h">Developer</p><div class="tilecard">${group(['token', 'env', 'ssh'].map((t) => kindRow(t)))}</div>` : ''}`;
 }
 function resultsHtml() {
   const list = visible(); const q = S.q.trim();
   if (!list.length) return `<div class="hero" style="padding-top:var(--space-10)"><span class="badge-tile">${ic('search', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">${q ? `No items match “${esc(q)}”` : 'Nothing in this filter yet'}</h1><p>${q ? 'Check the spelling, or try an alias or a domain.' : 'Add one, or switch back to All.'}</p>${q ? '' : btn('tonal', 'Show all items', 'filter', { arg: 'all', cls: 'pad-t' })}</div>`;
   const typo = list.find((x) => x.m.typo);
   const meta = !q ? `${list.length} ${list.length === 1 ? 'item' : 'items'}` : typo ? `Showing results for “${typo.m.word}”. You typed “${esc(q)}”.` : `${list.length} ${list.length === 1 ? 'result' : 'results'}`;
-  return `<p class="meta" role="status">${meta}</p>${list.map(rowHtml).join('')}`;
+  return `<p class="meta" role="status">${meta}</p><div class="tilecard">${list.map(rowHtml).join('')}</div>`;
 }
-const moreItems = () => [{ icon: 'sort', label: 'Sort by name', run: () => toast('Sorted by name') }, { icon: 'trash', label: 'Recently deleted', run: () => go('deleted') }, { icon: 'gear', label: 'Settings', run: () => reset('settings') }, { sep: 1 }, { icon: 'lock', label: 'Lock now', run: () => reset('unlock') }];
+const moreItems = () => [{ icon: 'dice', label: 'Password generator', run: () => setTimeout(() => ACT['open-gen'](), 0) }, { icon: 'trash', label: 'Recently deleted', run: () => go('deleted') }];
 SCREENS.list = {
   tbFor: () => S.search ? null : SCREENS.list.tb,
-  tb: [['[data-fk="tb-sync"]', 'Sync status, Synced, button'], ['[data-fk="tb-more"]', 'More options, button'], ['[data-fk="searchbar"]', 'Search your vault, button'], ['.chip[aria-pressed="true"]', 'All, filter chip, selected, 1 of 4'], ['[data-fk="item-cloudflare"]', 'Cloudflare, mira.okafor@example.com, button. Double-tap to open'], ['[data-fk="rc-cloudflare"]', 'Copy password for Cloudflare, button'], ['.fab', 'Add item, button'], ['.nb[aria-current="page"]', 'Vault, tab, selected, 1 of 3']],
+  tb: [['[data-fk="tb-more"]', 'More options, button'], ['[data-fk="tb-add"]', 'New secret, button'], ['[data-fk="searchbar"]', 'Search, button'], ['.chip[aria-pressed="true"]', 'All, filter chip, selected, 1 of 4'], ['[data-fk="item-cloudflare"]', 'Cloudflare, mira.okafor@example.com, button. Double-tap to open. Touch and hold for more actions'], ['.nb[aria-current="page"]', 'Vault, tab, selected, 1 of 2']],
   render: () => {
     if (S.search) return SCREENS.list.searchView();
-    const si = syncInfo();
-    const top = topbar({ large: 1, back: false, title: 'Vault', actions: icb(si.icon, `Sync status: ${si.label}. ${si.cap}`, 'sync-info', { fk: 'tb-sync' }) + icb('moreV', 'More options', 'list-more', { fk: 'tb-more' }) });
+    const top = topbar({ large: 1, back: false, title: 'Vault', actions: icb('moreV', 'More options', 'list-more', { fk: 'tb-more' }) + icb('plus', 'New secret', 'add-item', { fk: 'tb-add' }) });
     const empty = S.emptyDemo || !S.items.length;
-    const body = `<h1 class="lg-title">Vault</h1>${empty ? '' : `<button type="button" class="sbar sl" data-act="open-search" data-fk="searchbar" aria-label="Search your vault"><span class="lead">${ic('search', 24)}</span><span class="ph">Search your vault</span></button>
-      <div class="chiprail" role="group" aria-label="Filter by type">${FILTERS.map(([v, l]) => chipBtn(l, 'filter', v, S.filter === v)).join('')}</div>`}
+    const body = `<h1 class="lg-title">Vault</h1>${empty ? '' : `<button type="button" class="sbar sl" data-act="open-search" data-fk="searchbar" aria-label="Search"><span class="lead">${ic('search', 24)}</span><span class="ph">Search</span></button>
+      <div class="chiprail" role="group" aria-label="Filter items">${FILTERS.map(([v, l]) => chipBtn(l, 'filter', v, S.filter === v)).join('')}</div>`}
       <div id="results">${empty ? emptyHtml() : resultsHtml()}</div>`;
-    return frameScr(top, body, { nav: 'list', fab: empty ? '' : `<button type="button" class="fab sl" data-act="add-item" data-fk="fab">${ic('plus', 24)}<span>Add item</span></button>`, bodyCls: 'x' });
+    return frameScr(top, body, { nav: 'list', bodyCls: 'x' });
   },
   searchView: () => {
     const q = S.q.trim();
     const recent = ['github', 'cf'];
     const res = !q ? `<p class="sub-h first">Recent searches</p>${recent.map((r) => li({ lead: 'clock', leadCls: 'bare', hl: r, act: 'sq-pick', arg: r, fk: 'rs-' + r, trail: ic('open', 20) })).join('')}` : resultsHtml();
-    return `<div class="sview-h"><div class="sview-row">${icb('back', 'Close search', 'back', { fk: 'sv-back' })}<input id="sq" class="sview-in" type="search" value="${esc(S.q)}" placeholder="Search your vault" aria-label="Search your vault" autocomplete="off" spellcheck="false" data-bind="q"><span id="sqc"${q ? '' : ' hidden'}>${icb('x', 'Clear search', 'sq-clear', { fk: 'sq-clear' })}</span></div></div><div class="body" id="sres">${res}<div class="bottom-pad"></div></div>`;
+    return `<div class="sview-h"><div class="sview-row">${icb('back', 'Close search', 'back', { fk: 'sv-back' })}<input id="sq" class="sview-in" type="search" value="${esc(S.q)}" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false" data-bind="q"><span id="sqc"${q ? '' : ' hidden'}>${icb('x', 'Clear search', 'sq-clear', { fk: 'sq-clear' })}</span></div></div><div class="body" id="sres">${res}<div class="bottom-pad"></div></div>`;
   },
   after: () => { if (S.search) { const e = $('#sq'); if (e && document.activeElement !== e) e.focus({ preventScroll: true }); } },
   onInput: (el) => { if (el.id !== 'sq') return; const q = S.q.trim(); $('#sres').innerHTML = (!q ? `<p class="sub-h first">Recent searches</p>${['github', 'cf'].map((r) => li({ lead: 'clock', leadCls: 'bare', hl: r, act: 'sq-pick', arg: r, fk: 'rs-' + r, trail: ic('open', 20) })).join('')}` : resultsHtml()) + '<div class="bottom-pad"></div>'; $('#sqc').hidden = !q; }
@@ -1553,44 +1632,58 @@ ACT['sq-clear'] = () => { S.q = ''; render(); $('#sq').focus(); };
 ACT['sq-pick'] = (el, v) => { S.q = v; render(); };
 ACT.filter = (el, v) => { S.filter = v; render(); };
 ACT['list-more'] = () => menu(moreItems(), 'Vault options');
-ACT['sync-info'] = () => { const si = syncInfo(); toast(`${si.label}. ${si.cap}`); };
 ACT['open-item'] = (el, id) => { S.cur = id; S.reveal = {}; go('detail'); };
-ACT['row-copy'] = (el, id) => { const it = itemById(id); copyToast(it.type === 'login' ? 'Password' : 'Secret'); };
-ACT['add-item'] = () => sheet(() => ({ title: 'New item', body: ['login', 'token', 'doc'].map((t) => li({ lead: TYPE_ICON[t], hl: TYPE_NAME[t], sup: { login: 'A website sign-in with username and password.', token: 'An API key or access token for a service or an agent.', doc: 'A file such as a certificate, with its password.' }[t], two: 1, act: 'new-type', arg: t, fk: 'nt-' + t })).join('') }));
-ACT['new-type'] = (el, t) => closeOv(() => openEdit(null, t));
+ACT['add-more-inline'] = () => { S.addMore = !S.addMore; render(); };
+/* Touch and hold a row: the Android counterpart of the iPhone swipe action (Copy password). */
+ACT['row-menu'] = (el, id) => {
+  const it = itemById(id); const m = [];
+  if (it.type === 'login') m.push({ icon: 'person', label: 'Copy username', run: () => toast('Username copied') });
+  if (it.type !== 'note') m.push({ icon: 'copy', label: it.type === 'login' ? 'Copy password' : 'Copy ' + secretLabel(it).toLowerCase(), run: () => copyToast(secretLabel(it)) });
+  m.push({ icon: 'pencil', label: 'Edit', run: () => openEdit(it.id) });
+  menu(m, `Actions for ${it.name}`);
+};
 
+/* New secret sheet */
+function addDef() {
+  const common = ['login', 'note', 'doc'];
+  return { title: 'New secret', cls: 'tf-sheet', body: `<div class="tilecard sheetcard">${group([...common.map((t) => kindRow(t)), li({ lead: S.addMore ? 'chevD' : 'chevR', leadCls: 'bare', hl: 'More', act: 'add-more', fk: 'add-more', cls: 'quiet' })])}</div>
+    ${S.addMore ? `<p class="sub-h">Developer</p><div class="tilecard sheetcard">${group(['token', 'env', 'ssh'].map((t) => kindRow(t)))}</div>` : ''}` };
+}
+ACT['add-item'] = () => { S.addMore = false; sheet(addDef); };
+ACT['add-more'] = () => { S.addMore = !S.addMore; renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); const b = $('[data-fk="add-more"]'); if (b) b.focus({ preventScroll: true }); };
+ACT['new-type'] = (el, t) => { const run = () => openEdit(null, t); if (S.ov.length) closeOv(run); else run(); };
 
 /* ================= item detail ================= */
+const secretLabel = (it) => ({ login: 'Password', token: 'Token', doc: 'File password', env: 'Variables', ssh: 'Private key', note: 'Note' }[it.type] || 'Secret');
+const fieldRow = (label, value, key) => li({ ovl: label, hl: esc(value), two: 1, act: 'copy-plain', arg: label, fk: 'f-' + key });
 function detailBody(it, inPane) {
-  const key = it.id;
   let body = '';
-  if (it.type === 'login') body = group([li({ ovl: 'Username', hl: esc(it.user), two: 1, trail: icb('copy', 'Copy username', 'copy-plain', { arg: 'Username', fk: 'copy-user' }) }), secretRow(it, 'Password'), li({ ovl: 'Website', hl: esc(it.site), two: 1, act: 'open-site', fk: 'site', trail: ic('open', 20) }), it.notes ? li({ ovl: 'Notes', hl: esc(it.notes), two: 1 }) : ''])
-    + (it.tags && it.tags.length ? `<p class="sub-h">Tags</p><div class="chipwrap pad">${it.tags.map((t) => `<span class="chip static">${esc(t)}</span>`).join('')}</div>` : '');
-  else if (it.type === 'token') body = group([secretRow(it, 'Token'), li({ ovl: 'Scopes', hl: esc(it.scopes), two: 1 }), li({ ovl: 'Created', hl: esc(it.updated.replace('Created ', '')), two: 1 })])
-    + `<p class="sub-h">Agent access</p><div class="banner agent">${ic('bot', 20)}<div><b>Agents can use this token only on:</b><div class="hostrow" style="margin-top:var(--space-2)">${it.hosts.map((h) => `<span class="host">${esc(h)}</span>`).join('')}</div><p style="margin-top:var(--space-2);color:var(--color-text-secondary)">Each use needs your approval with ${B().n}.</p></div></div>`;
-  else body = group([li({ lead: 'doc', ovl: 'File', hl: `<span class="mono">${esc(it.file.name)}</span>`, sup: `${esc(it.file.kind)} - ${esc(it.file.size)}`, two: 1, trail: icb('share', 'Save file', 'export-file', { fk: 'export' }) }), secretRow(it, 'File password')]);
-  const tags = '';
-  return `<div class="hero-item"><span class="lead" style="display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:50%;background:var(--md-container);color:var(--color-text-secondary)">${ic(TYPE_ICON[it.type], 28)}</span><div style="min-width:0"><h1>${esc(it.name)}</h1><p>${esc(it.sub)}</p></div></div>${body}
-    <p class="foot">${esc(it.updated)}</p>${group([li({ lead: 'trash', leadCls: 'bare', hl: 'Delete item', cls: 'danger', act: 'del-item', arg: it.id, fk: 'del-item' })])}`;
+  if (it.type === 'login') body = `<div class="tilecard">${group([it.user ? fieldRow('Username', it.user, 'user') : '', it.site ? fieldRow('Website', it.site, 'site') : '', secretRow(it, 'Password'), it.notes ? fieldRow('Notes', it.notes, 'notes') : ''])}</div>`;
+  else if (it.type === 'note') body = `<div class="tilecard">${group([li({ ovl: 'Note', hl: esc(it.notes || ''), two: 1, act: 'copy-plain', arg: 'Note', fk: 'f-note' })])}</div>`;
+  else if (it.type === 'token') body = `<div class="tilecard">${group([secretRow(it, 'Token'), fieldRow('Provider', it.sub, 'prov'), fieldRow('Scopes', it.scopes, 'scopes'), li({ ovl: 'Allowed hosts', hl: `<span class="hostrow">${it.hosts.map((h) => `<span class="host">${esc(h)}</span>`).join('')}</span>`, two: 1 })])}</div>
+    <div class="banner agent" style="margin-top:var(--space-4)">${ic('bot', 20)}<div><b>Agents can use this token only on the hosts above.</b><p style="margin-top:var(--space-1);color:var(--color-text-secondary)">Each use needs your approval with ${B().n}.</p></div></div>`;
+  else body = `<div class="tilecard">${group([li({ lead: 'doc', leadCls: 'tile', ovl: 'File', hl: `<span class="mono">${esc(it.file.name)}</span>`, sup: `${esc(it.file.kind)} - ${esc(it.file.size)}`, two: 1, trail: icb('share', 'Save file', 'export-file', { fk: 'export' }) }), secretRow(it, 'File password')])}</div>`;
+  const tags = it.tags && it.tags.length ? `<h2 class="sec-h">Tags</h2><div class="chipwrap pad">${it.tags.map((t) => `<span class="chip static">${esc(t)}</span>`).join('')}</div>` : '';
+  const hero = inPane ? `<div class="hero-item"><span class="lead tile" style="display:grid;place-items:center;width:56px;height:56px;flex:none">${ic(TYPE_ICON[it.type], 28)}</span><div style="min-width:0"><h1>${esc(it.name)}</h1><p>${esc(it.sub)}</p></div></div>` : '<div style="height:var(--space-2)"></div>';
+  return `${hero}${body}${tags}<p class="foot">${esc(it.updated)}</p>`;
 }
 SCREENS.detail = {
-  tb: [['[data-fk="tb-back"]', 'Navigate up, button'], ['.tb-title', 'Heading: Cloudflare'], ['[data-fk="edit-item"]', 'Edit, button'], ['[data-fk="detail-more"]', 'More options, button'], ['[data-fk="copy-user"]', 'Username, mira.okafor@example.com. Copy username, button'], ['[data-fk^="reveal-"]', 'Password, hidden. Show password, toggle button, not pressed'], ['[data-fk^="copy-c"]', 'Copy password, button'], ['[data-fk="site"]', 'Website, dash.cloudflare.com, button'], ['[data-fk="del-item"]', 'Delete item, button']],
+  tb: [['[data-fk="tb-back"]', 'Navigate up, button'], ['.tb-title', 'Heading: Cloudflare'], ['[data-fk="detail-more"]', 'More options, button'], ['[data-fk="f-user"]', 'Username, mira.okafor@example.com. Double-tap to copy'], ['[data-fk^="reveal-"]', 'Password, hidden. Show password, toggle button, not pressed'], ['[data-fk="f-site"]', 'Website, dash.cloudflare.com. Double-tap to copy']],
   render: () => {
     const it = itemById(S.cur);
-    return frameScr(topbar({ title: esc(it.name), actions: icb('pencil', 'Edit', 'edit-item', { arg: it.id, fk: 'edit-item' }) + icb('moreV', 'More options', 'detail-more', { fk: 'detail-more' }) }), detailBody(it), {});
+    return frameScr(topbar({ title: esc(it.name), actions: icb('moreV', 'More options', 'detail-more', { fk: 'detail-more' }) }), detailBody(it), {});
   }
 };
 ACT['toggle-reveal'] = (el, id) => { if (S.reveal[id]) { delete S.reveal[id]; clearTimeout(secretTimers[id]); } else { reveal(id); live('Secret shown for 10 seconds'); } render(); };
-ACT['copy-secret'] = (el, id) => { const it = itemById(id); copyToast(it.type === 'login' ? 'Password' : it.type === 'token' ? 'Token' : 'File password'); };
+ACT['copy-secret'] = (el, id) => { const it = itemById(id); copyToast(secretLabel(it)); };
 ACT['copy-plain'] = (el, what) => toast(`${what} copied`);
-ACT['open-site'] = () => toast('This opens in Chrome in the real app');
 ACT['export-file'] = () => biometric('Save the certificate file', 'Saving the file out of FigLock needs your ' + B().n + '.', () => toast('Saved to Files: figlock-demo-signing.p12'));
 ACT['edit-item'] = (el, id) => openEdit(id);
 ACT['del-item'] = (el, id) => confirmDelete(id);
-ACT['detail-more'] = () => { const it = itemById(S.cur); const m = []; if (it.type === 'login') m.push({ icon: 'person', label: 'Copy username', run: () => toast('Username copied') }); m.push({ icon: 'copy', label: it.type === 'login' ? 'Copy password' : 'Copy secret', run: () => copyToast('Secret') }, { icon: 'pencil', label: 'Edit', run: () => openEdit(it.id) }, { sep: 1 }, { icon: 'trash', label: 'Delete', danger: 1, run: () => setTimeout(() => confirmDelete(it.id), 0) }); menu(m, 'Item options'); };
+ACT['detail-more'] = () => { const it = itemById(S.cur); menu([{ icon: 'pencil', label: 'Edit', run: () => openEdit(it.id) }, { icon: 'trash', label: 'Delete', danger: 1, run: () => setTimeout(() => confirmDelete(it.id), 0) }], 'Item options'); };
 function confirmDelete(id) {
   const it = itemById(id);
-  dialog({ icon: 'trash', iconCls: '', title: `Delete “${esc(it.name)}”?`, text: 'It moves to Recently deleted for 30 days. You can restore it from there.', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger', run: () => {
+  dialog({ icon: 'trash', iconCls: '', title: `Delete “${esc(it.name)}”?`, text: 'It moves to Recently deleted. You can restore it from there.', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger', run: () => {
     S.items = S.items.filter((i) => i.id !== id); it.updated = 'Deleted just now'; it.gone = 'Deleted just now, removed for good in 30 days'; S.deleted.unshift(it);
     if (S.screen === 'detail') { S.stack.pop(); S.screen = S.stack[S.stack.length - 1] || 'list'; if (!SCREENS[S.screen]) S.screen = 'list'; S.dir = 'back'; }
     render(true); toast(`“${it.name}” deleted`, 'Undo', () => restoreItem(id, true)); } }] });
@@ -1598,24 +1691,45 @@ function confirmDelete(id) {
 function restoreItem(id, quiet) { const it = S.deleted.find((d) => d.id === id); if (!it) return; S.deleted = S.deleted.filter((d) => d.id !== id); S.items.push(it); render(); if (!quiet) toast(`“${it.name}” restored`, 'Undo', () => { S.items = S.items.filter((i) => i.id !== id); S.deleted.unshift(it); render(); }); }
 
 /* ================= edit / add ================= */
+const EDIT_NAME = { login: 'Password', note: 'Note', doc: 'Document', token: 'API token', env: 'Env bundle', ssh: 'SSH key' };
 function openEdit(id, type) {
   const it = id ? itemById(id) : null;
-  S.edit = it ? { id, type: it.type, name: it.name, user: it.user || '', secret: it.secret, site: it.site || '', notes: it.notes || '', hosts: (it.hosts || []).join(', '), scopes: it.scopes || '', tags: [...(it.tags || [])], tagIn: '', showpw: false, err: '', dirty: false }
-    : { id: null, type, name: '', user: '', secret: '', site: '', notes: '', hosts: '', scopes: '', tags: [], tagIn: '', showpw: false, err: '', dirty: false };
+  S.edit = it ? { id, type: it.type, name: it.name, user: it.user || '', secret: '', hadSecret: !!it.secret, otp: it.otp || '', sites: it.sites ? [...it.sites] : it.site ? [it.site] : [''], notes: it.notes || '', hosts: (it.hosts || []).join(', '), prov: it.sub && it.type === 'token' ? it.sub : '', scopes: it.scopes || '', tags: [...(it.tags || [])], tagIn: '', showpw: false, showotp: false, err: '', dirty: false }
+    : { id: null, type, name: '', user: '', secret: '', hadSecret: false, otp: '', sites: [''], notes: '', hosts: '', prov: '', scopes: '', tags: [], tagIn: '', showpw: false, showotp: false, err: '', dirty: false };
   go('edit');
 }
 SCREENS.edit = {
   onBack: () => { if (S.edit && S.edit.dirty) { dialog({ title: 'Discard changes?', text: 'The edits to this item have not been saved.', actions: [{ label: 'Keep editing' }, { label: 'Discard', kind: 'textdanger', run: () => { S.edit.dirty = false; back(); } }] }); return true; } return false; },
   render: () => {
     const e = S.edit; const t = e.type;
-    const name = tf('en', t === 'login' ? 'Name' : t === 'token' ? 'Token name' : 'Document name', { bind: 'edit.name', req: 1, err: e.err, supp: e.err ? '' : 'How it appears in your vault.', cls: 'tf-edit' });
-    let f = name;
-    if (t === 'login') f += tf('eu', 'Username or email', { bind: 'edit.user', supp: ' ' }) + tf('ep', 'Password', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', mono: e.showpw, supp: 'Use the generator for a strong one.', trail: eyeBtn(e.showpw, 'password', 'ed-eye') + icb('dice', 'Generate a password', 'open-gen', { fk: 'gen-btn' }) }) + tf('ew', 'Website', { bind: 'edit.site', type: 'url', supp: 'For example example.com' });
-    else if (t === 'token') f += tf('ep', 'Token', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', mono: 1, supp: 'Stays hidden unless you choose Show.', trail: eyeBtn(e.showpw, 'token', 'ed-eye') }) + tf('eh', 'Allowed hosts', { bind: 'edit.hosts', supp: 'Agents can use it only on these hosts, separated by commas.' }) + tf('es', 'Scopes', { bind: 'edit.scopes', supp: 'For your reference.' });
-    else f += li({ lead: 'doc', hl: 'Choose a file', sup: 'Pick a file with the Android file picker.', two: 1, act: 'pick-file', fk: 'pick-file', trail: ic('chevR', 20) }) + tf('ep', 'File password', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', supp: 'If the file has one.', trail: eyeBtn(e.showpw, 'password', 'ed-eye') });
-    f += tf('et', 'Notes', { bind: 'edit.notes', area: 1, supp: 'Only you can read notes.' });
+    const f0 = tf('en', 'Name', { bind: 'edit.name', req: 1, err: e.err, supp: e.err ? '' : 'How it appears in your vault.', cls: 'tf-edit' });
+    let f = f0;
+    const notes = tf('et', 'Notes', { bind: 'edit.notes', area: 1, supp: 'Only you can read notes.' });
+    if (t === 'login') {
+      f += tf('eu', 'Username', { bind: 'edit.user', supp: ' ' })
+        + tf('ep', 'Password', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', mono: e.showpw, supp: e.id && e.hadSecret && !e.secret ? 'Unchanged. Type to replace it.' : 'Use the generator for a strong one.', trail: eyeBtn(e.showpw, 'password', 'ed-eye') + icb('wand', 'Generate a password', 'open-gen', { fk: 'gen-btn' }) })
+        + (e.id && e.hadSecret ? `<div style="margin-top:calc(var(--space-2) * -1)">${btn('text', 'Remove the stored password', 'ed-rmpw', { cls: 'textdanger' })}</div>` : '')
+        + tf('eo', 'One-time code secret', { bind: 'edit.otp', type: e.showotp ? 'text' : 'password', mono: 1, supp: ' ', trail: eyeBtn(e.showotp, 'one-time code secret', 'ed-eye-otp') })
+        + `<div><p class="sub-h" style="padding-left:0">Websites</p>${e.sites.map((s, i) => tf('ew' + i, 'Website', { bind: 'edit.sites.' + i, type: 'url', supp: ' ', trail: e.sites.length > 1 || s ? icb('x', 'Remove website', 'site-del', { arg: i, fk: 'sd-' + i }) : '' })).join('')}
+          ${btn('text', 'Add website', 'site-add', { icon: 'plus' })}<p class="sup" style="color:var(--color-text-secondary);font-size:var(--f14);padding:var(--space-1) 0 0">AutoFill offers this login on these sites.</p></div>`
+        + btn('text', 'Add custom field', 'ed-custom', { icon: 'plus' }) + notes;
+    } else if (t === 'note') {
+      f += tf('et', 'Note', { bind: 'edit.notes', area: 1, supp: 'Only you can read it.' });
+    } else if (t === 'token') {
+      f += tf('ep', 'Token', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', mono: 1, supp: e.id && e.hadSecret && !e.secret ? 'Unchanged. Type to replace it.' : 'Stays hidden unless you choose Show.', trail: eyeBtn(e.showpw, 'token', 'ed-eye') })
+        + tf('epv', 'Provider', { bind: 'edit.prov', supp: 'For example github.' })
+        + tf('es', 'Scopes', { bind: 'edit.scopes', supp: 'For your reference.' })
+        + tf('eh', 'Allowed hosts', { bind: 'edit.hosts', supp: 'Agents can use it only on these hosts, separated by commas.' }) + notes;
+    } else if (t === 'doc') {
+      f += li({ lead: 'doc', leadCls: 'tile', hl: 'Choose a file', sup: 'Pick a file with the Android file picker.', two: 1, act: 'pick-file', fk: 'pick-file', trail: ic('chevR', 20) })
+        + tf('ep', 'File password', { bind: 'edit.secret', type: e.showpw ? 'text' : 'password', supp: 'If the file has one.', trail: eyeBtn(e.showpw, 'password', 'ed-eye') }) + notes;
+    } else if (t === 'env') {
+      f += tf('ep', 'Variables', { bind: 'edit.secret', area: 1, mono: 1, supp: 'One NAME=value per line. figlock run puts them in a command.' }) + notes;
+    } else {
+      f += tf('ep', 'Private key', { bind: 'edit.secret', area: 1, mono: 1, supp: 'Paste the key, or pick a file.' }) + tf('epp', 'Passphrase', { bind: 'edit.prov', type: 'password', supp: 'If the key has one.' }) + notes;
+    }
     const tags = `<div><p class="sub-h" style="padding-left:0">Tags</p><div class="chipwrap">${e.tags.map((g, i) => `<span class="tagchip">${esc(g)}<button type="button" class="xb sl" data-act="tag-del" data-arg="${i}" data-fk="td-${i}" aria-label="Remove tag ${esc(g)}">${ic('x', 18)}</button></span>`).join('') || '<span class="sup" style="color:var(--color-text-secondary);font-size:var(--f14)">No tags yet.</span>'}</div></div>${tf('tg', 'Add a tag', { bind: 'edit.tagIn', supp: 'Press Enter to add.', trail: icb('plus', 'Add tag', 'tag-add', { fk: 'tag-add' }) })}`;
-    const title = e.id ? 'Edit item' : `New ${TYPE_NAME[t].toLowerCase()}`;
+    const title = `${e.id ? 'Edit' : 'New'} ${EDIT_NAME[t]}`;
     return frameScr(topbar({ back: 'close', title, actions: `<button type="button" class="btn filled sl" data-act="ed-save" data-fk="ed-save" style="margin-right:var(--space-3)">Save</button>` }), `<div class="form" style="padding-top:var(--space-2)">${f}${tags}</div>`, {});
   },
   onInput: (el) => { const e = S.edit; e.dirty = true; if (el.id === 'en' && e.err) { e.err = ''; render(); } },
@@ -1623,31 +1737,72 @@ SCREENS.edit = {
   onBlur: (el) => { if (el.id === 'en' && !S.edit.name.trim() && S.edit.dirty && !S.edit.err) { S.edit.err = 'Add a name so you can find this item later.'; render(); } }
 };
 ACT['ed-eye'] = () => { S.edit.showpw = !S.edit.showpw; render(); };
+ACT['ed-eye-otp'] = () => { S.edit.showotp = !S.edit.showotp; render(); };
+ACT['ed-rmpw'] = () => dialog({ icon: 'trash', title: 'Remove the stored password?', text: 'The item keeps its other details. You can add a password again any time.', actions: [{ label: 'Cancel' }, { label: 'Remove', kind: 'danger', run: () => { S.edit.hadSecret = false; S.edit.secret = ''; S.edit.dirty = true; S.edit.removePw = true; render(); } }] });
+ACT['site-add'] = () => { S.edit.sites.push(''); S.edit.dirty = true; render(); const i = $('#ew' + (S.edit.sites.length - 1)); if (i) i.focus(); };
+ACT['site-del'] = (el, i) => { const e = S.edit; e.sites.splice(+i, 1); if (!e.sites.length) e.sites.push(''); e.dirty = true; render(); };
+ACT['ed-custom'] = () => toast('Custom fields open here');
 ACT['tag-add'] = () => { const e = S.edit; const v = e.tagIn.trim().toLowerCase(); if (v && !e.tags.includes(v)) { e.tags.push(v); e.dirty = true; } e.tagIn = ''; render(); const i = $('#tg'); if (i) i.focus(); };
 ACT['tag-del'] = (el, i) => { S.edit.tags.splice(+i, 1); S.edit.dirty = true; render(); };
 ACT['pick-file'] = () => toast('The Android file picker opens here');
 ACT['ed-save'] = () => {
   const e = S.edit; if (!e.name.trim()) { e.err = 'Add a name so you can find this item later.'; render(); const n = $('#en'); if (n) n.focus(); return; }
-  const sub = e.type === 'login' ? e.user : e.type === 'token' ? 'API token' : 'Document';
-  const data = { name: e.name.trim(), type: e.type, sub: sub || TYPE_NAME[e.type], user: e.user, secret: e.secret || 'sample-secret', site: e.site, notes: e.notes, hosts: e.hosts.split(',').map((h) => h.trim()).filter(Boolean), scopes: e.scopes, tags: e.tags };
-  if (e.id) { Object.assign(itemById(e.id), data, { updated: 'Edited just now' }); } else { const id = 'n' + Date.now(); S.items.push(Object.assign({ id, alias: id.slice(0, 4), domain: e.site || 'example.com', updated: 'Created just now' }, data)); S.cur = id; }
+  const sites = e.sites.map((s) => s.trim()).filter(Boolean);
+  const sub = e.type === 'login' ? (e.user || 'Password') : e.type === 'note' ? 'Note' : e.type === 'token' ? (e.prov || 'API token') : TYPE_NAME[e.type];
+  const prev = e.id ? itemById(e.id) : null;
+  const secret = e.removePw ? '' : (e.secret || (prev && prev.secret) || (e.type === 'login' || e.type === 'note' ? '' : 'sample-secret'));
+  const data = { name: e.name.trim(), type: e.type, sub, user: e.user, secret, site: sites[0] || '', sites, otp: e.otp, notes: e.notes, hosts: e.hosts.split(',').map((h) => h.trim()).filter(Boolean), scopes: e.scopes, tags: e.tags };
+  if (e.id) { Object.assign(itemById(e.id), data, { updated: 'Edited just now' }); } else { const id = 'n' + Date.now(); S.items.push(Object.assign({ id, alias: id.slice(0, 4), domain: sites[0] || 'example.com', updated: 'Created just now' }, data)); S.cur = id; }
   e.dirty = false; const name = e.name.trim(); S.stack.pop(); S.screen = S.stack[S.stack.length - 1]; S.dir = 'back'; render(true); toast(`“${name}” saved`);
 };
 
-/* generator */
-const CH = { lower: 'abcdefghijkmnopqrstuvwxyz', upper: 'ABCDEFGHJKLMNPQRSTUVWXYZ', num: '23456789', sym: '!@#$%^&*-_+=?' };
-function genPw() { const g = S.gen; const pool = CH.lower + CH.upper + (g.num ? CH.num : '') + (g.sym ? CH.sym : ''); let out = ''; const a = new Uint32Array(g.len); crypto.getRandomValues(a); for (let i = 0; i < g.len; i++) out += pool[a[i] % pool.length]; g.val = out; }
-ACT['open-gen'] = () => { genPw(); sheet(() => { const g = S.gen; const st = strength(g.val) || ['Strong', 'strong', 'okc'];
-  return { title: 'Generate a password', body: `<div class="genval" id="gv" aria-live="polite">${esc(g.val)}</div>
-    <div class="genrow"><span class="gl" id="gl-len">Length</span><span class="mono" id="gl-n">${g.len}</span></div>
-    <div style="padding:0 var(--space-6)"><input class="slider" id="glen" type="range" min="8" max="40" value="${g.len}" aria-labelledby="gl-len" style="--pct:${(g.len - 8) / 32 * 100}%"></div>
-    <div class="genrow"><span class="gl" id="gl-sym">Symbols</span>${sw(g.sym, 'Symbols', 'gen-sym')}</div>
-    <div class="genrow"><span class="gl" id="gl-num">Numbers</span>${sw(g.num, 'Numbers', 'gen-num')}</div>`,
-    foot: `${btn('filled', 'Use password', 'gen-use', { block: 1 })}${btn('tonal', 'Generate again', 'gen-again', { block: 1, icon: 'refresh' })}`, cls: 'tf-sheet' }; }, { onInput: (el) => { if (el.id !== 'glen') return; S.gen.len = +el.value; el.style.setProperty('--pct', ((S.gen.len - 8) / 32 * 100) + '%'); genPw(); $('#gv').textContent = S.gen.val; $('#gl-n').textContent = S.gen.len; } }); };
-ACT['gen-again'] = () => { genPw(); renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); live('New password generated'); };
-ACT['gen-sym'] = () => { S.gen.sym = !S.gen.sym; genPw(); renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); };
-ACT['gen-num'] = () => { S.gen.num = !S.gen.num; genPw(); renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); };
-ACT['gen-use'] = () => closeOv(() => { if (S.edit) { S.edit.secret = S.gen.val; S.edit.showpw = false; S.edit.dirty = true; } render(); toast('Password filled in. It stays hidden until you show it'); });
+/* generator: Password or Passphrase, the options of the iPhone Generator screen */
+const WORDLIST = ['maple', 'orbit', 'lantern', 'quartz', 'meadow', 'harbor', 'birch', 'signal', 'copper', 'tidal', 'ember', 'pine', 'fern', 'atlas', 'quill', 'river', 'cobalt', 'willow', 'summit', 'nectar', 'prism', 'canyon', 'juniper', 'amber'];
+const SEPS = [['hyphen', '-', '-'], ['dot', '.', '.'], ['space', ' ', 'Space'], ['none', '', 'None']];
+function genPw() {
+  const g = S.gen; const r = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+  if (g.mode === 'passphrase') {
+    const sep = SEPS.find((s) => s[0] === g.sep)[1];
+    const w = Array.from({ length: g.words }, () => WORDLIST[r(WORDLIST.length)]).map((x) => (g.cap ? x[0].toUpperCase() + x.slice(1) : x));
+    g.val = w.join(sep) + (g.num ? sep + (10 + r(90)) : ''); return;
+  }
+  const pool = (g.lower ? (g.avoid ? 'abcdefghijkmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz') : '') + (g.upper ? (g.avoid ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') : '') + (g.digits ? (g.avoid ? '23456789' : '0123456789') : '') + (g.sym ? '!@#$%^&*-_+=?' : '');
+  let out = ''; if (pool) for (let i = 0; i < g.len; i++) out += pool[r(pool.length)]; g.val = out;
+}
+const genRefresh = () => { genPw(); renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); };
+const genRow = (label, key) => `<div class="genrow"><span class="gl" id="gl-${key}">${label}</span>${sw(S.gen[key], label, 'gen-opt', { fk: 'gen-' + key }).replace('data-act="gen-opt"', `data-act="gen-opt" data-arg="${key}"`)}</div>`;
+ACT['open-gen'] = () => {
+  genPw(); S.genFor = S.screen === 'edit' ? 'edit' : 'copy';
+  sheet(() => {
+    const g = S.gen; const pass = g.mode === 'passphrase'; const st = g.val ? strength(g.val) : null;
+    const opts = pass
+      ? `<div class="genrow"><span class="gl" id="gl-words">Words</span><span class="mono" id="gw-n">${g.words}</span></div>
+         <div style="padding:0 var(--space-6)"><input class="slider" id="gwords" type="range" min="3" max="8" value="${g.words}" aria-labelledby="gl-words" style="--pct:${(g.words - 3) / 5 * 100}%"></div>
+         <div class="genrow"><span class="gl">Separator</span></div>
+         <div class="pad" style="padding-bottom:var(--space-2)"><div class="segb" role="radiogroup" aria-label="Separator">${SEPS.map(([v, , l]) => `<button type="button" role="radio" class="sl" aria-checked="${g.sep === v}" data-act="gen-sep" data-arg="${v}" data-fk="gs-${v}">${l}</button>`).join('')}</div></div>
+         ${genRow('Capitalize words', 'cap')}${genRow('Add a number', 'num')}`
+      : `<div class="genrow"><span class="gl" id="gl-len">Length</span><span class="mono" id="gl-n">${g.len}</span></div>
+         <div style="padding:0 var(--space-6)"><input class="slider" id="glen" type="range" min="8" max="40" value="${g.len}" aria-labelledby="gl-len" style="--pct:${(g.len - 8) / 32 * 100}%"></div>
+         ${genRow('Lowercase letters', 'lower')}${genRow('Uppercase letters', 'upper')}${genRow('Digits', 'digits')}${genRow('Symbols', 'sym')}${genRow('Avoid look-alikes (l, 1, O, 0)', 'avoid')}`;
+    return { title: 'Generator', body: `<div class="pad" style="padding-bottom:var(--space-3)"><div class="segb" role="radiogroup" aria-label="Kind">${[['password', 'Password'], ['passphrase', 'Passphrase']].map(([v, l]) => `<button type="button" role="radio" class="sl" aria-checked="${g.mode === v}" data-act="gen-mode" data-arg="${v}" data-fk="gm-${v}">${l}</button>`).join('')}</div></div>
+      <div class="genval" id="gv" aria-live="polite">${g.val ? esc(g.val) : 'Choose at least one kind of character'}</div>
+      ${st ? `<div class="pad">${meterHtml(g.val)}</div>` : ''}${opts}`,
+      foot: `${btn('filled', S.genFor === 'edit' ? `Use this ${g.mode}` : `Copy ${g.mode}`, 'gen-use', { block: 1, dis: !g.val })}${btn('tonal', 'Regenerate', 'gen-again', { block: 1, icon: 'refresh' })}`, cls: 'tf-sheet' };
+  }, { onInput: (el) => {
+    if (el.id === 'glen') { S.gen.len = +el.value; el.style.setProperty('--pct', ((S.gen.len - 8) / 32 * 100) + '%'); $('#gl-n').textContent = S.gen.len; }
+    else if (el.id === 'gwords') { S.gen.words = +el.value; el.style.setProperty('--pct', ((S.gen.words - 3) / 5 * 100) + '%'); $('#gw-n').textContent = S.gen.words; }
+    else return;
+    genPw(); $('#gv').textContent = S.gen.val;
+  } });
+};
+ACT['gen-again'] = () => { genRefresh(); live('New value generated'); };
+ACT['gen-mode'] = (el, v) => { S.gen.mode = v; genRefresh(); };
+ACT['gen-sep'] = (el, v) => { S.gen.sep = v; genRefresh(); };
+ACT['gen-opt'] = (el, k) => { S.gen[k] = !S.gen[k]; genRefresh(); const b = $(`[data-fk="gen-${k}"]`); if (b) b.focus({ preventScroll: true }); };
+ACT['gen-use'] = () => closeOv(() => {
+  if (S.genFor === 'edit' && S.edit) { S.edit.secret = S.gen.val; S.edit.showpw = false; S.edit.dirty = true; render(); toast('Password filled in. It stays hidden until you show it'); }
+  else copyToast(S.gen.mode === 'passphrase' ? 'Passphrase' : 'Password');
+});
 
 /* ================= Agents tab + approval ================= */
 SCREENS.agents = {
@@ -1700,78 +1855,163 @@ ACT['ag-done'] = () => closeOv(() => { render(); });
 
 
 /* ================= Settings and sub screens ================= */
-const goRow = (icon, hl, sup, act, val, arg = '') => li({ lead: icon, hl, sup, two: !!sup, act, arg, fk: act + arg, trail: (val ? `<span style="font-size:var(--f14)">${val}</span>` : '') + ic('chevR', 20) });
+/* Grouped like the iPhone and Mac apps: General, This vault, More. Each row has a tinted icon tile. */
+const setRow = (icon, hl, val, act, o = {}) => li({ lead: icon, leadCls: 'tile' + (o.danger ? ' danger' : ''), hl, sup: o.sup, two: !!o.sup, act, arg: o.arg || '', fk: act + (o.arg || ''), cls: o.danger ? 'danger' : '', trail: (val ? `<span class="rv">${val}</span>` : '') + (o.noChev ? '' : ic('chevR', 20)) });
+const tileGroup = (rows) => `<div class="tilecard">${group(rows)}</div>`;
+const themeName = () => ({ system: 'System', light: 'Light', dark: 'Dark' }[S.theme]);
+const radioRows = (arr, cur, act) => arr.map(([v, l]) => li({ hl: l, act, arg: v, fk: act + v, role: 'radio', checked: String(cur) === String(v), trail: '<span class="radio"></span>' }));
 SCREENS.settings = {
   render: () => frameScr(topbar({ large: 1, back: false, title: 'Settings' }), `<h1 class="lg-title">Settings</h1>
-    <div class="cardo" style="margin-bottom:var(--space-2)">${li({ lead: 'lock', leadCls: '', two: 1, hl: esc(S.vaultName), sup: esc(ME), trail: '' })}</div>
-    <p class="sub-h">Vault</p>
-    ${group([goRow('shield', 'Security', `Auto-lock ${alLabel(S.settings.autolock).toLowerCase()}`, 'nav-security'), goRow('phone', 'Devices', `${S.devices.length} devices can open this vault`, 'nav-devices'), goRow('cloud', 'Sync and storage', S.provider === 'drive' ? 'Google Drive' : 'Folder on this phone', 'nav-sync'), goRow('trash', 'Recently deleted', S.deleted.length ? `${S.deleted.length} ${S.deleted.length === 1 ? 'item' : 'items'}, kept for 30 days` : 'Nothing here', 'nav-deleted')])}
-    <p class="sub-h">Unlock</p>
-    ${li({ lead: B().icon, hl: B().unlock, sup: 'Your vault password is still needed after a restart.', two: 1, trail: sw(S.settings.bio, B().unlock, 'set-bio') })}
-    <p class="sub-h">More</p>
-    ${group([goRow('info', 'About', '', 'nav-about'), li({ lead: 'lock', hl: 'Lock now', act: 'lock-now', fk: 'lock-now' })])}
+    <h2 class="sec-h">General</h2>
+    ${tileGroup([setRow('contrast', 'Appearance', themeName(), 'nav-appearance'), setRow('clock', 'Auto-lock', alLabel(S.settings.autolock), 'nav-autolock'), setRow(B().icon, B().name, S.settings.bio ? 'On' : 'Off', 'nav-bio')])}
+    <h2 class="sec-h">This vault</h2>
+    ${tileGroup([setRow('shieldPlain', 'Security', '', 'nav-security'), setRow('shieldCheck', 'Password health', '', 'nav-health'), setRow('laptop', 'Devices', '', 'nav-devices'), setRow('sync', 'Sync', S.places.length ? provName() : 'This phone only', 'nav-sync'), setRow('download', 'Import', '', 'nav-import'), setRow('upload', 'Export', '', 'nav-export')])}
+    <h2 class="sec-h">More</h2>
+    ${tileGroup([setRow('trash', 'Remove this vault', '', 'nav-remove'), setRow('info', 'About FigLock', '', 'nav-about'), setRow('lock', 'Lock', '', 'lock-now', { noChev: 1 })])}
     <p class="foot">FigLock for Android 1.0 (prototype)</p>`, { nav: 'settings' })
 };
-ACT['nav-security'] = () => go('security'); ACT['nav-devices'] = () => go('devices'); ACT['nav-sync'] = () => go('sync'); ACT['nav-deleted'] = () => go('deleted'); ACT['nav-about'] = () => go('about');
-ACT['lock-now'] = () => reset('unlock');
+Object.assign(ACT, { 'nav-appearance': () => go('appearance'), 'nav-autolock': () => go('autolock'), 'nav-bio': () => go('bio'), 'nav-security': () => go('security'), 'nav-health': () => go('health'), 'nav-devices': () => go('devices'), 'nav-sync': () => go('sync'), 'nav-import': () => go('import'), 'nav-export': () => go('export'), 'nav-remove': () => go('remove'), 'nav-about': () => go('about'), 'lock-now': () => reset('unlock') });
+
+SCREENS.appearance = {
+  render: () => frameScr(topbar({ title: 'Appearance' }), `<div class="tilecard" style="margin-top:var(--space-2)">${group(radioRows([['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], S.theme, 'pick-theme'))}</div><p class="foot">System follows the Android setting. Dynamic colour stays off.</p>`, {})
+};
+ACT['pick-theme'] = (el, v) => { S.theme = v; applyTheme(); setSeg($('[data-ctl="theme"]'), v); render(); };
+SCREENS.autolock = {
+  render: () => frameScr(topbar({ title: 'Auto-lock' }), `<div class="tilecard" style="margin-top:var(--space-2)">${group(radioRows(AUTOLOCKS, S.settings.autolock, 'pick-al'))}</div><p class="foot">Lock the vault after FigLock has been out of view for this long.</p>`, {})
+};
+ACT['pick-al'] = (el, v) => { S.settings.autolock = v; render(); };
+SCREENS.bio = {
+  render: () => frameScr(topbar({ title: B().name }), `<div class="tilecard" style="margin-top:var(--space-2)">${li({ hl: `${B().name} is ${S.settings.bio ? 'on' : 'off'}`, cls: 'quiet' })}${li({ hl: `Turn ${S.settings.bio ? 'off' : 'on'} ${B().name}`, cls: 'dv', act: 'set-bio', fk: 'set-bio-row' })}</div>
+    <p class="foot">${B().name} unlocks FigLock and is required for AutoFill.</p>`, {})
+};
+ACT['set-bio'] = () => {
+  if (S.settings.bio) dialog({ icon: B().icon, title: `Turn off ${B().use}?`, text: 'You will use your password to unlock FigLock on this phone.', actions: [{ label: 'Cancel' }, { label: 'Turn off', run: () => { S.settings.bio = false; render(); } }] });
+  else biometric(`Turn on ${B().use} for FigLock`, 'Confirm it so only you can unlock the vault on this phone.', () => { S.settings.bio = true; render(); });
+};
 
 SCREENS.security = {
-  render: () => frameScr(topbar({ title: 'Security' }), `<p class="sub-h first">Unlock</p>
-    ${group([li({ lead: B().icon, hl: B().unlock, sup: 'Needs the vault password after a restart.', two: 1, trail: sw(S.settings.bio, B().unlock, 'set-bio') }), li({ lead: 'lock', hl: 'Auto-lock', sup: alLabel(S.settings.autolock), two: 1, act: 'set-autolock', fk: 'set-autolock', trail: ic('chevR', 20) })])}
-    <p class="sub-h">Privacy</p>
-    ${group([li({ lead: 'eyeOff', hl: 'Block screenshots and recents preview', sup: 'FigLock blanks its screen in recent apps and in screenshots or screen recordings.', three: 1, trail: sw(S.settings.block, 'Block screenshots and recents preview', 'set-block') }), li({ lead: 'copy', hl: 'Clear clipboard after copy', sup: 'After 30 seconds. This is fixed so copied secrets do not linger.', three: 1 })])}
-    <p class="sub-h">Keys</p>
-    ${group([li({ lead: 'key', hl: 'Show Secret Key', sup: `Needs your ${B().n}.`, two: 1, act: 'show-key', fk: 'show-key', trail: ic('chevR', 20) }), li({ lead: 'doc', hl: 'Download Secret Key again', sup: 'A one page PDF with your Secret Key.', two: 1, act: 'kit-again', fk: 'kit-again', trail: ic('chevR', 20) })])}
+  render: () => frameScr(topbar({ title: 'Security' }), `<h2 class="sec-h">Vault password</h2>
+    ${tileGroup([setRow('keyRound', 'Change password', '', 'change-pw')])}<p class="foot">Other devices ask for the new password when they next unlock.</p>
+    <h2 class="sec-h">Secret Key</h2>
+    <div class="tilecard">${group([li({ hl: `<span class="mono">${S.keyShown ? KEY.join('-') : 'FL1-••••-••••-••••'}</span>`, split: 1, label: S.keyShown ? 'Secret Key shown' : 'Secret Key hidden', trail: `<button type="button" class="btn text sl" data-act="show-key" data-fk="show-key"><span>${S.keyShown ? 'Hide' : 'Show'}</span></button>` }), li({ lead: 'download', leadCls: 'bare accent', hl: '<span style="color:var(--color-primary)">Download a new copy</span>', act: 'kit-again', fk: 'kit-again' })])}</div>
+    <p class="foot">Needed, with your password, to add a device.</p>
+    <h2 class="sec-h">Recovery Key</h2>
+    <div class="tilecard">${group([li({ lead: S.rk ? 'shield' : 'shieldOff', leadCls: 'tile', hl: S.rk ? 'On' : 'Off', sup: S.rk ? 'You can get back in if you forget your password.' : "Without one, a forgotten password can't be recovered.", two: 1 }), S.rk ? li({ hl: '<span style="color:var(--color-danger)">Turn off the Recovery Key</span>', act: 'rk-off', fk: 'rk-off' }) : li({ lead: 'refresh', leadCls: 'bare accent', hl: '<span style="color:var(--color-primary)">Set up a Recovery Key</span>', act: 'rk-on', fk: 'rk-on' })])}</div>
+    <p class="foot">It can't be shown again. If you lost it, make a new one.</p>
+    <h2 class="sec-h">Privacy</h2>
+    <div class="tilecard">${li({ lead: 'eyeOff', leadCls: 'tile', hl: 'Block screenshots and recents preview', sup: 'FigLock blanks its screen in recent apps and in screenshots or screen recordings.', three: 1, trail: sw(S.settings.block, 'Block screenshots and recents preview', 'set-block') })}</div>
     <p class="foot">This stops accidental leaks. Someone who controls this unlocked phone could still read what you show on screen.</p>`, {})
 };
+ACT['change-pw'] = () => { S.cpw = { cur: '', n1: '', n2: '' }; sheet(() => ({ title: 'Change password', cls: 'tf-sheet', body: `<div class="form" style="padding-top:var(--space-2)">${tf('cw0', 'Current password', { bind: 'cpw.cur', type: 'password', cls: 'tf-sheet' })}${tf('cw1', 'New password', { bind: 'cpw.n1', type: 'password', cls: 'tf-sheet', supp: 'Use at least 8 characters.' })}${tf('cw2', 'Confirm new password', { bind: 'cpw.n2', type: 'password', cls: 'tf-sheet' })}</div>`, foot: btn('filled', 'Change password', 'cpw-go', { block: 1 }) })); };
+ACT['cpw-go'] = () => { const c = S.cpw; if (c.n1.length < 8 || c.n1 !== c.n2) { toast(c.n1 !== c.n2 ? "The passwords don't match" : 'Use at least 8 characters'); return; } closeOv(() => toast('Password changed. Other devices ask for it when they next unlock')); };
+ACT['rk-on'] = () => biometric('Set up a Recovery Key', 'Confirm it is you before FigLock makes a Recovery Key.', () => { S.rk = true; render(); toast('Recovery Key saved. Store it offline'); });
+ACT['rk-off'] = () => dialog({ icon: 'shieldOff', title: 'Turn off the Recovery Key?', text: 'A forgotten password could not be recovered.', actions: [{ label: 'Cancel' }, { label: 'Turn off', kind: 'danger', run: () => { S.rk = false; render(); } }] });
 ACT['set-block'] = () => { if (S.settings.block) dialog({ icon: 'eyeOff', title: 'Allow screenshots?', text: 'FigLock will show passwords, tokens and file names in screenshots, screen recordings and the recent apps screen.', actions: [{ label: 'Cancel' }, { label: 'Allow', kind: 'textdanger', run: () => { S.settings.block = false; render(); } }] }); else { S.settings.block = true; render(); } };
-ACT['set-autolock'] = () => dialog({ title: 'Auto-lock', text: 'Lock the vault after FigLock has been out of view for:', list: () => AUTOLOCKS.map(([v, l]) => li({ hl: l, act: 'pick-al', arg: v, fk: 'al-' + v, role: 'radio', checked: S.settings.autolock === v, trail: '<span class="radio"></span>' })).join(''), actions: [{ label: 'Cancel' }] });
-ACT['pick-al'] = (el, v) => { S.settings.autolock = v; closeOv(() => render()); };
-ACT['show-key'] = () => biometric('Show your Secret Key', `Confirm it's you before FigLock shows it.`, () => dialog({ icon: 'key', title: 'Your Secret Key', text: `<span class="mono" style="color:var(--color-text);font-size:var(--f16)">${KEY.join(' ')}</span><br><br>Hidden again when you close this.`, actions: [{ label: 'Close' }] }));
+ACT['show-key'] = () => { if (S.keyShown) { S.keyShown = false; render(); return; } biometric('Show your Secret Key', `Confirm it's you before FigLock shows it.`, () => { S.keyShown = true; render(); setTimeout(() => { if (S.keyShown) { S.keyShown = false; if (S.screen === 'security') render(); } }, 10000); }); };
 ACT['kit-again'] = () => ACT['kit-sheet']();
 
-SCREENS.devices = {
-  render: () => frameScr(topbar({ title: 'Devices' }), `<p class="sec-sub" style="padding-top:var(--space-2)">These devices can open ${esc(S.vaultName)}. Revoke any you no longer use.</p>
-    ${S.devices.map((d, i) => li({ split: 1, dv: i > 0, two: 1, lead: d.kind, label: d.name, hl: esc(d.name), sup: esc(d.meta), extra: d.current ? '<span class="tchip">This phone</span>' : '', act: 'device', arg: d.id, fk: 'dev-' + d.id, trail: d.current ? '' : icb('moreV', `More options for ${d.name}`, 'device-more', { arg: d.id, fk: 'dm-' + d.id }) })).join('')}
-    <div class="actions">${btn('tonal', 'Pair a new device', 'pair-new', { icon: 'plus', block: 1 })}</div>
-    <p class="foot">To add a device, open FigLock on it and choose Join my vault by pairing.</p>`, {})
+/* Password health: weak and reused passwords, found on this phone. */
+function healthRows() {
+  const logins = S.items.filter((i) => i.type === 'login' && i.secret);
+  return logins.map((it) => { const p = []; if (it.secret.length < 12 || (strength(it.secret) || [0, ''])[1] === 'weak') p.push('Weak'); if (logins.some((o) => o !== it && o.secret === it.secret)) p.push('Reused'); if (S.breach === 'checked' && it.id === 'fastmail') p.push('Found in a breach'); return { it, p }; }).filter((r) => r.p.length);
+}
+SCREENS.health = {
+  render: () => {
+    const rows = healthRows(); const n = S.items.filter((i) => i.secret).length;
+    const bt = S.breach === 'checking' ? 'Checking...' : S.breach === 'checked' ? 'Check again' : 'Check for breaches';
+    return frameScr(topbar({ title: 'Password health' }), `<h2 class="sec-h">Known breaches</h2>
+      <div class="tilecard">${li({ lead: 'shield', leadCls: 'bare accent', hl: `<span style="color:var(--color-primary)">${bt}</span>`, act: 'health-check', fk: 'health-check', cls: S.breach === 'checking' ? 'quiet' : '' })}</div>
+      <p class="foot">Finds weak, reused and old passwords. Your passwords never leave your device.</p>
+      ${rows.length ? `<h2 class="sec-h">Needs attention</h2><div class="tilecard">${group(rows.map((r) => li({ lead: TYPE_ICON[r.it.type], leadCls: 'tile', hl: esc(r.it.name), sup: `<span style="color:${r.p.some((x) => x !== 'Reused') ? 'var(--color-danger)' : 'var(--color-text-secondary)'}">${r.p.join(' · ')}</span>`, two: 1, act: 'open-item', arg: r.it.id, fk: 'hl-' + r.it.id, trail: ic('chevR', 20) })))}</div><p class="foot">${rows.length} of ${n} passwords need attention.</p>`
+        : `<div class="hero"><span class="badge-tile ok">${ic('shield', 40)}</span><h1 style="font-size:var(--f20);font-weight:var(--weight-semibold)">No problems found</h1><p>Checked ${n} passwords for weak, reused and old ones.</p></div>`}`, {});
+  }
 };
-const devMenu = (id) => { const d = S.devices.find((x) => x.id === id); return [{ icon: 'pencil', label: 'Rename', run: () => setTimeout(() => renameDev(id), 0) }, ...(d.current ? [] : [{ icon: 'x', label: 'Revoke access', danger: 1, run: () => setTimeout(() => revokeDev(id), 0) }])]; };
+ACT['health-check'] = () => { if (S.breach === 'checking') return; S.breach = 'checking'; render(); setTimeout(() => { S.breach = 'checked'; if (S.screen === 'health') render(); }, S.rm ? 200 : 1200); };
+
+SCREENS.devices = {
+  render: () => frameScr(topbar({ title: '' }), `<h1 class="lg-title">Devices</h1>
+    <div class="tilecard devhero-card"><div class="devhero" aria-hidden="true">${ic('laptop', 44)}${ic('phone', 36)}<span class="dbadge">${ic('lock', 16)}</span></div>
+      <p>You can add other devices to your vault. Each one is approved here and keeps the vault encrypted.</p>${btn('filled', 'Add device', 'pair-new', { block: 1 })}</div>
+    <h2 class="sec-h">Your devices</h2>
+    <div class="tilecard">${group(S.devices.map((d) => li({ lead: d.kind, leadCls: 'tile', two: 1, hl: esc(d.name), sup: d.current ? '' : esc(d.meta), extra: d.current ? '<span class="thisdev">This phone</span>' : '', act: 'device', arg: d.id, fk: 'dev-' + d.id, trail: ic('chevR', 20) })))}</div>
+    <p class="foot devfoot">${ic('lock', 14)}<span>Your vault is end-to-end encrypted on all of your devices.</span></p>`, {})
+};
 ACT['device'] = (el, id) => { const d = S.devices.find((x) => x.id === id); sheet(() => ({ title: esc(d.name), body: `<p class="expl" style="padding-top:0">${esc(d.meta)}</p>${li({ lead: 'pencil', hl: 'Rename', act: 'dv-rename', arg: id, fk: 'dv-r' })}${d.current ? '' : li({ lead: 'x', leadCls: 'danger', hl: 'Revoke access', cls: 'danger', act: 'dv-revoke', arg: id, fk: 'dv-x' })}` })); };
 ACT['dv-rename'] = (el, id) => closeOv(() => renameDev(id));
 ACT['dv-revoke'] = (el, id) => closeOv(() => revokeDev(id));
-ACT['device-more'] = (el, id) => menu(devMenu(id), 'Device options');
-ACT['pair-new'] = () => toast('Open FigLock on the new device and choose Join my vault by pairing');
-function renameDev(id) { const d = S.devices.find((x) => x.id === id); S.rnv = d.name; dialog({ title: 'Rename device', list: () => `<div style="padding:var(--space-1) var(--space-6) 0">${tf('rn', 'Device name', { bind: 'rnv', cls: 'tf-sheet', supp: 'Shown on your other devices.' })}</div>`, actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'text', run: () => { const v = (S.rnv || '').trim(); if (v) { d.name = v; render(); toast('Device renamed'); } } }] }); }
+ACT['pair-new'] = () => sheet(() => ({ title: 'Add device', body: `<p class="expl" style="padding-top:0">On the new device choose Open an existing vault, then Join by pairing. Scan this code or type it there.</p><div class="qrbox" role="img" aria-label="Sample pairing QR code">${ic('qr', 96)}</div><div class="cardo" style="text-align:center;padding:var(--space-3)"><span class="ovl" style="display:block;color:var(--color-text-secondary);font-size:var(--f14)">Pairing code</span><span class="bigcode" style="letter-spacing:.12em">K7M-2QX</span></div><p class="expl">There is no time limit. You approve the new device here, with a number to check.</p>` }));
+function renameDev(id) { const d = S.devices.find((x) => x.id === id); S.rnv = d.name; dialog({ title: 'Rename device', list: () => `<div style="padding:var(--space-1) var(--space-6) 0">${tf('rn', 'Device name', { bind: 'rnv', cls: 'tf-sheet', supp: 'The new name shows on this phone only.' })}</div>`, actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'text', run: () => { const v = (S.rnv || '').trim(); if (v) { d.name = v; render(); toast('Device renamed'); } } }] }); }
 function revokeDev(id) { const d = S.devices.find((x) => x.id === id); dialog({ icon: 'x', iconCls: '', title: `Revoke “${esc(d.name)}”?`, text: `${esc(d.name)} will lose access to ${esc(S.vaultName)} the next time it syncs. Items already on it can't be erased remotely.`, actions: [{ label: 'Cancel' }, { label: `Revoke`, kind: 'danger', run: () => { S.devices = S.devices.filter((x) => x.id !== id); render(); toast(`${d.name} revoked`); } }] }); }
 
+const PLACE = { drive: { name: 'Google Drive', icon: 'cloud', sup: 'mira.okafor@example.com' }, folder: { name: 'Folder on this phone', icon: 'folder', sup: 'Chosen with the Android file picker' } };
 SCREENS.sync = {
-  render: () => { const si = syncInfo(); return frameScr(topbar({ title: 'Sync and storage' }), `<p class="sub-h first">Where your vault syncs</p>
-    ${group([li({ lead: 'cloud', hl: 'Google Drive', sup: S.provider === 'drive' ? 'mira.okafor@example.com' : 'Sign in to use it', two: 1, act: 'set-prov', arg: 'drive', fk: 'pv-drive', role: 'radio', checked: S.provider === 'drive', trail: '<span class="radio"></span>' }), li({ lead: 'folder', hl: 'Folder on this phone', sup: 'Choose it with the Android file picker. Sync it yourself.', two: 1, act: 'set-prov', arg: 'folder', fk: 'pv-folder', role: 'radio', checked: S.provider === 'folder', trail: '<span class="radio"></span>' })])}
-    <p class="sub-h">Status</p>
-    ${li({ lead: si.icon, leadCls: S.sync === 'synced' ? 'ok' : S.sync === 'syncing' ? '' : 'warn', hl: si.label, sup: si.cap, two: 1 })}
-    <div class="actions" style="padding-top:var(--space-2)">${btn('tonal', S.sync === 'syncing' ? 'Syncing' : 'Sync now', 'sync-now', { icon: 'sync', block: 1, cls: S.sync === 'syncing' ? 'busy' : '', dis: S.sync === 'syncing' })}</div>
-    <p class="sub-h">Storage</p>
-    ${group([li({ lead: 'lock', hl: 'On this phone', sup: `${S.items.length} items, about 84 KB. Encrypted.`, two: 1 }), li({ lead: 'info', hl: 'Offline use', sup: 'Your vault opens without a connection. Changes sync when you are back online.', three: 1 })])}
-    <p class="foot">Google Drive only stores the encrypted vault. It can't read your items.</p>`, {}); }
+  render: () => {
+    const si = syncInfo();
+    const have = S.places.map((p) => li({ lead: PLACE[p].icon, leadCls: 'tile', hl: PLACE[p].name, sup: `${PLACE[p].sup} - ${S.sync === 'synced' ? 'Synced 9:41 AM' : si.label}`, two: 1, act: 'place', arg: p, fk: 'pl-' + p, trail: ic('chevR', 20) }));
+    const add = ['drive', 'folder'].filter((p) => !S.places.includes(p)).map((p) => li({ lead: PLACE[p].icon, leadCls: 'bare accent', hl: `<span style="color:var(--color-primary)">${p === 'drive' ? 'Sign in to Google Drive' : 'Add a folder'}</span>`, act: 'place-add', arg: p, fk: 'pa-' + p }));
+    return frameScr(topbar({ title: 'Sync' }), `<h2 class="sec-h">Where your vault is kept</h2>
+      <div class="tilecard">${S.places.length ? group(have) : li({ hl: '<span style="color:var(--color-text-secondary)">This vault is only on this phone. Add a place to keep an encrypted copy.</span>', cls: 'quiet' })}</div>
+      <p class="foot">Each place syncs on its own. If one fails, the others keep working.</p>
+      ${add.length ? `<div class="tilecard">${group(add)}</div><p class="foot">Pick an empty folder, or make one with New folder in the picker. FigLock only reads and writes inside the folder you pick.</p>` : ''}
+      ${S.places.length ? `<div class="actions" style="padding-top:var(--space-2)">${btn('tonal', S.sync === 'syncing' ? 'Syncing' : 'Sync now', 'sync-now', { icon: 'sync', block: 1, cls: S.sync === 'syncing' ? 'busy' : '', dis: S.sync === 'syncing' })}</div>` : ''}
+      <p class="foot">Your places only store the encrypted vault. They can't read your items.</p>`, {});
+  }
 };
-ACT['set-prov'] = (el, v) => { if (S.provider === v) return; S.provider = v; render(); toast(v === 'drive' ? 'Syncing with Google Drive' : 'Using a folder on this phone'); };
+ACT['place-add'] = (el, p) => { S.places.push(p); S.provider = S.places[0]; S.sync = 'syncing'; render(); toast(p === 'drive' ? 'Signed in to Google Drive (simulated)' : 'The Android file picker opens here'); setTimeout(() => { S.sync = 'synced'; if (S.screen === 'sync') render(); }, S.rm ? 200 : 1200); };
+ACT['place'] = (el, p) => sheet(() => ({ title: PLACE[p].name, body: `<p class="expl" style="padding-top:0">${PLACE[p].sup}</p>${li({ lead: 'sync', hl: 'Sync now', act: 'place-sync', fk: 'pl-sync' })}${li({ lead: 'x', leadCls: 'danger', hl: 'Stop syncing here', cls: 'danger', sup: 'The copy there is not deleted.', two: 1, act: 'place-stop', arg: p, fk: 'pl-stop' })}` }));
+ACT['place-sync'] = () => closeOv(() => ACT['sync-now']());
+ACT['place-stop'] = (el, p) => closeOv(() => { S.places = S.places.filter((x) => x !== p); S.provider = S.places[0] || null; render(); toast(`Stopped syncing with ${PLACE[p].name}`); });
 ACT['sync-now'] = () => { S.sync = 'syncing'; render(); setTimeout(() => { S.sync = 'synced'; if (S.screen === 'sync') render(); toast('Synced just now'); }, S.rm ? 300 : 1400); };
 
+SCREENS.import = {
+  render: () => {
+    const m = S.imp; const SRC = [['chrome', 'Chrome'], ['gpm', 'Google Password Manager'], ['notes', 'Notes']];
+    const help = { chrome: 'Export from Chrome: Password Manager, Settings, Export passwords. Choose the CSV file.', gpm: 'Export from passwords.google.com: Settings, Export passwords. Choose the CSV file.', notes: 'Choose a text file. Each file becomes a note.' }[m.src];
+    if (m.step === 'preview') return frameScr(topbar({ title: 'Import' }), `<h2 class="sec-h">3 items found</h2><div class="tilecard">${li({ hl: '2 logins, 1 note, 0 API tokens', two: 1, sup: '0 skipped (empty, too large or not supported)' })}</div><p class="foot">Nothing has been added yet.</p>
+      <div class="tilecard">${group(['Hosting login', 'Gym account', 'Locker code'].map((n) => li({ hl: n })))}</div>
+      <div class="actions">${btn('filled', 'Import 3 items', 'imp-go', { block: 1 })}${btn('text', 'Cancel', 'imp-cancel', { block: 1 })}</div>`, {});
+    return frameScr(topbar({ title: 'Import' }), `<h2 class="sec-h">Source</h2><div class="tilecard">${group(radioRows(SRC, m.src, 'imp-src'))}</div><p class="foot">${help}</p>
+      <div class="actions">${btn('filled', 'Choose file', 'imp-pick', { block: 1, icon: 'folder' })}</div>`, {});
+  }
+};
+ACT['imp-src'] = (el, v) => { S.imp.src = v; render(); };
+ACT['imp-pick'] = () => { toast('The Android file picker opens here'); S.imp.step = 'preview'; render(true); };
+ACT['imp-cancel'] = () => { S.imp.step = 'choose'; render(true); };
+ACT['imp-go'] = () => { S.items.push({ id: 'imp1', type: 'login', name: 'Hosting login', sub: 'mira', alias: 'host', domain: 'host.example.com', user: 'mira', secret: 'Granite-Wave-Kite-42', site: 'host.example.com', notes: '', tags: [], updated: 'Created just now' }); S.imp = { src: 'chrome', step: 'choose' }; reset('list'); toast('Imported 3 items'); };
+
+SCREENS.export = {
+  render: () => { const x = S.exp; return frameScr(topbar({ title: 'Export' }), `<div class="tilecard" style="margin-top:var(--space-2)">${li({ hl: 'Items', act: 'exp-items', fk: 'exp-items', trail: `<span class="rv">${S.items.length} items chosen</span>${ic('chevR', 20)}` })}</div>
+    <h2 class="sec-h">What to include</h2>
+    <div class="tilecard">${group([li({ hl: 'Also include all recently deleted', trail: sw(x.del, 'Also include all recently deleted', 'exp-del') }), li({ hl: 'Include passwords and other secrets', trail: sw(x.sec, 'Include passwords and other secrets', 'exp-sec') })])}</div>
+    <p class="foot">${x.sec ? `Secrets are written in plain text. Anyone who gets the file can read them. ${B().name} is asked every time.` : 'Names, usernames, websites and notes. Passwords and other secrets are left out.'}</p>
+    <div class="actions">${btn('filled', 'Export', 'exp-go', { block: 1, icon: 'upload' })}</div>`, {}); }
+};
+ACT['exp-items'] = () => toast('A list to pick items opens here. Select all is one button');
+ACT['exp-del'] = () => { S.exp.del = !S.exp.del; render(); };
+ACT['exp-sec'] = () => { S.exp.sec = !S.exp.sec; render(); };
+ACT['exp-go'] = () => { const done = () => toast('Saved to Files: figlock-export.csv'); if (S.exp.sec) biometric('Export with secrets', 'The file will hold your secrets in plain text.', done); else done(); };
+
+SCREENS.remove = {
+  render: () => frameScr(topbar({ title: 'Remove this vault' }), `<div class="tilecard" style="margin-top:var(--space-2)">${setRow('out', 'Remove from this phone', '', 'rm-here')}</div><p class="foot">Your items stay in your sync places and on your other devices.</p>
+    <div class="tilecard">${setRow('trash', 'Delete everywhere', '', 'rm-all', { danger: 1 })}</div><p class="foot">Permanently deletes the vault from this phone and Google Drive. This cannot be undone.</p>`, {})
+};
+ACT['rm-here'] = () => dialog({ icon: 'out', title: 'Remove from this phone?', text: `This removes the vault, its keys and ${B().use} from this phone. Your synced copies are not deleted. To add it again you need your Secret Key and password.`, actions: [{ label: 'Cancel' }, { label: 'Remove from this phone', kind: 'danger', run: () => { S.rm2 = 1; show('welcome'); } }] });
+ACT['rm-all'] = () => { S.delp = ''; dialog({ icon: 'trash', title: 'Delete everywhere', text: 'Your other devices will find the vault missing and ask before they upload it again.', list: () => `<div style="padding:var(--space-1) var(--space-6) 0">${tf('dp', 'Type “delete everywhere” to continue', { bind: 'delp', cls: 'tf-sheet', supp: ' ' })}</div>`, actions: [{ label: 'Cancel' }, { label: 'Delete everywhere', kind: 'danger', keep: 1, run: () => { if ((S.delp || '').trim().toLowerCase() === 'delete everywhere') closeOv(() => { show('welcome'); toast('Deleted from this phone and Google Drive'); }); else toast('Type the phrase to continue'); } }] }); };
+
 SCREENS.error = {
-  render: () => frameScr(topbar({ title: 'Sync and storage' }), `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile warn">${ic('wifiOff', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Can't reach ${S.provider === 'drive' ? 'Google Drive' : 'your folder'}</h1><p>Your vault is safe on this phone. Changes will sync when the connection is back.</p></div>
+  render: () => frameScr(topbar({ title: 'Sync' }), `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile warn">${ic('wifiOff', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Can't reach ${S.provider === 'drive' ? 'Google Drive' : 'your folder'}</h1><p>Your vault is safe on this phone. Changes will sync when the connection is back.</p></div>
     <div class="actions">${btn('filled', 'Try again', 'err-retry', { block: 1, icon: 'refresh' })}${btn('text', 'Choose a different folder', 'err-folder', { block: 1 })}</div>
     <p class="foot" style="text-align:center">Last synced yesterday at 6:48 PM</p>`, {})
 };
 ACT['err-retry'] = () => { toast('Still offline. We will try again soon'); };
-ACT['err-folder'] = () => { S.provider = 'folder'; back(); toast('Using a folder on this phone'); };
+ACT['err-folder'] = () => { S.places = ['folder']; S.provider = 'folder'; back(); toast('Using a folder on this phone'); };
 
 SCREENS.deleted = {
-  render: () => frameScr(topbar({ title: 'Recently deleted', actions: S.deleted.length ? icb('moreV', 'More options', 'del-more', { fk: 'del-more' }) : '' }), S.deleted.length ? `<div class="banner" style="margin-top:var(--space-2)">${ic('clock', 20)}<div>Items stay here for 30 days, then FigLock removes them from every device.</div></div>
+  render: () => frameScr(topbar({ title: 'Recently deleted', actions: S.deleted.length ? icb('moreV', 'More options', 'del-more', { fk: 'del-more' }) : '' }), S.deleted.length ? `<div class="banner" style="margin-top:var(--space-2)">${ic('clock', 20)}<div>Deleted items stay here until you restore them.</div></div>
     ${S.deleted.map((d, i) => li({ split: 1, dv: i > 0, three: 1, lead: TYPE_ICON[d.type], label: d.name, hl: esc(d.name), sup: esc(d.gone || d.updated), act: 'del-row', arg: d.id, fk: 'dr-' + d.id, trail: btn('tonal', 'Restore', 'restore', { arg: d.id, fk: 'rs-' + d.id }) })).join('')}`
-    : `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile">${ic('trash', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Nothing deleted</h1><p>When you delete an item it waits here for 30 days, so you can change your mind.</p></div>`, {})
+    : `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile">${ic('trash', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Nothing deleted</h1><p>Deleted items appear here.</p></div>`, {})
 };
-ACT['del-more'] = () => menu([{ icon: 'undo', label: 'Restore all', run: () => { const n = S.deleted.length; S.items.push(...S.deleted); S.deleted = []; render(); toast(`${n} items restored`); } }, { icon: 'delf', label: 'Delete all forever', danger: 1, run: () => setTimeout(() => purgeAll(), 0) }], 'Recently deleted options');
+ACT['del-more'] = () => menu([{ icon: 'undo', label: 'Recover all', run: () => { const n = S.deleted.length; S.items.push(...S.deleted); S.deleted = []; render(); toast(`${n} items restored`); } }, { icon: 'delf', label: 'Delete all forever', danger: 1, run: () => setTimeout(() => purgeAll(), 0) }], 'Recently deleted options');
 ACT['del-row'] = (el, id) => { const d = S.deleted.find((x) => x.id === id); sheet(() => ({ title: esc(d.name), body: `<p class="expl" style="padding-top:0">${esc(d.gone || d.updated)}</p>${li({ lead: 'undo', hl: 'Restore', sup: 'Put it back in your vault.', two: 1, act: 'rest-sh', arg: id, fk: 'sh-rest' })}${li({ lead: 'delf', leadCls: 'danger', hl: 'Delete forever', cls: 'danger', sup: "This can't be undone.", two: 1, act: 'purge-sh', arg: id, fk: 'sh-purge' })}` })); };
 ACT['rest-sh'] = (el, id) => closeOv(() => restoreItem(id));
 ACT['purge-sh'] = (el, id) => closeOv(() => purge(id));
@@ -1780,7 +2020,7 @@ function purge(id) { const d = S.deleted.find((x) => x.id === id); dialog({ icon
 function purgeAll() { dialog({ icon: 'delf', title: `Delete ${S.deleted.length} items forever?`, text: "This can't be undone. FigLock removes them from every device.", actions: [{ label: 'Cancel' }, { label: 'Delete forever', kind: 'danger', run: () => { S.deleted = []; render(); toast('Recently deleted is empty'); } }] }); }
 
 SCREENS.about = {
-  render: () => frameScr(topbar({ title: 'About' }), `<div class="hero">${logo(72)}<h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">FigLock</h1><p style="margin:0">Version 1.0 (prototype)</p></div>
+  render: () => frameScr(topbar({ title: 'About FigLock' }), `<div class="hero">${logo(72)}<h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">FigLock</h1><p style="margin:0">Version 1.0 (prototype)</p></div>
     ${group([li({ lead: 'shield', hl: 'How FigLock protects your data', act: 'open-link', fk: 'ab1', trail: ic('open', 20) }), li({ lead: 'doc', hl: 'Privacy policy', act: 'open-link', fk: 'ab2', trail: ic('open', 20) }), li({ lead: 'text', hl: 'Open source licenses', act: 'open-link', fk: 'ab3', trail: ic('chevR', 20) })])}
     <p class="foot" style="text-align:center;margin-top:var(--space-4)">This screen is a design reference with made-up sample data. It is not shipped code.</p>`, {})
 };
@@ -1838,9 +2078,9 @@ SCREENS.expanded = {
   render: () => {
     const it = itemById(S.sel) || S.items[0]; const list = visible();
     return `<div class="pane-split">${railbar('list')}
-      <div class="pane-list"><div class="topbar" style="padding-top:calc(var(--phone-safe-top) + 4px)"><button type="button" class="sbar sl" data-fk="ex-search" data-act="ex-search" aria-label="Search your vault" style="margin-top:var(--space-2)"><span class="lead">${ic('search', 24)}</span><span class="ph">Search your vault</span></button></div>
-        <div class="body" style="padding-bottom:var(--space-4)">${list.map((x) => li({ act: 'ex-pick', arg: x.it.id, fk: 'ex-' + x.it.id, lead: TYPE_ICON[x.it.type], leadSize: 22, hl: esc(x.it.name), sup: esc(x.it.sub), two: 1, cls: x.it.id === it.id ? 'selrow' : '', pressed: x.it.id === it.id })).join('')}</div>
-        <button type="button" class="fab sl" data-act="add-item" data-fk="fab">${ic('plus', 24)}<span>Add item</span></button></div>
+      <div class="pane-list"><div class="topbar" style="padding-top:calc(var(--phone-safe-top) + 4px);display:flex;align-items:center;padding-right:var(--space-2)"><button type="button" class="sbar sl" data-fk="ex-search" data-act="ex-search" aria-label="Search" style="margin-top:var(--space-2);flex:1;width:auto;margin-right:var(--space-1)"><span class="lead">${ic('search', 24)}</span><span class="ph">Search</span></button>${icb('plus', 'New secret', 'add-item', { fk: 'tb-add' })}</div>
+        <div class="body" style="padding-bottom:var(--space-4)">${list.map((x) => li({ act: 'ex-pick', arg: x.it.id, fk: 'ex-' + x.it.id, lead: TYPE_ICON[x.it.type], leadCls: 'tile', leadSize: 22, hl: esc(x.it.name), sup: esc(x.it.sub), two: 1, cls: x.it.id === it.id ? 'selrow' : '', pressed: x.it.id === it.id })).join('')}</div>
+        </div>
       <div class="pane-detail"><div class="body">${detailBody(it, true)}</div></div></div>`;
   }
 };
@@ -1850,12 +2090,12 @@ ACT['ex-search'] = () => toast('Search opens in the list pane');
 
 /* ================= screen picker, controls, fit ================= */
 const PICK = [
-  ['welcome', 'Welcome', 'Set up'], ['create', 'Create vault: password', 'Set up'], ['create-key', 'Create vault: Secret Key', 'Set up'], ['create-verify', 'Create vault: check your kit', 'Set up'],
-  ['pair', 'Pair a new device: scan', 'Set up'], ['pair-wait', 'Pair a new device: waiting', 'Set up'],
-  ['unlock', 'Unlock (password)', 'Unlock'], ['unlock-key', 'Unlock with Secret Key', 'Unlock'], ['bio-unlock', 'Unlock: BiometricPrompt', 'Unlock'], ['recovery', 'Recovery', 'Unlock'],
-  ['list', 'Vault list (large app bar)', 'Vault'], ['search', 'Search view', 'Vault'], ['detail', 'Item detail: login', 'Vault'], ['detail-token', 'Item detail: API token', 'Vault'], ['edit', 'Edit item', 'Vault'], ['add', 'Add item: new login', 'Vault'], ['generator', 'Password generator sheet', 'Vault'], ['newitem', 'New item sheet', 'Vault'], ['empty', 'Empty state', 'Vault'], ['error', 'Friendly error state', 'Vault'], ['delete', 'Delete confirmation dialog', 'Vault'],
-  ['agents', 'Agents', 'Agents'], ['approval', 'Agent approval card', 'Agents'], ['approval-reveal', 'Agent approval card: Reveal', 'Agents'],
-  ['settings', 'Settings', 'Settings'], ['security', 'Security', 'Settings'], ['devices', 'Devices', 'Settings'], ['sync', 'Sync and storage', 'Settings'], ['deleted', 'Recently deleted', 'Settings'], ['deleted-menu', 'Recently deleted: bulk menu', 'Settings'], ['about', 'About', 'Settings'],
+  ['welcome', 'Welcome', 'Set up'], ['open', 'Open an existing vault', 'Set up'], ['create', 'Create vault: password (1 of 5)', 'Set up'], ['create-key', 'Create vault: Secret Key (2 of 5)', 'Set up'], ['create-dl', 'Create vault: download (3 of 5)', 'Set up'], ['create-verify', 'Create vault: check (4 of 5)', 'Set up'], ['create-rk', 'Create vault: Recovery Key (5 of 5)', 'Set up'],
+  ['pair', 'Pair this phone: scan', 'Set up'], ['pair-wait', 'Pair this phone: waiting', 'Set up'],
+  ['unlock-bio', 'Unlock: fingerprint first', 'Unlock'], ['unlock', 'Unlock: password', 'Unlock'], ['unlock-key', 'Unlock with Secret Key', 'Unlock'], ['bio-unlock', 'Unlock: BiometricPrompt', 'Unlock'], ['recovery', 'Recovery', 'Unlock'],
+  ['list', 'Vault list (large app bar)', 'Vault'], ['search', 'Search view', 'Vault'], ['rowmenu', 'Row actions (touch and hold)', 'Vault'], ['detail', 'Item detail: password', 'Vault'], ['detail-token', 'Item detail: API token', 'Vault'], ['edit', 'Edit password', 'Vault'], ['add', 'New password', 'Vault'], ['generator', 'Generator: password', 'Vault'], ['generator-pass', 'Generator: passphrase', 'Vault'], ['newitem', 'New secret sheet', 'Vault'], ['newitem-more', 'New secret sheet: More', 'Vault'], ['empty', 'Empty state', 'Vault'], ['deleted', 'Recently deleted', 'Vault'], ['deleted-menu', 'Recently deleted: Recover all menu', 'Vault'], ['error', 'Friendly error state', 'Vault'], ['delete', 'Delete confirmation dialog', 'Vault'],
+  ['settings', 'Settings', 'Settings'], ['appearance', 'Appearance', 'Settings'], ['autolock', 'Auto-lock', 'Settings'], ['bio', 'Fingerprint', 'Settings'], ['security', 'Security', 'Settings'], ['health', 'Password health', 'Settings'], ['devices', 'Devices', 'Settings'], ['sync', 'Sync', 'Settings'], ['import', 'Import', 'Settings'], ['export', 'Export', 'Settings'], ['remove', 'Remove this vault', 'Settings'], ['about', 'About FigLock', 'Settings'],
+  ['agents', 'Agents (not in the iPhone app yet)', 'Agents'], ['approval', 'Agent approval card', 'Agents'], ['approval-reveal', 'Agent approval card: Reveal', 'Agents'],
   ['privacy', 'Privacy cover in recents', 'System'], ['autofill', 'AutoFill dropdown', 'System'], ['credman', 'Credential Manager sheet', 'System'], ['expanded', 'Expanded window: list-detail', 'Reference layout']
 ];
 let curPick = 'welcome';
@@ -1865,12 +2105,16 @@ function show(id) {
   let after = null;
   switch (id) {
     case 'welcome': st(['welcome']); break;
+    case 'open': st(['welcome', 'open']); break;
     case 'create': st(['welcome', 'create']); break;
     case 'create-key': st(['welcome', 'create']); S.create.step = 2; S.create.pw = S.create.pw2 = 'sample-vault-pass'; break;
-    case 'create-verify': st(['welcome', 'create']); S.create.step = 3; S.create.kitSaved = true; break;
+    case 'create-dl': st(['welcome', 'create']); S.create.step = 3; break;
+    case 'create-verify': st(['welcome', 'create']); S.create.step = 4; S.create.kitSaved = true; break;
+    case 'create-rk': st(['welcome', 'create']); S.create.step = 5; S.create.kitSaved = true; break;
     case 'pair': st(['welcome', 'pair']); break;
     case 'pair-wait': st(['welcome', 'pair']); S.pair.step = 'wait'; S.pair.code = 'K7M-2QX'; break;
-    case 'unlock': st(['unlock']); break;
+    case 'unlock-bio': st(['unlock']); break;
+    case 'unlock': st(['unlock']); S.unlock.pwMode = true; break;
     case 'unlock-key': st(['unlock']); S.unlock.useKey = true; break;
     case 'bio-unlock': st(['unlock']); after = () => ACT['un-bio'](); break;
     case 'recovery': st(['unlock', 'recovery']); break;
@@ -1879,9 +2123,12 @@ function show(id) {
     case 'detail': st(['list', 'detail']); S.cur = 'cloudflare'; break;
     case 'detail-token': st(['list', 'detail']); S.cur = 'github'; break;
     case 'edit': st(['list', 'detail']); S.cur = 'cloudflare'; after = () => openEdit('cloudflare'); break;
+    case 'rowmenu': st(['list']); after = () => ACT['row-menu'](null, 'cloudflare'); break;
     case 'add': st(['list']); after = () => openEdit(null, 'login'); break;
     case 'generator': st(['list', 'detail']); S.cur = 'cloudflare'; after = () => { openEdit('cloudflare'); ACT['open-gen'](); }; break;
+    case 'generator-pass': st(['list']); after = () => { ACT['open-gen'](); S.gen.mode = 'passphrase'; genRefresh(); }; break;
     case 'newitem': st(['list']); after = () => ACT['add-item'](); break;
+    case 'newitem-more': st(['list']); after = () => { ACT['add-item'](); S.addMore = true; renderOv(); $$('[data-ov]').forEach((e) => e.classList.add('in')); }; break;
     case 'empty': st(['list']); S.emptyDemo = true; break;
     case 'error': st(['list', 'error']); break;
     case 'delete': st(['list', 'detail']); S.cur = 'cloudflare'; after = () => confirmDelete('cloudflare'); break;
@@ -1889,12 +2136,9 @@ function show(id) {
     case 'approval': st(['list']); after = () => openApproval(); break;
     case 'approval-reveal': st(['list']); S.req.mode = 'reveal'; after = () => openApproval(); break;
     case 'settings': st(['settings']); break;
-    case 'security': st(['settings', 'security']); break;
-    case 'devices': st(['settings', 'devices']); break;
-    case 'sync': st(['settings', 'sync']); break;
-    case 'deleted': st(['settings', 'deleted']); break;
-    case 'deleted-menu': st(['settings', 'deleted']); after = () => ACT['del-more'](); break;
-    case 'about': st(['settings', 'about']); break;
+    case 'appearance': case 'autolock': case 'bio': case 'security': case 'health': case 'devices': case 'sync': case 'import': case 'export': case 'remove': case 'about': st(['settings', id]); break;
+    case 'deleted': st(['list', 'deleted']); break;
+    case 'deleted-menu': st(['list', 'deleted']); after = () => ACT['del-more'](); break;
     case 'privacy': st(['privacy']); break;
     case 'autofill': st(['autofill']); break;
     case 'credman': st(['credman']); S.af.state = 'idle'; after = () => credSheet(); break;
