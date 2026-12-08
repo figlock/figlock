@@ -92,8 +92,9 @@ final class RecoveryKeySettingsUITests: XCTestCase {
 
         // Turning it off needs the password too.
         let turnOff = app.buttons["Turn off the Recovery Key"]
+        // The Security page is long now, so the row below the fold is not built until the list scrolls to it.
+        for _ in 0..<4 where !turnOff.exists || !turnOff.isHittable { app.swipeUp() }
         XCTAssertTrue(turnOff.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !turnOff.isHittable { app.swipeUp() }
         let hittable = NSPredicate(format: "isHittable == true")
         XCTAssertEqual(
             XCTWaiter.wait(for: [expectation(for: hittable, evaluatedWith: turnOff)], timeout: 10), .completed)
