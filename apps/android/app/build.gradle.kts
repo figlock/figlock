@@ -1,7 +1,9 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -33,8 +35,9 @@ abstract class BuildFfi
         @get:Input
         abstract val profile: Property<String>
 
-        @get:Input
-        abstract val script: Property<String>
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val script: RegularFileProperty
 
         @get:OutputDirectory
         abstract val jniLibs: DirectoryProperty
@@ -46,7 +49,7 @@ abstract class BuildFfi
         fun build() {
             exec.exec {
                 commandLine(
-                    script.get(),
+                    script.get().asFile.absolutePath,
                     jniLibs.get().asFile.absolutePath,
                     kotlin.get().asFile.absolutePath,
                     profile.get(),
@@ -75,12 +78,7 @@ fun ffiTask(profile: String) =
             },
         )
         this.profile.set(profile)
-        script.set(
-            rootProject.layout.projectDirectory
-                .file("scripts/build-ffi.sh")
-                .asFile
-                .absolutePath,
-        )
+        script.set(rootProject.layout.projectDirectory.file("scripts/build-ffi.sh"))
         jniLibs.set(layout.buildDirectory.dir("generated/ffi/$profile/jniLibs"))
         kotlin.set(layout.buildDirectory.dir("generated/ffi/$profile/kotlin"))
     }
@@ -127,7 +125,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     packaging {
         jniLibs {

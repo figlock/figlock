@@ -7,3 +7,4 @@
 -keepclassmembers class * extends com.sun.jna.* { public *; }
 -keep class uniffi.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
+-keep class com.figlock.android.CoreCheck { *; }
