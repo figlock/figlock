@@ -2,7 +2,7 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// Change the password in Settings > Password and keys (ADR-0022, FIG-346). The current password is asked for again, and the
+/// Change the password in Settings > Security (ADR-0022, FIG-346). The current password is asked for again, and the
 /// Secret Key when this phone keeps none, because the vault checks them before it rewraps the Vault Key. The Secret
 /// Key and the vault's contents stay the same; other devices ask for the new password at their next unlock.
 @MainActor

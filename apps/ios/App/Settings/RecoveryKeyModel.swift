@@ -2,7 +2,7 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// The Recovery Key in Settings > Password and keys (ADR-0029): whether the vault has one, turning it on or replacing it, and turning it
+/// The Recovery Key in Settings > Security (ADR-0029): whether the vault has one, turning it on or replacing it, and turning it
 /// off. The code is made here, shown once, checked by typing its last two groups, and only then written into the
 /// vault, so backing out at any point leaves the vault as it was. FigLock never keeps it and never shows an old one.
 @MainActor
