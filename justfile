@@ -104,3 +104,36 @@ ios-run: ios-build
 # iOS: build, install and launch the app on the "iPad Pro 11-inch" simulator.
 ios-run-ipad: ios-build-ipad
     apps/ios/scripts/run-simulator.sh ipad
+
+# Android: cross-compile figlock-ffi for arm64-v8a and x86_64 (cargo-ndk, 16 KB pages) and generate the Kotlin bindings.
+# Gradle runs the same script, so this is only for looking at the output (target/android-ffi).
+android-ffi:
+    apps/android/scripts/build-ffi.sh target/android-ffi/jniLibs target/android-ffi/kotlin release
+
+# Android: ktlint and Android Lint (warnings are errors).
+android-lint:
+    cd apps/android && ./gradlew --no-daemon :app:ktlintCheck :app:lintDebug
+
+# Android: format the Kotlin with ktlint.
+android-fmt:
+    cd apps/android && ./gradlew --no-daemon :app:ktlintFormat
+
+# Android: JVM unit tests.
+android-test:
+    cd apps/android && ./gradlew --no-daemon :app:testDebugUnitTest
+
+# Android: build the debug and the R8 release app.
+android-build:
+    cd apps/android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+
+# Android: instrumented tests on a running emulator or phone (`adb devices`), debug build.
+android-uitest:
+    cd apps/android && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+# Android: the same smoke test against the R8 release build (debug-signed), so a missing keep rule fails here.
+android-smoke-release:
+    cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:connectedReleaseAndroidTest
+
+# Android: instrumented tests on a Gradle managed emulator (what CI runs; needs KVM on Linux).
+android-uitest-managed:
+    cd apps/android && ./gradlew --no-daemon :app:pixel6Api34DebugAndroidTest -Pfiglock.testBuildType=debug
