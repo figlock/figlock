@@ -194,9 +194,13 @@ jobs:
     needs: [changes, rust, web, vectors, release-scripts, ios]
     runs-on: ubuntu-latest
     steps:
-      - name: Fail if any job failed or was cancelled
+      - name: Fail unless every job passed or was skipped
         run: |
           echo '${{ toJSON(needs) }}'
-          if [ "${{ contains(needs.*.result, 'failure') }}" = "true" ] || [ "${{ contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+          # A job can also end "abandoned" (no runner picked it up). Anything but success or skipped fails, so a
+          # required check never goes green without the work having run.
+          bad=$(echo '${{ toJSON(needs.*.result) }}' | jq -r '[.[] | select(. != "success" and . != "skipped")] | length')
+          if [ "$bad" != "0" ]; then
+            echo "::error::$bad job(s) did not succeed"
             exit 1
           fi
