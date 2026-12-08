@@ -51,7 +51,8 @@ The screens, order, wording and flows follow the shipped iPhone app (checked aga
 not just the iPhone prototype. When the iPhone app changes, change this file in the same pull request. What is the same:
 
 - **Welcome**: logo centred, one line of copy, two buttons (Create a new vault, Open an existing vault). Open an existing vault
-  lists Join by pairing, Google Drive and a folder on this phone (the iPhone offers iCloud Drive where Android offers a folder).
+  lists Join by pairing and Google Drive. Android supports Google Drive as its only remote (ADR-0055): there is no folder on this phone and no
+  iCloud Drive row, so ignore the iPhone's iCloud Drive and folder options when comparing. Sync and Recover your vault follow the same rule.
 - **Create vault**: 5 steps (password with an 8 character minimum, Secret Key, Download your Secret Key, Check that you saved
   it with the last two groups, optional Recovery Key with Skip for now).
 - **Unlock**: logo and wordmark top left, "Enter your password", Unlock at the foot, Forgot password. With fingerprint (or face) on,

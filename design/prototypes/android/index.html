@@ -1401,7 +1401,7 @@ const syncInfo = () => ({
   notsynced: { icon: 'warn', label: 'Not synced', cap: 'Last synced yesterday at 6:48 PM' },
   offline: { icon: 'wifiOff', label: 'Offline', cap: "Changes save here and sync when you're back online" }
 }[S.sync]);
-const provName = () => (S.places.length ? S.places.map((p) => (p === 'drive' ? 'Google Drive' : 'Folder')).join(', ') : 'this phone only');
+const provName = () => (S.places.length ? S.places.map((p) => 'Google Drive').join(', ') : 'this phone only');
 let secretTimers = {};
 function reveal(id) {
   S.reveal[id] = true; clearTimeout(secretTimers[id]);
@@ -1424,15 +1424,13 @@ ACT['ob-create'] = () => { S.create = fresh().create; go('create'); };
 ACT['ob-open'] = () => go('open');
 ACT['ob-pair'] = () => { S.pair = fresh().pair; go('pair'); };
 ACT['ob-drive'] = () => { S.unlock = fresh().unlock; S.unlock.useKey = true; toast('Google Drive sign-in is simulated here'); go('unlock'); };
-ACT['ob-folder'] = () => { S.unlock = fresh().unlock; S.unlock.useKey = true; toast('The Android file picker opens here'); go('unlock'); };
 ACT['ob-recover'] = () => go('recovery');
 
 SCREENS.open = {
   render: () => frameScr(topbar({ title: '' }), `<h1 class="sec-title">Open an existing vault</h1><p class="sec-sub">Choose how your vault gets to this phone.</p>
     <div class="tilecard">${group([
       li({ lead: 'phone', leadCls: 'tile', hl: 'Join by pairing', sup: 'Scan or enter a code from a device that already has your vault.', three: 1, act: 'ob-pair', fk: 'ex-pair', trail: ic('chevR', 20) }),
-      li({ lead: 'cloud', leadCls: 'tile', hl: 'Google Drive', sup: 'Open the vault saved there.', two: 1, act: 'ob-drive', fk: 'ex-drive', trail: ic('chevR', 20) }),
-      li({ lead: 'folder', leadCls: 'tile', hl: 'A folder on this phone', sup: 'Pick the folder it is saved in.', two: 1, act: 'ob-folder', fk: 'ex-folder', trail: ic('chevR', 20) })])}</div>`, {})
+      li({ lead: 'cloud', leadCls: 'tile', hl: 'Google Drive', sup: 'Open the vault saved there.', two: 1, act: 'ob-drive', fk: 'ex-drive', trail: ic('chevR', 20) })])}</div>`, {})
 };
 
 SCREENS.create = {
@@ -1571,16 +1569,15 @@ ACT['un-pw'] = () => {
 };
 
 SCREENS.recovery = {
-  render: () => frameScr(topbar({ title: 'Recover your vault' }), `<h1 class="sec-title">Get back into your vault</h1><p class="sec-sub">FigLock can't reset your vault password. With your Secret Key and your vault folder you can open the vault on this phone and set a new password.</p>
+  render: () => frameScr(topbar({ title: 'Recover your vault' }), `<h1 class="sec-title">Get back into your vault</h1><p class="sec-sub">FigLock can't reset your vault password. With your Secret Key and your vault in Google Drive you can open the vault on this phone and set a new password.</p>
     <div class="form" style="padding-bottom:0">${tf('rk', 'Secret Key', { filled: 1, bind: 'rec.key', mono: 1, req: 1, err: S.rec.err, supp: 'Starts with FL1. It is in your downloaded Secret Key.' })}</div>
     <p class="sub-h">Where is your vault?</p>
-    ${group([li({ lead: 'cloud', hl: 'Find it in Google Drive', sup: 'Sign in and pick the vault you saved there.', two: 1, act: 'rec-drive', fk: 'rec-drive', trail: ic('chevR', 20) }), li({ lead: 'folder', hl: 'Choose a folder on this phone', sup: 'Use the Android file picker.', two: 1, act: 'rec-folder', fk: 'rec-folder', trail: ic('chevR', 20) })])}
+    ${group([li({ lead: 'cloud', hl: 'Find it in Google Drive', sup: 'Sign in and pick the vault you saved there.', two: 1, act: 'rec-drive', fk: 'rec-drive', trail: ic('chevR', 20) })])}
     <div class="banner" style="margin-top:var(--space-4)">${ic('info', 20)}<div>If you have lost both your password and your Secret Key, nobody can open the vault, including us. That is how it keeps your items safe.</div></div>`, { noPad: 0 }),
   onInput: (el) => { S.rec.err = ''; }
 };
 const recGo = (where) => { if (normKey(S.rec.key) !== normKey(KEY_FULL)) { S.rec.err = "That Secret Key doesn't look right. It has six groups, like FL1-ABCD-EFGH-JKLM-NPQR-STUV."; render(); $('#rk') && $('#rk').focus(); return; } S.sync = 'syncing'; reset('list'); toast(`Vault found in ${where}. Set a new password in Settings`); setTimeout(() => { S.sync = 'synced'; if (S.screen === 'list') render(); }, 1800); };
 ACT['rec-drive'] = () => recGo('Google Drive');
-ACT['rec-folder'] = () => recGo('your folder');
 
 /* ================= vault list ================= */
 const KIND_DESC = { login: 'A login for a site or app', note: 'Private text, like a recovery code', doc: 'A PDF or scan, kept encrypted', token: 'Hosts agents may use it for', env: 'Variables for figlock run', ssh: 'Private key and passphrase' };
@@ -1943,21 +1940,21 @@ ACT['pair-new'] = () => sheet(() => ({ title: 'Add device', body: `<p class="exp
 function renameDev(id) { const d = S.devices.find((x) => x.id === id); S.rnv = d.name; dialog({ title: 'Rename device', list: () => `<div style="padding:var(--space-1) var(--space-6) 0">${tf('rn', 'Device name', { bind: 'rnv', cls: 'tf-sheet', supp: 'The new name shows on this phone only.' })}</div>`, actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'text', run: () => { const v = (S.rnv || '').trim(); if (v) { d.name = v; render(); toast('Device renamed'); } } }] }); }
 function revokeDev(id) { const d = S.devices.find((x) => x.id === id); dialog({ icon: 'x', iconCls: '', title: `Revoke “${esc(d.name)}”?`, text: `${esc(d.name)} will lose access to ${esc(S.vaultName)} the next time it syncs. Items already on it can't be erased remotely.`, actions: [{ label: 'Cancel' }, { label: `Revoke`, kind: 'danger', run: () => { S.devices = S.devices.filter((x) => x.id !== id); render(); toast(`${d.name} revoked`); } }] }); }
 
-const PLACE = { drive: { name: 'Google Drive', icon: 'cloud', sup: 'mira.okafor@example.com' }, folder: { name: 'Folder on this phone', icon: 'folder', sup: 'Chosen with the Android file picker' } };
+const PLACE = { drive: { name: 'Google Drive', icon: 'cloud', sup: 'mira.okafor@example.com' } };
 SCREENS.sync = {
   render: () => {
     const si = syncInfo();
     const have = S.places.map((p) => li({ lead: PLACE[p].icon, leadCls: 'tile', hl: PLACE[p].name, sup: `${PLACE[p].sup} - ${S.sync === 'synced' ? 'Synced 9:41 AM' : si.label}`, two: 1, act: 'place', arg: p, fk: 'pl-' + p, trail: ic('chevR', 20) }));
-    const add = ['drive', 'folder'].filter((p) => !S.places.includes(p)).map((p) => li({ lead: PLACE[p].icon, leadCls: 'bare accent', hl: `<span style="color:var(--color-primary)">${p === 'drive' ? 'Sign in to Google Drive' : 'Add a folder'}</span>`, act: 'place-add', arg: p, fk: 'pa-' + p }));
+    const add = ['drive'].filter((p) => !S.places.includes(p)).map((p) => li({ lead: PLACE[p].icon, leadCls: 'bare accent', hl: `<span style="color:var(--color-primary)">${'Sign in to Google Drive'}</span>`, act: 'place-add', arg: p, fk: 'pa-' + p }));
     return frameScr(topbar({ title: 'Sync' }), `<h2 class="sec-h">Where your vault is kept</h2>
-      <div class="tilecard">${S.places.length ? group(have) : li({ hl: '<span style="color:var(--color-text-secondary)">This vault is only on this phone. Add a place to keep an encrypted copy.</span>', cls: 'quiet' })}</div>
-      <p class="foot">Each place syncs on its own. If one fails, the others keep working.</p>
-      ${add.length ? `<div class="tilecard">${group(add)}</div><p class="foot">Pick an empty folder, or make one with New folder in the picker. FigLock only reads and writes inside the folder you pick.</p>` : ''}
+      <div class="tilecard">${S.places.length ? group(have) : li({ hl: '<span style="color:var(--color-text-secondary)">This vault is only on this phone. Sign in to Google Drive to keep an encrypted copy and open it on your other devices.</span>', cls: 'quiet' })}</div>
+      <p class="foot">Android keeps your vault in Google Drive. Other places, like an iCloud Drive folder, are not available on this phone.</p>
+      ${add.length ? `<div class="tilecard">${group(add)}</div><p class="foot">FigLock only reads and writes its own hidden app data in Google Drive.</p>` : ''}
       ${S.places.length ? `<div class="actions" style="padding-top:var(--space-2)">${btn('tonal', S.sync === 'syncing' ? 'Syncing' : 'Sync now', 'sync-now', { icon: 'sync', block: 1, cls: S.sync === 'syncing' ? 'busy' : '', dis: S.sync === 'syncing' })}</div>` : ''}
-      <p class="foot">Your places only store the encrypted vault. They can't read your items.</p>`, {});
+      <p class="foot">Google Drive only stores the encrypted vault. It can't read your items.</p>`, {});
   }
 };
-ACT['place-add'] = (el, p) => { S.places.push(p); S.provider = S.places[0]; S.sync = 'syncing'; render(); toast(p === 'drive' ? 'Signed in to Google Drive (simulated)' : 'The Android file picker opens here'); setTimeout(() => { S.sync = 'synced'; if (S.screen === 'sync') render(); }, S.rm ? 200 : 1200); };
+ACT['place-add'] = (el, p) => { S.places.push(p); S.provider = S.places[0]; S.sync = 'syncing'; render(); toast('Signed in to Google Drive (simulated)'); setTimeout(() => { S.sync = 'synced'; if (S.screen === 'sync') render(); }, S.rm ? 200 : 1200); };
 ACT['place'] = (el, p) => sheet(() => ({ title: PLACE[p].name, body: `<p class="expl" style="padding-top:0">${PLACE[p].sup}</p>${li({ lead: 'sync', hl: 'Sync now', act: 'place-sync', fk: 'pl-sync' })}${li({ lead: 'x', leadCls: 'danger', hl: 'Stop syncing here', cls: 'danger', sup: 'The copy there is not deleted.', two: 1, act: 'place-stop', arg: p, fk: 'pl-stop' })}` }));
 ACT['place-sync'] = () => closeOv(() => ACT['sync-now']());
 ACT['place-stop'] = (el, p) => closeOv(() => { S.places = S.places.filter((x) => x !== p); S.provider = S.places[0] || null; render(); toast(`Stopped syncing with ${PLACE[p].name}`); });
@@ -1999,12 +1996,11 @@ ACT['rm-here'] = () => dialog({ icon: 'out', title: 'Remove from this phone?', t
 ACT['rm-all'] = () => { S.delp = ''; dialog({ icon: 'trash', title: 'Delete everywhere', text: 'Your other devices will find the vault missing and ask before they upload it again.', list: () => `<div style="padding:var(--space-1) var(--space-6) 0">${tf('dp', 'Type “delete everywhere” to continue', { bind: 'delp', cls: 'tf-sheet', supp: ' ' })}</div>`, actions: [{ label: 'Cancel' }, { label: 'Delete everywhere', kind: 'danger', keep: 1, run: () => { if ((S.delp || '').trim().toLowerCase() === 'delete everywhere') closeOv(() => { show('welcome'); toast('Deleted from this phone and Google Drive'); }); else toast('Type the phrase to continue'); } }] }); };
 
 SCREENS.error = {
-  render: () => frameScr(topbar({ title: 'Sync' }), `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile warn">${ic('wifiOff', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Can't reach ${S.provider === 'drive' ? 'Google Drive' : 'your folder'}</h1><p>Your vault is safe on this phone. Changes will sync when the connection is back.</p></div>
-    <div class="actions">${btn('filled', 'Try again', 'err-retry', { block: 1, icon: 'refresh' })}${btn('text', 'Choose a different folder', 'err-folder', { block: 1 })}</div>
+  render: () => frameScr(topbar({ title: 'Sync' }), `<div class="hero" style="padding-top:var(--space-12)"><span class="badge-tile warn">${ic('wifiOff', 40)}</span><h1 style="font-size:var(--f24);font-weight:var(--weight-semibold)">Can't reach Google Drive</h1><p>Your vault is safe on this phone. Changes will sync when the connection is back.</p></div>
+    <div class="actions">${btn('filled', 'Try again', 'err-retry', { block: 1, icon: 'refresh' })}</div>
     <p class="foot" style="text-align:center">Last synced yesterday at 6:48 PM</p>`, {})
 };
 ACT['err-retry'] = () => { toast('Still offline. We will try again soon'); };
-ACT['err-folder'] = () => { S.places = ['folder']; S.provider = 'folder'; back(); toast('Using a folder on this phone'); };
 
 SCREENS.deleted = {
   render: () => frameScr(topbar({ title: 'Recently deleted', actions: S.deleted.length ? icb('moreV', 'More options', 'del-more', { fk: 'del-more' }) : '' }), S.deleted.length ? `<div class="banner" style="margin-top:var(--space-2)">${ic('clock', 20)}<div>Deleted items stay here until you restore them.</div></div>
