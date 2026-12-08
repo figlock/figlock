@@ -1,6 +1,6 @@
 import XCTest
 
-/// FIG-237: Settings > Password and keys against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`),
+/// FIG-237: Settings > Security against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`),
 /// which starts without a Recovery Key and keeps its Secret Key. Every value here is made up.
 @MainActor
 final class RecoveryKeySettingsUITests: XCTestCase {
@@ -25,11 +25,11 @@ final class RecoveryKeySettingsUITests: XCTestCase {
         let settings = isPad ? app.buttons["sidebar-settings"] : app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 20))
         settings.tap()
-        let row = app.buttons["settings-password-and-keys"]
+        let row = app.buttons["settings-security"]
         for _ in 0..<3 where !row.exists || !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.navigationBars["Password and keys"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Security"].waitForExistence(timeout: 10))
     }
 
     /// The list behind the sheet has a button of the same name; the sheet's is the one in the form that holds
@@ -92,6 +92,8 @@ final class RecoveryKeySettingsUITests: XCTestCase {
 
         // Turning it off needs the password too.
         let turnOff = app.buttons["Turn off the Recovery Key"]
+        // The Security page is long now, so the row below the fold is not built until the list scrolls to it.
+        for _ in 0..<4 where !turnOff.exists || !turnOff.isHittable { app.swipeUp() }
         XCTAssertTrue(turnOff.waitForExistence(timeout: 10))
         let hittable = NSPredicate(format: "isHittable == true")
         XCTAssertEqual(

@@ -2,12 +2,14 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// Settings > Password and keys (FIG-349): the password, the Secret Key and the Recovery Key on one screen
-/// (`design/prototypes/password-and-keys`). Changing the password opens its own form. Showing the Secret Key and
+/// Settings > Security (FIG-349, FIG-353): Face ID, Password health, the password, the Secret Key and the Recovery Key
+/// on one screen, as on the Mac app (`design/prototypes/password-and-keys`). Changing the password opens its own form. Showing the Secret Key and
 /// saving its document both need Face ID or the passcode, and the key hides itself again. The Recovery Key is
 /// made here, shown once and checked by typing its last two groups (ADR-0029).
-struct PasswordAndKeysView: View {
+struct SecurityView: View {
     let context: SettingsContext
+    let browser: VaultBrowser?
+    let copier: ClipboardCopier
 
     @State private var reveal: SecretKeyReveal
     @State private var recovery: RecoveryKeyModel
@@ -17,8 +19,10 @@ struct PasswordAndKeysView: View {
     @Environment(\.scenePhase) private var scenePhase
     private var screens: ScreenExposureMonitor { .shared }
 
-    init(context: SettingsContext) {
+    init(context: SettingsContext, browser: VaultBrowser?, copier: ClipboardCopier) {
         self.context = context
+        self.browser = browser
+        self.copier = copier
         _reveal = State(initialValue: SecretKeyReveal(service: context.service, visibility: .shared))
         _recovery = State(initialValue: RecoveryKeyModel(context: context))
     }
@@ -30,6 +34,7 @@ struct PasswordAndKeysView: View {
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("secret-hidden-reason")
             }
+            unlockSection
             passwordSection
             secretKeySection
             recoveryKeySection
@@ -37,7 +42,7 @@ struct PasswordAndKeysView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(FLColor.bg)
-        .navigationTitle("Password and keys")
+        .navigationTitle("Security")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { reveal.cleanUpForScenePhase(isBackground: phase == .background) }
@@ -66,6 +71,30 @@ struct PasswordAndKeysView: View {
             content: { RemoveRecoveryKeySheet(model: recovery) })
     }
 
+    // MARK: Face ID and Password health
+
+    private var unlockSection: some View {
+        Section {
+            NavigationLink {
+                FaceIDView(context: context)
+            } label: {
+                SettingsRow(
+                    symbol: Biometry.current.symbol, title: Biometry.current.name,
+                    value: FaceIDView.summary(context.lock))
+            }
+            .accessibilityIdentifier("settings-face-id")
+            if let browser {
+                NavigationLink {
+                    PasswordHealthView(browser: browser, copier: copier)
+                } label: {
+                    SettingsRow(symbol: "checkmark.shield", title: "Password health")
+                }
+                .accessibilityIdentifier("settings-password-health")
+            }
+        }
+        .flTileRows()
+    }
+
     // MARK: Password
 
     private var passwordSection: some View {
@@ -77,11 +106,9 @@ struct PasswordAndKeysView: View {
             }
             .accessibilityIdentifier("settings-change-password")
         } header: {
-            Text("Password").textCase(nil)
+            FLSectionHeader("Password")
         } footer: {
-            Text(
-                "Your Secret Key stays the same. Your other devices ask for the new password the next time they unlock."
-            )
+            FLSectionFooter("Other devices ask for the new password when they next unlock.")
         }
         .flTileRows()
     }
@@ -114,19 +141,16 @@ struct PasswordAndKeysView: View {
                 }
             } else {
                 Label(
-                    "This \(DeviceNoun.current) does not keep your Secret Key. Find it in your downloaded copy, or on another device that keeps it.",
+                    "This \(DeviceNoun.current) does not keep your Secret Key. Find it in your saved copy or on another device.",
                     systemImage: "info.circle"
                 )
                 .font(FLFont.ui(FLText.base, relativeTo: .callout))
                 .foregroundStyle(FLColor.textSecondary)
             }
         } header: {
-            Text("Secret Key").textCase(nil)
+            FLSectionHeader("Secret Key")
         } footer: {
-            Text(
-                reveal.isKept
-                    ? "Needed, with your password, to add a device. The download holds your Secret Key and the steps to use it."
-                    : "Needed, with your password, to add a device.")
+            FLSectionFooter("Needed, with your password, to add a device.")
         }
         .flTileRows()
     }
@@ -197,9 +221,9 @@ struct PasswordAndKeysView: View {
                 .tint(FLColor.danger)
             }
         } header: {
-            Text("Recovery Key").textCase(nil)
+            FLSectionHeader("Recovery Key")
         } footer: {
-            Text("FigLock can't show it again. If you lost it, make a new one.")
+            FLSectionFooter("It can't be shown again. If you lost it, make a new one.")
         }
         .flTileRows()
     }

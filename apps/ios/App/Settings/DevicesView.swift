@@ -228,7 +228,7 @@ struct DeviceDetailView: View {
                     if row.isThisDevice {
                         Section {
                             Label(
-                                "This is the \(DeviceNoun.current) you are holding. To take it off your vault, use Remove this vault from this \(DeviceNoun.current) in Settings.",
+                                "This is the \(DeviceNoun.current) you are holding. To take it off your vault, use Remove this vault, then Remove from this \(DeviceNoun.current), in Settings.",
                                 systemImage: "info.circle"
                             )
                             .font(FLFont.ui(FLText.base, relativeTo: .callout))

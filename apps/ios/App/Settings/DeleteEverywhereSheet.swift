@@ -33,7 +33,7 @@ struct DeleteEverywhereSheet: View {
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     .foregroundStyle(FLColor.textSecondary)
                     Text(
-                        "To keep the vault in your sync places and on your other devices, cancel and choose Remove this vault from this \(DeviceNoun.current) instead."
+                        "To keep the vault in your sync places and on your other devices, cancel and choose Remove this vault, then Remove from this \(DeviceNoun.current) instead."
                     )
                     .font(FLFont.ui(FLText.base, relativeTo: .callout))
                     .foregroundStyle(FLColor.textSecondary)
@@ -86,7 +86,7 @@ struct DeleteEverywhereSheet: View {
             errorText = Self.words(for: failure)
         } catch {
             errorText =
-                "FigLock deleted the vault but could not finish removing it from this \(DeviceNoun.current). Open Settings and choose Remove this vault from this \(DeviceNoun.current)."
+                "FigLock deleted the vault but could not finish removing it from this \(DeviceNoun.current). Open Settings and choose Remove this vault, then Remove from this \(DeviceNoun.current)."
         }
     }
 

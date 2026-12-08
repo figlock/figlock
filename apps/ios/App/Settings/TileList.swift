@@ -60,6 +60,17 @@ struct FLSectionHeader: View {
     }
 }
 
+/// The note under a tile. It keeps clear space below, so the next section's title does not sit against it.
+struct FLSectionFooter: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).padding(.bottom, FLSpace.s4)
+    }
+}
+
 /// The sizes of a tile row: a title at 17 pt, and a subtitle under it at 15 pt (the size of "Location Services" and
 /// its line in iOS Settings).
 enum FLRowText {
@@ -71,14 +82,17 @@ enum FLRowText {
 /// icons in iOS Settings, so it sits inside a row without stretching it.
 struct FLIconTile: View {
     let symbol: String
-    var color: Color = FLColor.primary
+    var destructive = false
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(color)
+            .foregroundStyle(destructive ? FLColor.danger : FLColor.primary)
             .frame(width: 29, height: 29)
-            .background(FLColor.primarySubtle, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(
+                destructive ? FLColor.dangerSubtle : FLColor.primarySubtle,
+                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+            )
             .accessibilityHidden(true)
     }
 }

@@ -14,16 +14,12 @@ struct SettingsTab: View {
     }
 }
 
-/// Settings (`design/prototypes/ios`, "settings"): security, the vault's devices and sync, locking now, and removing
-/// the vault from this iPhone.
+/// Settings (`design/prototypes/ios`, "settings"), grouped as on the Mac app: General, This vault and More (FIG-353).
 struct SettingsView: View {
     let context: SettingsContext
     let browser: VaultBrowser?
     let copier: ClipboardCopier
 
-    @State private var confirmingRemoval = false
-    @State private var removalFailed = false
-    @State private var deletingEverywhere = false
     /// Whether the App Store has a newer FigLock (FIG-348). Looked up at most once a day.
     @State private var appUpdate = AppUpdateModel(
         installed: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")
@@ -68,6 +64,14 @@ struct SettingsView: View {
 
             Section {
                 NavigationLink {
+                    AppearanceView(context: context)
+                } label: {
+                    SettingsRow(
+                        symbol: "circle.lefthalf.filled", title: "Appearance",
+                        value: context.appearance.option.title)
+                }
+                .accessibilityIdentifier("settings-appearance")
+                NavigationLink {
                     AutoLockView(context: context)
                 } label: {
                     SettingsRow(
@@ -76,48 +80,19 @@ struct SettingsView: View {
                             seconds: context.lock.autoLockAfter
                         ).title)
                 }
-                NavigationLink {
-                    FaceIDView(context: context)
-                } label: {
-                    SettingsRow(
-                        symbol: Biometry.current.symbol, title: Biometry.current.name,
-                        value: FaceIDView.summary(context.lock))
-                }
-                .accessibilityIdentifier("settings-face-id")
-                if let browser {
-                    NavigationLink {
-                        PasswordHealthView(browser: browser, copier: copier)
-                    } label: {
-                        SettingsRow(symbol: "checkmark.shield", title: "Password health")
-                    }
-                    .accessibilityIdentifier("settings-password-health")
-                }
-                NavigationLink {
-                    PasswordAndKeysView(context: context)
-                } label: {
-                    SettingsRow(symbol: "key", title: "Password and keys")
-                }
-                .accessibilityIdentifier("settings-password-and-keys")
+                .accessibilityIdentifier("settings-auto-lock")
             } header: {
-                FLSectionHeader("Security")
+                FLSectionHeader("General")
             }
             .flTileRows()
 
             Section {
                 NavigationLink {
-                    AppearanceView(context: context)
+                    SecurityView(context: context, browser: browser, copier: copier)
                 } label: {
-                    SettingsRow(
-                        symbol: "circle.lefthalf.filled", title: "Appearance",
-                        value: context.appearance.option.title)
+                    SettingsRow(symbol: "shield", title: "Security")
                 }
-                .accessibilityIdentifier("settings-appearance")
-            } header: {
-                FLSectionHeader("Display")
-            }
-            .flTileRows()
-
-            Section {
+                .accessibilityIdentifier("settings-security")
                 NavigationLink {
                     DevicesView(context: context)
                 } label: {
@@ -143,100 +118,37 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings-export")
             } header: {
-                FLSectionHeader("Vault")
+                FLSectionHeader("This vault")
             }
             .flTileRows()
 
             Section {
+                NavigationLink {
+                    RemoveVaultView(context: context)
+                } label: {
+                    SettingsRow(symbol: "trash", title: "Remove this vault")
+                }
+                .accessibilityIdentifier("settings-remove")
                 NavigationLink {
                     AboutView()
                 } label: {
                     SettingsRow(symbol: "info.circle", title: "About FigLock")
                 }
                 .accessibilityIdentifier("about-figlock")
-            } header: {
-                FLSectionHeader("About")
-            }
-            .flTileRows()
-
-            Section {
                 Button {
                     context.lock.lock()
                 } label: {
-                    Label("Lock", systemImage: "lock")
-                        .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
-                        .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
+                    SettingsRow(symbol: "lock", title: "Lock")
                 }
-            }
-            .flTileRows()
-
-            Section {
-                Button(role: .destructive) {
-                    confirmingRemoval = true
-                } label: {
-                    Label(
-                        "Remove this vault from this \(DeviceNoun.current)",
-                        systemImage: "rectangle.portrait.and.arrow.right"
-                    )
-                    .rowLabel(destructive: true)
-                    .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
-                    .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
-                }
-                .tint(FLColor.danger)
-            } footer: {
-                Text("Your items stay in your sync places and on your other devices.")
-            }
-            .flTileRows()
-
-            Section {
-                Button(role: .destructive) {
-                    deletingEverywhere = true
-                } label: {
-                    Label("Delete this vault everywhere", systemImage: "trash")
-                        .rowLabel(destructive: true)
-                        .font(FLFont.ui(FLText.md, weight: FLWeight.medium))
-                        .frame(minHeight: FLSize.controlHeightLg, alignment: .leading)
-                }
-                .tint(FLColor.danger)
-                .accessibilityIdentifier("settings-delete-everywhere")
-            } footer: {
-                Text(
-                    "Permanently deletes the vault from this \(DeviceNoun.current), Google Drive and your iCloud Drive folders. It cannot be undone."
-                )
+                .accessibilityIdentifier("settings-lock")
+            } header: {
+                FLSectionHeader("More")
             }
             .flTileRows()
         }
         .flTileList()
         .navigationTitle("Settings")
         .task { await appUpdate.refreshIfDue() }
-        .alert(removalTitle, isPresented: $confirmingRemoval) {
-            Button("Cancel", role: .cancel) {}
-            Button("Remove from this \(DeviceNoun.current)", role: .destructive) { remove() }
-        } message: {
-            Text(
-                "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To add it again you need your Secret Key and password."
-            )
-        }
-        .sheet(isPresented: $deletingEverywhere) {
-            DeleteEverywhereSheet(context: context)
-        }
-        .alert("Could not remove the vault", isPresented: $removalFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Try again.")
-        }
-    }
-
-    private var removalTitle: String {
-        "Remove \u{201C}\(SettingsService.vaultName)\u{201D} from this \(DeviceNoun.current)?"
-    }
-
-    private func remove() {
-        do {
-            try context.finishRemoval()
-        } catch {
-            removalFailed = true
-        }
     }
 }
 
@@ -246,12 +158,14 @@ struct SettingsRow: View {
     let title: String
     var value: String?
     var detail: String?
+    var destructive = false
 
     var body: some View {
         HStack(spacing: FLSpace.s3) {
-            FLIconTile(symbol: symbol)
+            FLIconTile(symbol: symbol, destructive: destructive)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(FLFont.ui(FLRowText.title)).foregroundStyle(FLColor.text)
+                Text(title).font(FLFont.ui(FLRowText.title)).foregroundStyle(
+                    destructive ? FLColor.danger : FLColor.text)
                 if let detail {
                     Text(detail).font(FLFont.ui(FLRowText.subtitle, relativeTo: .subheadline))
                         .foregroundStyle(FLColor.textSecondary)
@@ -363,5 +277,79 @@ struct AppearanceView: View {
         .flTileList()
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Remove this vault: from this device only, or from everywhere. Two separate actions, as on the Mac app.
+struct RemoveVaultView: View {
+    let context: SettingsContext
+
+    @State private var confirmingRemoval = false
+    @State private var removalFailed = false
+    @State private var deletingEverywhere = false
+
+    var body: some View {
+        List {
+            Section {
+                Button(role: .destructive) {
+                    confirmingRemoval = true
+                } label: {
+                    SettingsRow(
+                        symbol: "rectangle.portrait.and.arrow.right", title: "Remove from this \(DeviceNoun.current)",
+                        destructive: true)
+                }
+                .tint(FLColor.danger)
+                .accessibilityIdentifier("settings-remove-here")
+            } footer: {
+                FLSectionFooter("Your items stay in your sync places and on your other devices.")
+            }
+            .flTileRows()
+
+            Section {
+                Button(role: .destructive) {
+                    deletingEverywhere = true
+                } label: {
+                    SettingsRow(symbol: "trash", title: "Delete everywhere", destructive: true)
+                }
+                .tint(FLColor.danger)
+                .accessibilityIdentifier("settings-delete-everywhere")
+            } footer: {
+                FLSectionFooter(
+                    "Permanently deletes the vault from this \(DeviceNoun.current), Google Drive and iCloud Drive. This cannot be undone."
+                )
+            }
+            .flTileRows()
+        }
+        .flTileList()
+        .navigationTitle("Remove this vault")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(removalTitle, isPresented: $confirmingRemoval) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove from this \(DeviceNoun.current)", role: .destructive) { remove() }
+        } message: {
+            Text(
+                "This removes the vault, its keys and \(Biometry.current.name) from this \(DeviceNoun.current). Your synced copies are not deleted. To add it again you need your Secret Key and password."
+            )
+        }
+        .sheet(isPresented: $deletingEverywhere) {
+            DeleteEverywhereSheet(context: context)
+        }
+        .alert("Could not remove the vault", isPresented: $removalFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Try again.")
+        }
+    }
+
+    private var removalTitle: String {
+        "Remove \u{201C}\(SettingsService.vaultName)\u{201D} from this \(DeviceNoun.current)?"
+    }
+
+    private func remove() {
+        do {
+            try context.finishRemoval()
+        } catch {
+            removalFailed = true
+        }
     }
 }

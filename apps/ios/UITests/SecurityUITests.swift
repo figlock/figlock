@@ -1,9 +1,9 @@
 import XCTest
 
-/// FIG-349: Settings > Password and keys holds the password, the Secret Key and the Recovery Key on one screen,
+/// FIG-349: Settings > Security holds Face ID, the password, the Secret Key and the Recovery Key on one screen,
 /// against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`). Every value here is made up.
 @MainActor
-final class PasswordAndKeysUITests: XCTestCase {
+final class SecurityUITests: XCTestCase {
     override func tearDown() async throws {
         XCUIDevice.shared.orientation = .portrait
     }
@@ -22,12 +22,13 @@ final class PasswordAndKeysUITests: XCTestCase {
 
         // The old separate rows are gone, and no "Master password" wording is left.
         XCTAssertFalse(app.staticTexts["Master password"].exists)
-        let hub = app.buttons["settings-password-and-keys"]
+        let hub = app.buttons["settings-security"]
         for _ in 0..<4 where !hub.exists || !hub.isHittable { app.swipeUp() }
         XCTAssertTrue(hub.waitForExistence(timeout: 10))
         hub.tap()
-        XCTAssertTrue(app.navigationBars["Password and keys"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Security"].waitForExistence(timeout: 10))
 
+        XCTAssertTrue(app.buttons["settings-face-id"].exists)
         XCTAssertTrue(app.buttons["settings-change-password"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Secret Key"].exists)
         XCTAssertTrue(app.buttons["Show"].exists)
