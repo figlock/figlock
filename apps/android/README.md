@@ -28,7 +28,7 @@ with `app/proguard-rules.pro`.
 ## Setup
 
 - JDK 17, the Android SDK (platform 37.2, build tools 36, NDK 28.2) and `cargo install cargo-ndk --locked`.
-- `rustup target add aarch64-linux-android x86_64-linux-android` (`mise install` does both from `mise.toml`).
+- `rustup target add aarch64-linux-android x86_64-linux-android` (CI does both in the `android` job; `mise.toml` stays iOS and desktop only).
 - `ANDROID_HOME` pointing at the SDK; `ANDROID_NDK_HOME` is optional (the newest NDK under the SDK is used).
 
 ## Commands (from the repo root)

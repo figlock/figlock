@@ -1,11 +1,9 @@
 [tools]
-rust = { version = "1.99", components = "rustfmt,clippy", targets = "aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-linux-android,x86_64-linux-android" }
+rust = { version = "1.99", components = "rustfmt,clippy", targets = "aarch64-apple-ios,aarch64-apple-ios-sim" }
 node = "24"
 pnpm = "12"
 just = "1"
 xcodegen = "2.48.0"
-java = "corretto-17"
-"cargo:cargo-ndk" = "4.1.2"
 "aqua:EmbarkStudios/cargo-deny" = "0.20.2"
 # Swift lint for apps/ios; swift-format ships with Xcode (xcrun swift-format). macOS only.
 "aqua:realm/SwiftLint" = { version = "0.65.1", os = ["macos"] }
