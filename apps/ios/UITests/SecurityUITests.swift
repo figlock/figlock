@@ -1,6 +1,6 @@
 import XCTest
 
-/// FIG-349: Settings > Security holds Face ID, the password, the Secret Key and the Recovery Key on one screen,
+/// FIG-349: Settings > Security holds the vault password, the Secret Key and the Recovery Key on one screen,
 /// against the made-up demo vault (`-figlock-seed-demo -figlock-unlock-demo`). Every value here is made up.
 @MainActor
 final class SecurityUITests: XCTestCase {
@@ -28,7 +28,9 @@ final class SecurityUITests: XCTestCase {
         hub.tap()
         XCTAssertTrue(app.navigationBars["Security"].waitForExistence(timeout: 10))
 
-        XCTAssertTrue(app.buttons["settings-face-id"].exists)
+        XCTAssertFalse(app.buttons["settings-face-id"].exists, "Face ID is under General")
+        XCTAssertFalse(app.buttons["settings-password-health"].exists, "Password health is under This vault")
+        XCTAssertTrue(app.staticTexts["Vault password"].exists)
         XCTAssertTrue(app.buttons["settings-change-password"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Secret Key"].exists)
         XCTAssertTrue(app.buttons["Show"].exists)

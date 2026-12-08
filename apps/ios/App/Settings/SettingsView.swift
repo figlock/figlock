@@ -81,6 +81,14 @@ struct SettingsView: View {
                         ).title)
                 }
                 .accessibilityIdentifier("settings-auto-lock")
+                NavigationLink {
+                    FaceIDView(context: context)
+                } label: {
+                    SettingsRow(
+                        symbol: Biometry.current.symbol, title: Biometry.current.name,
+                        value: FaceIDView.summary(context.lock))
+                }
+                .accessibilityIdentifier("settings-face-id")
             } header: {
                 FLSectionHeader("General")
             }
@@ -88,11 +96,19 @@ struct SettingsView: View {
 
             Section {
                 NavigationLink {
-                    SecurityView(context: context, browser: browser, copier: copier)
+                    SecurityView(context: context)
                 } label: {
                     SettingsRow(symbol: "shield", title: "Security")
                 }
                 .accessibilityIdentifier("settings-security")
+                if let browser {
+                    NavigationLink {
+                        PasswordHealthView(browser: browser, copier: copier)
+                    } label: {
+                        SettingsRow(symbol: "checkmark.shield", title: "Password health")
+                    }
+                    .accessibilityIdentifier("settings-password-health")
+                }
                 NavigationLink {
                     DevicesView(context: context)
                 } label: {

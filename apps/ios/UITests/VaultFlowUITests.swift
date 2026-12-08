@@ -112,7 +112,9 @@ final class VaultFlowUITests: XCTestCase {
         unlock()
         openSettings()
         for id in [
-            "settings-appearance", "settings-auto-lock", "settings-security", "settings-import", "settings-export",
+            "settings-appearance", "settings-auto-lock", "settings-face-id", "settings-security",
+            "settings-password-health",
+            "settings-import", "settings-export",
             "settings-remove", "about-figlock",
         ] {
             let element = app.buttons[id]
