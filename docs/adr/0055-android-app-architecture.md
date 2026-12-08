@@ -1,0 +1,200 @@
+# ADR-0055: Android app architecture - local vault in app storage, Google Drive only, Keystore quick unlock, two autofill surfaces
+
+- Status: Accepted (owner confirmed minSdk 34 and the Drive-only trade-off, 2026-12-09)
+- Date: 2026-12-09
+- Decision: D55 in `docs/decisions.md`
+- Supersedes in part: ADR-0001 (the Android half; ADR-0042 already moved Android to phase 5b)
+- Builds on: ADR-0004 (native shell, shared Rust core), ADR-0010, ADR-0021, ADR-0025, ADR-0026, ADR-0027, ADR-0034,
+  ADR-0037, ADR-0038, ADR-0041 (the iOS architecture this mirrors), ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0054
+- Task: FIG-179. Unblocks FIG-180 (build), FIG-181 (theme), FIG-182 (storage and unlock), FIG-183 (screens),
+  FIG-184 (sync), FIG-185 (autofill), FIG-186 (approvals)
+
+## Context
+
+ADR-0042 deferred the Android design until iOS had shipped, "with the iOS lessons in hand". What iOS taught us, and
+what the code and specs say today:
+
+- The vault is always a local folder, mirrored to a remote by one Rust sync engine (`figlock-sync`) whose platform
+  parts come in through UniFFI foreign traits (ADR-0041 decision 3). `figlock-ffi` already generates Kotlin
+  bindings (its README, `tests/bindings.rs`), but nothing builds them for Android yet.
+- iOS needed a `BlobStore` in Swift only because iCloud files need `NSFileCoordinator`. A plain app-private folder
+  needs no coordination, and `FolderStore` already exists in Rust.
+- On iOS the AutoFill extension is a separate process with a small memory limit, which forced "read only, never
+  derive a key" (ADR-0041 decision 7). Android autofill services run in the app's own process.
+- Quick unlock on iOS is a Secure Enclave P-256 key with the ADR-0025 blob, bound to the current biometric set
+  (ADR-0046) and with no idle, age or restart limit (ADR-0054). `crypto.md` 8 already names Android Keystore as an
+  allowed home for `QK`.
+- The owner decided that **Android supports Google Drive as its only remote.** There is no Storage Access Framework
+  folder, no OneDrive or Dropbox folder and no other provider on the phone.
+- The Android prototype (`design/prototypes/android/`, FIG-312 and FIG-355) is approved. It still lists "a folder on
+  this phone" under Open an existing vault, which this ADR removes.
+
+## Decision
+
+**1. Targets and platform.** One Android app module (Kotlin, Jetpack Compose, Material 3, single activity) with the
+autofill and credential provider services declared in the same app, all in the **default process** so there is one
+vault session and no cross-process locking. Application id `com.figlock.android` (same pattern as `com.figlock.ios`, confirmed in FIG-180). **minSdk 34
+(Android 14), targetSdk the current stable level.** Reasons: `CredentialProviderService` (Credential Manager
+providers) starts at 34, Keystore key agreement (`PURPOSE_AGREE_KEY`) at 31, and one OS floor keeps the test matrix
+small, the same trade as "iOS 18 minimum" (ADR-0041). Phones only in v1: layouts must adapt to window size classes
+(the prototype has medium and expanded references) but there is no separate tablet or foldable work. ABIs:
+`arm64-v8a` and `x86_64` (emulator and Chromebooks); no 32 bit builds.
+
+**2. The vault is a local folder in app-private storage.** `Context.filesDir/vault`, the ADR-0026 rule with the app
+sandbox as the default folder. Android's file-based encryption protects it at rest and no other app can read it;
+it is ciphertext either way. The app sets `android:allowBackup="false"` and `dataExtractionRules` to exclude
+everything (cloud backup and device transfer), because the quick unlock blob and device identity must not move to
+another phone. The local store is the Rust `FolderStore` called directly: atomic write is temporary file and rename,
+reads tolerate a concurrent write, so Kotlin supplies no `BlobStore` for it. Nothing in the vault is ever written to
+shared storage or the Storage Access Framework.
+
+**3. Remote is `drive` or nothing.** The remote slot of ADR-0026 and ADR-0043 stays as it is in the core and on the
+other platforms; **the Android app only ever creates a `drive` remote and never offers `folder`.** Drive stays
+optional (local-first, ADR-0026): a vault can live on the phone alone, but then it cannot be joined or synced from
+another device, and Settings > Sync says so. A vault on desktop that only syncs to an iCloud or other folder is not
+reachable from Android until Drive is added there (the desktop and iPhone apps already support several remotes,
+ADR-0043). The Drive adapter, changes feed (ADR-0052), same-vault check and lost-remote handling are the shared Rust
+code, unchanged. A `config.json` with `folder` remotes opened on Android is read and left alone, never written
+back or shown as a choice.
+
+**4. Google sign-in uses AppAuth in a Custom Tab.** Authorization code with PKCE (S256), the same flow as iOS
+(`ASWebAuthenticationSession`) and the desktop loopback flow (ADR-0021), implemented with AppAuth-Android over a
+Custom Tab, scope `drive.appdata` only. It works without Google Play services, which matters for de-Googled phones
+and keeps the Rust `DriveStore` unchanged: Kotlin implements the `AccessTokens` foreign trait and holds the
+refresh token. The Google Cloud client is an **Android client** (package name and signing certificate, no client
+secret to inject, so ADR-0021's build-time secret does not apply). Google gates the custom-scheme redirect for
+Android clients behind a console setting; **FIG-182 starts with a spike that turns it on and proves refresh works
+on a release-signed build.** The fallback, if Google refuses, is the Play services Authorization API (short-lived
+tokens, no refresh token held by us, requires Play services); that choice would amend this decision. The consent
+screen publishing work (FIG-66, FIG-46) covers Android too.
+
+**5. Sync timing (ADR-0047 on Android).** The engine runs in app code, never in a service of its own:
+- on launch and foreground;
+- after every save: a WorkManager **expedited one-time work** (network constraint, unique name so writes within
+  2 s share one more run) so a push survives the process being killed;
+- a periodic WorkManager backstop every 15 minutes (the platform minimum), network required;
+- pull-to-refresh.
+No foreground service and no always-on process. A stale copy shows its "last synced" time (ADR-0026). The autofill
+service never syncs.
+
+**6. Keys.**
+- **`QK` is an Android Keystore EC P-256 key** (`PURPOSE_AGREE_KEY`), in **StrongBox when the phone has it**
+  (`setIsStrongBoxBacked`, falling back to the TEE-backed Keystore, never to a software key), with
+  `setUserAuthenticationRequired(true)` and `setUserAuthenticationParameters(5, AUTH_BIOMETRIC_STRONG)`,
+  `setInvalidatedByBiometricEnrollment(true)`. Only **Class 3 (strong) biometrics** count; there is **no device
+  PIN, pattern or password fallback**, the same rule as ADR-0046. Phones with only weak face unlock offer no quick
+  unlock, and the Settings row says why.
+- **The blob is the ADR-0025 / `crypto.md` 8 construction unchanged** (ephemeral ECDH to the `QK` public point,
+  HKDF, XChaCha20-Poly1305 seal of `AUK`), produced and opened by the same `figlock-ffi` calls the iPhone uses
+  (`seal_for_quick_unlock`, `open_quick_unlock`). Kotlin only moves bytes between Keystore, the app folder and
+  those calls. No new crypto, no new vectors. `qu_blob` lives in `noBackupFilesDir`.
+- **Why a 5 second authentication window.** `BiometricPrompt.CryptoObject` has no `KeyAgreement` form, so a per-use
+  prompt cannot be tied to the ECDH operation itself. The prompt is shown and the ECDH runs inside the window it
+  opens; the key is unusable outside it and without a fresh prompt. The cost is that code already running inside the
+  unlocked app process could use the key for up to 5 seconds after a prompt, which is the same exposure as the
+  unlocked session holding `AUK`. **FIG-182 verifies on a StrongBox phone and a TEE-only phone that
+  `PURPOSE_AGREE_KEY` with a timed biometric window works as described.** If a device class cannot, the fallback is
+  an AES-256-GCM Keystore key with per-use authentication (`CryptoObject(Cipher)`) wrapping `AUK` directly, which
+  `crypto.md` 8 allows ("the platform's equivalent wrap") but which needs its own vectors and an amendment here
+  before code.
+- Quick unlock ends when the system invalidates `QK` (a fingerprint or face was added, `KeyPermanentlyInvalidatedException`:
+  `biometricsChanged`), after 5 failed attempts (`tooManyFailures`), when the password or Secret Key changed
+  elsewhere (`passwordChanged`), or when turned off or the vault is removed. **No idle, age or restart limit**
+  (ADR-0054). The password path stays and a full unlock turns quick unlock on again.
+- **The Secret Key and the device keys** are wrapped by a **second Keystore key**: AES-256-GCM, no user
+  authentication, StrongBox when available, `ThisDeviceOnly` by construction (Keystore keys are not backed up). The
+  wrapped bytes sit in `noBackupFilesDir`. It is read without a prompt, so a password unlock never shows a
+  biometric prompt (ADR-0037); ADR-0034 (`sk_gen`) and ADR-0038 (opt-out and opt-in) apply unchanged. This is tier 2
+  of ADR-0027 (an OS-protected store, readable by the app while the phone is unlocked); tier 1 is not available
+  because the key must be readable without a prompt. The refresh token is stored the same way.
+- Secret screens set `FLAG_SECURE`. The Overview (recents) card is blanked. Settings > Security > Privacy
+  ("Block screenshots and recents preview", default on) extends `FLAG_SECURE` to every FigLock screen; the screens
+  that show a secret keep it on regardless. Clipboard copies carry `ClipDescription.EXTRA_IS_SENSITIVE` and clear
+  after 30 seconds. The Secret Key download offers Save to Files and Print and never Copy (as on iOS, FIG-218).
+  Auto-lock follows the app going to the background longer than the auto-lock time (default 5 minutes). A lock
+  zeroizes the session through the handle's `lock()` (`figlock-ffi` README).
+
+**7. Autofill, two surfaces, one session.**
+- **`AutofillService`** (API 26 and up in the framework; we require 34) fills usernames and passwords in apps and in
+  browsers that support third-party autofill. It ships first (FIG-185).
+- **Credential Manager `CredentialProviderService`** serves password credentials in the Android 14+ credential
+  sheet and is the home for **passkeys**, which stay a spike (the Android half of FIG-167) and are not in the first
+  release. A person picks FigLock once under "Passwords, passkeys & autofill".
+- Both are served from the app process, so unlike iOS (ADR-0041 decision 7) they use the **same unlocked session
+  and may unlock themselves**: with no live session the dataset or credential option carries an authentication
+  intent that opens a small transparent unlock activity running quick unlock (the BiometricPrompt of decision 6).
+  If quick unlock is off, ended or never set up, it hands over to the full unlock screen in the app. **Neither
+  service runs a password derivation inline** in the autofill call; a derivation only happens in the unlock activity.
+- Matching uses the website or the app's package name and signature (`assetlinks.json` association where the site
+  publishes one) against an item's websites; a package name without a verified association is never matched to a
+  domain automatically. One secret is returned per fill, and the service holds no vault data after the response.
+- Autofill is not read off the screen: **no accessibility service**, which would see every field of every app.
+- Unlike iOS there is no identity store to keep in step, so a plain lock leaves nothing behind and removing the
+  vault needs nothing extra beyond closing the session.
+
+**8. Onboarding.** Pairing first (QR scan with CameraX and ML Kit barcode scanning bundled so it works without
+Play services, or a typed code), then Google Drive, then create a vault. "Open an existing vault" lists **Join by
+pairing** and **Google Drive** only; the prototype's "a folder on this phone" row and the folder option in Sync go
+away. Creating a vault on the phone, opening one from Drive and typing the Secret Key from the saved copy stay
+available. The "Secret Key" wording follows the iPhone app (the Emergency Kit rename, #560).
+
+**9. Agent approvals.** Same protocol as iOS (ADR-0041 decision 9, ADR-0019): the relay forwards an end-to-end
+encrypted request and the phone answers with an approval signed by the device key, bound to the request id and
+nonce. The relay gets an **FCM sender** beside APNs (ADR-0042); the push is a high-priority data message carrying
+only an opaque id, and the app fetches the encrypted request. The notification opens the approval card, which asks
+for the biometric prompt before signing. Without Play services there is no push; the card still appears when the
+app is opened or comes to the foreground and polls. FIG-186 is blocked on the relay work in FIG-53.
+
+**10. Repo and build.** All Android code is in this repo under `apps/android/` (ADR-0015), Gradle with Kotlin DSL
+and a version catalog.
+- `figlock-ffi` is cross-compiled for `arm64-v8a` and `x86_64` with `cargo-ndk` from a Gradle task (`just android-ffi`
+  runs the same). Libraries are linked for **16 KB page size** (required for Play on current API levels).
+- Kotlin bindings are generated at build time from the compiled library (the README commands, `--language kotlin`)
+  into the build directory and **not committed**. The generated code needs JNA, taken from Maven as the `aar`.
+- R8 is on for release with the keep rules the UniFFI and JNA classes need; a release build runs the instrumented
+  smoke test once so a missing rule fails CI, not a customer.
+- The Compose theme is generated from `design/tokens.css` with a drift check, as for SwiftUI (FIG-181). Dynamic
+  colour stays off (prototype README); agent teal and status colours are fixed.
+- CI: one job path-filtered to `apps/android/**`, `crates/figlock-core/**`, `crates/figlock-ffi/**`,
+  `crates/figlock-sync/**` and `crates/figlock-store/**`, running Android Lint, ktlint, JVM unit tests, the bindings
+  test, and instrumented tests on a Gradle managed emulator. A failing job blocks the merge like the iOS one.
+- Releases: a tag builds a signed AAB and uploads it to the Play **internal track**. Play App Signing holds the app
+  key; the upload key lives in a protected GitHub Actions environment, never in the repo (FIG-188). Official builds
+  are made with the signing certificate registered for the Google client in decision 4.
+
+## Consequences
+
+- One implementation of sync, merge, quick unlock crypto and the vault session across desktop, iOS and Android,
+  tested by the same suites. Android adds no new crypto and no new vectors, on the condition of the FIG-182 spike.
+- Android is simpler than iOS where the platform allows it: no extension process, no app group, no `BlobStore` in
+  Kotlin, one process for autofill and the app.
+- A person who keeps a vault only in iCloud or another folder cannot open it on Android until Drive is added on
+  another device. The owner accepted this: to open a vault on Android, sync it to Google Drive from the other device, and the reverse. It is stated in the Sync screen and the docs.
+- Quick unlock needs Class 3 biometrics, so a phone with only weak face unlock gets the password every time.
+- The 5 second window in decision 6 is a weaker binding than the Secure Enclave per-use prompt on iOS. It is recorded
+  in `docs/spec/threat-model.md` by FIG-182 and revisited if Android adds a per-use key agreement.
+- `crypto.md` 8 gets an Android note (Keystore details, Class 3 only) in FIG-182, as FIG-160 did for iOS.
+- Follow-ups done with this ADR: the Android prototype dropped the folder option from Open an existing vault, Recover your vault
+  and Sync; FIG-184 is retitled "Android: sync with Google Drive"; FIG-182 says Secret Key step and carries the
+  quick unlock window check.
+
+## Alternatives considered
+
+- **Storage Access Framework folder as an extra remote:** matches iCloud on iOS but needs persisted URI grants,
+  slow `DocumentFile` access, per-provider quirks and no atomic rename. Rejected by the owner; Drive only.
+- **The vault in a Storage Access Framework folder as the working copy:** the same quirks on every read and write.
+  Rejected.
+- **Play services Authorization API for Drive:** simplest sign-in, but needs Play services and gives short-lived
+  tokens with no refresh token for the Rust engine to rely on. Kept as the fallback in decision 4.
+- **Credential Manager only:** passwords in browsers and apps that do not call Credential Manager would not fill.
+  **AutofillService only:** no passkey path and a worse experience on Android 14 and later. Both ship.
+- **An accessibility service for autofill:** reads every screen of every app. Rejected.
+- **AES-GCM Keystore key with per-use `CryptoObject(Cipher)` as the primary quick unlock:** tighter binding, but a
+  different blob and new vectors on one platform. Kept as the fallback in decision 6.
+- **Device PIN or pattern as a fallback for quick unlock:** anyone who knows the PIN could open the vault. Rejected,
+  as ADR-0046 did for the passcode.
+- **Jetpack `EncryptedSharedPreferences` or `EncryptedFile` for the Secret Key:** deprecated by Google, and a plain
+  Keystore AES-GCM key does the same job with less to audit.
+- **minSdk lower than 34:** reaches more phones but gives up Credential Manager providers and doubles the autofill
+  test matrix. Rejected; the owner confirmed 34.
+- **Kotlin Multiplatform or a cross-platform UI:** rejected in ADR-0004.

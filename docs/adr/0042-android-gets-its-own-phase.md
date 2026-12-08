@@ -5,6 +5,7 @@
 - Decision: D42 in `docs/decisions.md`
 - Supersedes in part: ADR-0001 (the "Android in the same phase" part only)
 - Task: FIG-153
+- Followed by: ADR-0055 (the Android architecture, FIG-179)
 
 ## Context
 
