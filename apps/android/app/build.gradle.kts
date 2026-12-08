@@ -1,0 +1,195 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ktlint)
+}
+
+/**
+ * Cross-compiles figlock-ffi for the Android ABIs and generates the Kotlin bindings from the built library
+ * (scripts/build-ffi.sh, ADR-0055 decision 10). Neither output is committed. The inputs are the Rust crates the
+ * library is built from, so an unchanged core is not rebuilt.
+ */
+abstract class BuildFfi
+    @Inject
+    constructor(
+        private val exec: ExecOperations,
+    ) : DefaultTask() {
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val rustSources: org.gradle.api.file.ConfigurableFileCollection
+
+        @get:Input
+        abstract val profile: Property<String>
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val script: RegularFileProperty
+
+        @get:OutputDirectory
+        abstract val jniLibs: DirectoryProperty
+
+        @get:OutputDirectory
+        abstract val kotlin: DirectoryProperty
+
+        @TaskAction
+        fun build() {
+            exec.exec {
+                commandLine(
+                    script.get().asFile.absolutePath,
+                    jniLibs.get().asFile.absolutePath,
+                    kotlin.get().asFile.absolutePath,
+                    profile.get(),
+                )
+            }
+        }
+    }
+
+val repoRoot = rootProject.layout.projectDirectory.dir("../..")
+
+fun ffiTask(profile: String) =
+    tasks.register<BuildFfi>("buildFfi${profile.replaceFirstChar { it.uppercase() }}") {
+        description = "Builds figlock-ffi ($profile) for the Android ABIs and generates the Kotlin bindings."
+        group = "build"
+        rustSources.from(
+            repoRoot.asFileTree.matching {
+                include(
+                    "Cargo.toml",
+                    "Cargo.lock",
+                    "crates/figlock-core/**",
+                    "crates/figlock-store/**",
+                    "crates/figlock-sync/**",
+                    "crates/figlock-ffi/**",
+                )
+                exclude("**/target/**")
+            },
+        )
+        this.profile.set(profile)
+        script.set(rootProject.layout.projectDirectory.file("scripts/build-ffi.sh"))
+        jniLibs.set(layout.buildDirectory.dir("generated/ffi/$profile/jniLibs"))
+        kotlin.set(layout.buildDirectory.dir("generated/ffi/$profile/kotlin"))
+    }
+
+val buildFfiDebug = ffiTask("debug")
+val buildFfiRelease = ffiTask("release")
+
+android {
+    namespace = "com.figlock.android"
+    // Current AndroidX needs API 37.2 to compile against; targetSdk below is what the app opts in to.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "com.figlock.android"
+        // ADR-0055 decision 1: Credential Manager providers need 34, one OS floor keeps the test matrix small.
+        minSdk = 34
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // arm64-v8a for phones, x86_64 for the emulator and Chromebooks. No 32 bit builds.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+
+    // `-Pfiglock.testBuildType=release` runs the instrumented smoke test against the R8 build, signed with the debug
+    // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (FIG-188).
+    val smokeRelease = providers.gradleProperty("figlock.testBuildType").orNull == "release"
+    if (smokeRelease) testBuildType = "release"
+
+    buildTypes {
+        release {
+            if (smokeRelease) signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            testProguardFiles("proguard-test-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        jniLibs {
+            // JNA's own dispatch library and ours are loaded by path, so they must be extracted and aligned.
+            useLegacyPackaging = false
+        }
+    }
+
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        checkDependencies = true
+        // Version checks are reported by Dependabot; they would make an unrelated release break CI.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+    }
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("pixel6Api34") {
+                    device = "Pixel 6"
+                    apiLevel = 34
+                    systemImageSource = "google-atd"
+                }
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val ffi = if (variant.buildType == "release") buildFfiRelease else buildFfiDebug
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(ffi, BuildFfi::jniLibs)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(ffi, BuildFfi::kotlin)
+    }
+}
+
+val ktlintVersion = libs.versions.ktlintEngine.get()
+
+ktlint {
+    version.set(ktlintVersion)
+    android.set(true)
+    filter {
+        // The UniFFI bindings are generated into build/ and are not ours to format.
+        exclude { it.file.path.contains("/build/") }
+    }
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.jna) { artifact { type = "aar" } }
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+}

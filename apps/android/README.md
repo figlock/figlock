@@ -1,0 +1,53 @@
+# FigLock for Android
+
+Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, minSdk 34, application id
+`com.figlock.android` (ADR-0055). Phones only in v1, `arm64-v8a` and `x86_64`, no 32 bit builds.
+
+```
+app/                       the app module
+  src/main/kotlin/         app code (the skeleton has the activity and CoreCheck, the one call into the core)
+  src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device
+scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
+gradle/libs.versions.toml  the version catalog; every dependency version lives here
+```
+
+## What is generated and not committed
+
+`buildFfiDebug` and `buildFfiRelease` (Gradle tasks in `app/build.gradle.kts`) run `scripts/build-ffi.sh`, which
+writes into `app/build/generated/ffi/<profile>/`:
+
+- `jniLibs/<abi>/libfiglock_ffi.so` for `arm64-v8a` and `x86_64`, linked for 16 KB pages (Play requires it) and
+  checked for it after the build;
+- `kotlin/uniffi/figlock_ffi/figlock_ffi.kt`, the UniFFI bindings, generated from the built library so they always
+  match the core. They need JNA, which comes from Maven as the `aar`.
+
+Both are registered as generated sources of every variant, so a normal Gradle build produces them first. The task
+inputs are the Rust crates the library is built from; an unchanged core is not rebuilt. Release builds turn R8 on
+with `app/proguard-rules.pro`.
+
+## Setup
+
+- JDK 17, the Android SDK (platform 37.2, build tools 36, NDK 28.2) and `cargo install cargo-ndk --locked`.
+- `rustup target add aarch64-linux-android x86_64-linux-android` (CI does both in the `android` job; `mise.toml` stays iOS and desktop only).
+- `ANDROID_HOME` pointing at the SDK; `ANDROID_NDK_HOME` is optional (the newest NDK under the SDK is used).
+
+## Commands (from the repo root)
+
+| Command | What it does |
+| --- | --- |
+| `just android-ffi` | builds the library and bindings on their own, into `target/android-ffi` |
+| `just android-lint` | ktlint and Android Lint, warnings are errors |
+| `just android-test` | JVM unit tests |
+| `just android-build` | debug app and R8 release app |
+| `just android-uitest` | instrumented tests on the running emulator or phone |
+| `just android-smoke-release` | the same smoke test against the R8 build, signed with the debug key |
+| `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
+
+On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
+(`sdkmanager "system-images;android-34;google_apis;arm64-v8a"`).
+
+## CI
+
+One job (`android` in `.github/workflows/ci.yml`), path-filtered to this folder, `design/tokens.css` and the Rust
+crates the app links. It runs lint, unit tests, both builds, and the smoke test on a managed emulator for the debug
+and the R8 release build, so a missing keep rule fails CI and not a customer.

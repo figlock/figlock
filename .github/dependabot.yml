@@ -15,4 +15,11 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /apps/android
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]
 # Add an npm entry (grouped the same way) when the pnpm workspace lands.

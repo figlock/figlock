@@ -25,6 +25,7 @@ jobs:
       vectors: ${{ steps.filter.outputs.vectors }}
       release: ${{ steps.filter.outputs.release }}
       ios: ${{ steps.filter.outputs.ios }}
+      android: ${{ steps.filter.outputs.android }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -58,6 +59,18 @@ jobs:
               - 'crates/figlock-core/**'
               - 'crates/figlock-ffi/**'
               - 'crates/figlock-sync/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'mise.toml'
+              - 'justfile'
+              - '.github/workflows/ci.yml'
+            android:
+              - 'apps/android/**'
+              - 'design/tokens.css'
+              - 'crates/figlock-core/**'
+              - 'crates/figlock-ffi/**'
+              - 'crates/figlock-sync/**'
+              - 'crates/figlock-store/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'mise.toml'
@@ -188,10 +201,60 @@ jobs:
           path: apps/ios/build/Logs/
           if-no-files-found: ignore
 
+  # Android app (ADR-0055): only when the app or the Rust crates it links change (ADR-0015).
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust targets and cargo-ndk for Android
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;36.0.0 ndk;28.2.13676358"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          working-directory: apps/android
+      - name: ktlint and Android Lint
+        run: just android-lint
+      - name: JVM unit tests
+        run: just android-test
+      - name: Build the debug and the R8 release app (cross-compiles figlock-ffi, generates the Kotlin bindings)
+        run: just android-build
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests on a managed emulator (debug build)
+        run: just android-uitest-managed
+      - name: Smoke test of the R8 release build on a managed emulator
+        run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api34ReleaseAndroidTest
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports
+          path: |
+            apps/android/app/build/reports/
+            apps/android/app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
+
   # Single stable check for the main ruleset: skipped path-filtered jobs count as passing.
   ci:
     if: always()
-    needs: [changes, rust, web, vectors, release-scripts, ios]
+    needs: [changes, rust, web, vectors, release-scripts, ios, android]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job passed or was skipped
