@@ -29,7 +29,7 @@ final class AutofillPromptUITests: XCTestCase {
     func testSettingsHasNoAutofillRowOnceItIsOn() {
         let app = launch(["-figlock-seed-demo", "-figlock-unlock-demo", "-figlock-autofill-on"])
         openSettings(app)
-        XCTAssertTrue(app.buttons["settings-face-id"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-security"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["settings-autofill"].exists)
     }
 

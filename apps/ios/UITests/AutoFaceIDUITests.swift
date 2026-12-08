@@ -41,7 +41,7 @@ final class AutoFaceIDUITests: XCTestCase {
         XCTAssertTrue(vaultOpened(app))
         openSettings(app)
         let lock = app.buttons["Lock"]
-        XCTAssertTrue(app.buttons["settings-face-id"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-security"].waitForExistence(timeout: 10))
         for _ in 0..<6 where !lock.exists || !lock.isHittable { app.swipeUp() }
         XCTAssertTrue(lock.isHittable, "Lock is at the foot of Settings")
         lock.tap()

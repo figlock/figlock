@@ -112,8 +112,8 @@ final class VaultFlowUITests: XCTestCase {
         unlock()
         openSettings()
         for id in [
-            "settings-face-id", "settings-password-health", "settings-appearance", "settings-import",
-            "settings-export", "about-figlock",
+            "settings-appearance", "settings-auto-lock", "settings-security", "settings-import", "settings-export",
+            "settings-remove", "about-figlock",
         ] {
             let element = app.buttons[id]
             for _ in 0..<6 where !element.exists { app.swipeUp() }
