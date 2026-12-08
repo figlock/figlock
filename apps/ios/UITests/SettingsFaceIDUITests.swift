@@ -12,9 +12,6 @@ final class SettingsFaceIDUITests: XCTestCase {
         let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Settings'")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
-        let security = app.buttons["settings-security"]
-        XCTAssertTrue(security.waitForExistence(timeout: 10))
-        security.tap()
         let row = app.buttons["settings-face-id"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertTrue(row.label.contains("Unavailable"), row.label)

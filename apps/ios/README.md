@@ -166,7 +166,7 @@ never keeps the code and never shows an old one again. The sheets (`RecoveryKeyS
 vault change and the sync runs afterwards. The UI test (`RecoveryKeySettingsUITests`) runs on the demo
 vault.
 
-Settings > Security > Password health (`App/Settings/PasswordHealthView.swift`, logic in `Shared/Vault/PasswordHealth.swift`)
+Settings > This vault > Password health (`App/Settings/PasswordHealthView.swift`, logic in `Shared/Vault/PasswordHealth.swift`)
 is the same report as the Mac Health page: weak, reused and old passwords come from `figlock-core::health` through
 `VaultSession.healthReport`, and each item that needs attention opens its item. The breach check is opt-in per run
 (`startBreachCheck`, `BreachCheck.finish`): the app does the Have I Been Pwned range request itself (`URLSession`, only the

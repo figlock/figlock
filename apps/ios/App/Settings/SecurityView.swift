@@ -2,14 +2,12 @@ import FigLockFFI
 import Shared
 import SwiftUI
 
-/// Settings > Security (FIG-349, FIG-353): Face ID, Password health, the password, the Secret Key and the Recovery Key
+/// Settings > Security (FIG-349, FIG-353): the vault password, the Secret Key and the Recovery Key
 /// on one screen, as on the Mac app (`design/prototypes/password-and-keys`). Changing the password opens its own form. Showing the Secret Key and
 /// saving its document both need Face ID or the passcode, and the key hides itself again. The Recovery Key is
 /// made here, shown once and checked by typing its last two groups (ADR-0029).
 struct SecurityView: View {
     let context: SettingsContext
-    let browser: VaultBrowser?
-    let copier: ClipboardCopier
 
     @State private var reveal: SecretKeyReveal
     @State private var recovery: RecoveryKeyModel
@@ -19,10 +17,8 @@ struct SecurityView: View {
     @Environment(\.scenePhase) private var scenePhase
     private var screens: ScreenExposureMonitor { .shared }
 
-    init(context: SettingsContext, browser: VaultBrowser?, copier: ClipboardCopier) {
+    init(context: SettingsContext) {
         self.context = context
-        self.browser = browser
-        self.copier = copier
         _reveal = State(initialValue: SecretKeyReveal(service: context.service, visibility: .shared))
         _recovery = State(initialValue: RecoveryKeyModel(context: context))
     }
@@ -34,7 +30,6 @@ struct SecurityView: View {
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("secret-hidden-reason")
             }
-            unlockSection
             passwordSection
             secretKeySection
             recoveryKeySection
@@ -71,30 +66,6 @@ struct SecurityView: View {
             content: { RemoveRecoveryKeySheet(model: recovery) })
     }
 
-    // MARK: Face ID and Password health
-
-    private var unlockSection: some View {
-        Section {
-            NavigationLink {
-                FaceIDView(context: context)
-            } label: {
-                SettingsRow(
-                    symbol: Biometry.current.symbol, title: Biometry.current.name,
-                    value: FaceIDView.summary(context.lock))
-            }
-            .accessibilityIdentifier("settings-face-id")
-            if let browser {
-                NavigationLink {
-                    PasswordHealthView(browser: browser, copier: copier)
-                } label: {
-                    SettingsRow(symbol: "checkmark.shield", title: "Password health")
-                }
-                .accessibilityIdentifier("settings-password-health")
-            }
-        }
-        .flTileRows()
-    }
-
     // MARK: Password
 
     private var passwordSection: some View {
@@ -106,7 +77,7 @@ struct SecurityView: View {
             }
             .accessibilityIdentifier("settings-change-password")
         } header: {
-            FLSectionHeader("Password")
+            FLSectionHeader("Vault password")
         } footer: {
             FLSectionFooter("Other devices ask for the new password when they next unlock.")
         }

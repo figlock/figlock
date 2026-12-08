@@ -15,9 +15,6 @@ final class PasswordHealthUITests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 20))
         settings.tap()
-        let security = app.buttons["settings-security"]
-        XCTAssertTrue(security.waitForExistence(timeout: 10))
-        security.tap()
         let row = app.descendants(matching: .any)["settings-password-health"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "missing the Password health row")
         row.tap()
