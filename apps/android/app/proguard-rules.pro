@@ -15,3 +15,8 @@
 -keep class androidx.tracing.** { *; }
 -keep class kotlin.** { *; }
 -keep class kotlinx.** { *; }
+
+# The auth tests (GoogleSessionTest, KeystoreSealerTest) address these classes by name, and the test APK is shrunk
+# separately, so R8 would rename them in the app and the tests would not find them. Keeping the package still runs
+# AppAuth, org.json and the Keystore through R8 in the release smoke test.
+-keep class com.figlock.android.auth.** { *; }

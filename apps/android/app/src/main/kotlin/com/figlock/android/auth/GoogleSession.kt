@@ -2,6 +2,7 @@ package com.figlock.android.auth
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import androidx.core.net.toUri
 import net.openid.appauth.AuthState
@@ -35,6 +36,9 @@ class GoogleSession(
 
     /** The intent that opens Google's consent page in a Custom Tab. Start it for a result and pass that to [complete]. */
     fun authorizationIntent(): Intent = service.getAuthorizationRequestIntent(authorizationRequest())
+
+    /** The page the Custom Tab opens, for tests to inspect without touching AppAuth's own classes. */
+    internal fun authorizationUri(): Uri = authorizationRequest().toUri()
 
     /** The authorization request: code flow, PKCE S256 (AppAuth adds the challenge), drive.appdata only. */
     internal fun authorizationRequest(): AuthorizationRequest {

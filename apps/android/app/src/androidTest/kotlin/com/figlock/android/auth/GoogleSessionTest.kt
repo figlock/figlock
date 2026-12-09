@@ -25,7 +25,7 @@ class GoogleSessionTest {
 
     @Test
     fun theRequestIsACodeFlowWithPkceForTheAppDataScopeOnly() {
-        val uri = session().authorizationRequest().toUri()
+        val uri = session().authorizationUri()
         assertEquals("accounts.google.com", uri.host)
         assertEquals("code", uri.getQueryParameter("response_type"))
         assertEquals("1234-generated.apps.googleusercontent.com", uri.getQueryParameter("client_id"))
