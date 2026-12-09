@@ -97,7 +97,7 @@ jobs:
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ${{ fromJSON(needs.changes.outputs.runner-ios) }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -189,7 +189,7 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner-ios) }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
