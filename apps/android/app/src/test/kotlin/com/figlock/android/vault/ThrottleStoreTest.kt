@@ -58,4 +58,29 @@ class ThrottleStoreTest {
         store().save(PasswordThrottle())
         assertFalse(File(folder.root, "throttle.bin").exists())
     }
+
+    @Test
+    fun aFileThatCannotBeWrittenReturnsFalseInsteadOfThrowing() {
+        val blocker = folder.newFile("blocker")
+        val store = ThrottleStore(File(blocker, "throttle.bin"), XorSealer())
+        assertFalse(store.save(PasswordThrottle(failures = 2)))
+    }
+
+    @Test
+    fun aSealerThatFailsDoesNotMakeSaveThrow() {
+        val failing =
+            object : SecretSealer {
+                override fun seal(plain: ByteArray): ByteArray = throw IllegalStateException("keystore gone")
+
+                override fun open(sealed: ByteArray): ByteArray? = null
+            }
+        val store = ThrottleStore(File(folder.root, "throttle.bin"), failing)
+        assertFalse(store.save(PasswordThrottle(failures = 2)))
+        assertFalse(File(folder.root, "throttle.bin").exists())
+    }
+
+    @Test
+    fun aSuccessfulSaveReturnsTrue() {
+        assertTrue(store().save(PasswordThrottle(failures = 2)))
+    }
 }

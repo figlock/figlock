@@ -21,17 +21,25 @@ class ThrottleStore(
         return PasswordThrottle(failures.coerceAtLeast(0), pausedUntil)
     }
 
-    fun save(throttle: PasswordThrottle) {
-        if (throttle == PasswordThrottle()) {
-            file.delete()
-            return
+    /**
+     * Best effort: never throws. Returns false when the file could not be written; the in-memory throttle still
+     * limits guesses for the life of the process.
+     */
+    fun save(throttle: PasswordThrottle): Boolean =
+        try {
+            if (throttle == PasswordThrottle()) {
+                file.delete()
+                true
+            } else {
+                file.parentFile?.mkdirs()
+                val temp = File(file.parentFile, file.name + ".tmp")
+                val text = "${throttle.failures}$SEPARATOR${throttle.pausedUntilMs ?: 0}"
+                temp.writeBytes(sealer.seal(text.toByteArray(Charsets.UTF_8)))
+                temp.renameTo(file)
+            }
+        } catch (_: Exception) {
+            false
         }
-        file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, file.name + ".tmp")
-        val text = "${throttle.failures}$SEPARATOR${throttle.pausedUntilMs ?: 0}"
-        temp.writeBytes(sealer.seal(text.toByteArray(Charsets.UTF_8)))
-        check(temp.renameTo(file)) { "could not replace the throttle file" }
-    }
 
     private companion object {
         const val SEPARATOR = ":"
