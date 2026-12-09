@@ -46,8 +46,15 @@ with `app/proguard-rules.pro`.
 On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
 (`sdkmanager "system-images;android-34;google_apis;arm64-v8a"`).
 
+## Theme
+
+`theme/Tokens.generated.kt` is generated from `design/tokens.css` by `python3 design/gen-kotlin-theme.py` and is
+committed; `just design-check` (CI) fails when the two differ. `FigLockTheme.kt` maps the tokens onto Material 3
+roles (dynamic color off, true black dark canvas, agent teal as tertiary). Use `FLSpace`, `FLRadius`, `FLText` and
+`FigLock.colors` rather than literals.
+
 ## CI
 
-One job (`android` in `.github/workflows/ci.yml`), path-filtered to this folder, `design/tokens.css` and the Rust
+One job (`android` in `.github/workflows/ci.yml`), path-filtered to this folder, `design/tokens.css`, its generator and the Rust
 crates the app links. It runs lint, unit tests, both builds, and the smoke test on a managed emulator for the debug
 and the R8 release build, so a missing keep rule fails CI and not a customer.

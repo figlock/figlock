@@ -67,6 +67,7 @@ jobs:
             android:
               - 'apps/android/**'
               - 'design/tokens.css'
+              - 'design/gen-kotlin-theme.py'
               - 'crates/figlock-core/**'
               - 'crates/figlock-ffi/**'
               - 'crates/figlock-sync/**'
