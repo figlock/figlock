@@ -102,6 +102,9 @@ android {
         // scheme on). A client ID is public and has no secret. A build signed with another key is not recognised.
         val googleClientId = providers.gradleProperty("figlock.googleClientId").get()
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        // Google's redirect scheme for a client is its id, reversed: the part before .apps.googleusercontent.com.
+        manifestPlaceholders["appAuthRedirectScheme"] =
+            "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com")
         versionCode = 1
         versionName = "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -210,6 +213,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.appauth)
     implementation(libs.jna) { artifact { type = "aar" } }
     debugImplementation(libs.androidx.compose.ui.tooling)
 
