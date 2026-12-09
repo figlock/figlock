@@ -20,3 +20,5 @@
 # separately, so R8 would rename them in the app and the tests would not find them. Keeping the package still runs
 # AppAuth, org.json and the Keystore through R8 in the release smoke test.
 -keep class com.figlock.android.auth.** { *; }
+# The vault tests address the vault package by name for the same reason.
+-keep class com.figlock.android.vault.** { *; }
