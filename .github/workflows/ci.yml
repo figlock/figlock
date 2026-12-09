@@ -23,6 +23,8 @@ jobs:
   changes:
     runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
     outputs:
+      runner: ${{ (github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"' }}
+      runner-ios: ${{ (github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"xcode-27"' }}
       rust: ${{ steps.filter.outputs.rust }}
       web: ${{ steps.filter.outputs.web }}
       vectors: ${{ steps.filter.outputs.vectors }}
@@ -95,7 +97,7 @@ jobs:
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner-ios) }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -127,7 +129,7 @@ jobs:
   web:
     needs: changes
     if: needs.changes.outputs.web == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -157,7 +159,7 @@ jobs:
   vectors:
     needs: changes
     if: needs.changes.outputs.vectors == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -167,7 +169,7 @@ jobs:
   release-scripts:
     needs: changes
     if: needs.changes.outputs.release == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     steps:
       - uses: actions/checkout@v7
       - name: Install minisign
@@ -187,7 +189,7 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"xcode-27"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
@@ -215,7 +217,7 @@ jobs:
   android:
     needs: changes
     if: needs.changes.outputs.android == 'true'
-    runs-on: ${{ fromJSON((github.event.pull_request.user.login == 'seemantshekhar43' || (github.event_name != 'pull_request' && github.actor == 'seemantshekhar43')) && '["self-hosted","macOS","ARM64","figlock"]' || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
