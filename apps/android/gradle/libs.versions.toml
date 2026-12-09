@@ -22,6 +22,7 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 # UniFFI's Kotlin bindings call the Rust library through JNA; the aar carries the Android libjnidispatch.
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 # Google sign-in: authorization code with PKCE in a Custom Tab (ADR-0055 decision 4). No Play services needed.

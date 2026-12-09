@@ -73,8 +73,11 @@ class VaultRepository(
     fun startCreation(password: String): PendingVault =
         PendingVault(createVault(password, deviceName, kdf(), clock().toULong()), deviceName)
 
-    /** Store a verified vault. Keys first: a vault file without keys is a phone that cannot unlock it. */
-    fun commit(pending: PendingVault) {
+    /**
+     * Store a verified vault and return the open session the core made with it, so the first unlock does not run
+     * Argon2id a second time. Keys first: a vault file without keys is a phone that cannot unlock it.
+     */
+    fun commit(pending: PendingVault): VaultSession {
         check(!File(folder, VAULT_JSON).exists()) { "this phone already has a vault" }
         val created = pending.created
         val vaultJson = created.vaultJson()
@@ -95,6 +98,13 @@ class VaultRepository(
             written.forEach { it.delete() }
             throw failure
         }
+        return created.takeSession()
+    }
+
+    /** True while this phone still keeps the Secret Key, so the unlock screen does not ask for it. */
+    fun keepsSecretKey(): Boolean {
+        val ready = status() as? VaultStatus.Ready ?: return false
+        return keeper.secretKey(ready.vaultId) != null
     }
 
     /**
@@ -125,8 +135,21 @@ class VaultRepository(
             } catch (_: FigLockException) {
                 throw UnlockException(UnlockFailure.WrongCredentials)
             }
-        outcome.newDeviceRecord?.let { runCatching { store.putNew("$DEVICES${keys.deviceId()}.json", it) } }
-        if (!typedSecretKey.isNullOrEmpty()) runCatching { keeper.keep(secretKey, ready.vaultId) }
+        // Both are best effort: the vault is open either way, and the next unlock tries again.
+        outcome.newDeviceRecord?.let {
+            try {
+                store.putNew("$DEVICES${keys.deviceId()}.json", it)
+            } catch (
+                _: Exception,
+            ) {
+            }
+        }
+        if (!typedSecretKey.isNullOrEmpty()) {
+            try {
+                keeper.keep(secretKey, ready.vaultId)
+            } catch (_: Exception) {
+            }
+        }
         return outcome.session
     }
 

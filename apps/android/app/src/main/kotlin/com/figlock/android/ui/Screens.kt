@@ -1,0 +1,246 @@
+package com.figlock.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.figlock.android.R
+import com.figlock.android.theme.FigLock
+import com.figlock.android.vault.PasswordRule
+import kotlinx.coroutines.delay
+
+@Composable
+fun WelcomeScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.welcome_title), stringResource(R.string.welcome_subtitle), centered = true) {
+        PrimaryButton(stringResource(R.string.welcome_create), model::beginCreation)
+    }
+}
+
+@Composable
+fun CreatePasswordScreen(model: AppViewModel) {
+    LaunchedEffect(model.passwordInput.text, model.confirmationInput.text) { model.clearProblem() }
+    PageScaffold(stringResource(R.string.create_password_title), stringResource(R.string.create_password_subtitle)) {
+        PasswordField(stringResource(R.string.field_password), model.passwordInput)
+        val longEnough = model.passwordLongEnough
+        if (model.passwordInput.text.isNotEmpty()) {
+            Text(
+                if (longEnough) {
+                    stringResource(R.string.password_long_enough)
+                } else {
+                    pluralStringResource(
+                        R.plurals.password_too_short,
+                        PasswordRule.MINIMUM_LENGTH,
+                        PasswordRule.MINIMUM_LENGTH,
+                    )
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (longEnough) FigLock.colors.success else MaterialTheme.colorScheme.error,
+            )
+        }
+        PasswordField(stringResource(R.string.field_confirm_password), model.confirmationInput, revealable = false)
+        if (model.confirmationInput.text.isNotEmpty() && !model.passwordsMatch) {
+            ErrorText(stringResource(R.string.problem_passwords_differ))
+        }
+        model.problem?.let { ErrorText(problemText(it)) }
+        if (model.busy) BusyRow(stringResource(R.string.working_vault))
+        PrimaryButton(
+            stringResource(R.string.action_continue),
+            model::startCreation,
+            enabled = model.canContinuePassword,
+        )
+        TextButton(onClick = model::back) { Text(stringResource(R.string.action_back)) }
+    }
+}
+
+@Composable
+fun SecretKeyScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.secret_key_title), stringResource(R.string.secret_key_subtitle)) {
+        Text(
+            stringResource(R.string.secret_key_notice),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val shown = model.secretKeyShown
+        val label =
+            if (shown) stringResource(R.string.secret_key_label) else stringResource(R.string.secret_key_hidden_label)
+        Text(
+            text = secretKeyRows(if (shown) model.secretKeyText() else HIDDEN_KEY),
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                    .padding(16.dp)
+                    .semantics { contentDescription = label },
+        )
+        SecondaryButton(
+            stringResource(if (shown) R.string.secret_key_hide else R.string.secret_key_show),
+            { model.secretKeyShown = !shown },
+        )
+        PrimaryButton(stringResource(R.string.secret_key_continue), model::continueToVerify)
+        TextButton(onClick = model::back) { Text(stringResource(R.string.action_back)) }
+    }
+}
+
+@Composable
+fun VerifyScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.verify_title), stringResource(R.string.verify_subtitle)) {
+        OutlinedTextField(
+            value = model.verification,
+            onValueChange = {
+                model.verification = it
+                model.clearProblem()
+            },
+            label = { Text(stringResource(R.string.verify_field)) },
+            placeholder = { Text(stringResource(R.string.verify_placeholder)) },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
+                ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        model.problem?.let { ErrorText(problemText(it)) }
+        if (model.busy) BusyRow(stringResource(R.string.working_vault))
+        PrimaryButton(
+            stringResource(R.string.action_continue),
+            model::finishCreation,
+            enabled = model.verification.trim().length >= VERIFY_LENGTH && !model.busy,
+        )
+        TextButton(onClick = model::back) { Text(stringResource(R.string.action_back)) }
+    }
+}
+
+@Composable
+fun UnlockScreen(model: AppViewModel) {
+    LaunchedEffect(model.passwordInput.text) { model.clearProblem() }
+    val now = rememberNow()
+    val throttle = model.throttle
+    val paused = throttle.isPaused(now)
+    PageScaffold(stringResource(R.string.unlock_title), stringResource(R.string.unlock_subtitle)) {
+        PasswordField(stringResource(R.string.field_password), model.passwordInput)
+        if (model.needsSecretKey) {
+            OutlinedTextField(
+                value = model.typedSecretKey,
+                onValueChange = {
+                    model.typedSecretKey = it
+                    model.clearProblem()
+                },
+                label = { Text(stringResource(R.string.unlock_secret_key_field)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Ascii,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.unlock_secret_key_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (paused) {
+            ErrorText(stringResource(R.string.unlock_paused, formatCountdown((throttle.pausedUntilMs ?: now) - now)))
+        } else {
+            model.problem?.let { ErrorText(problemText(it)) }
+            val left = throttle.triesLeft(now)
+            if (throttle.failures > 0 && left != null) {
+                Text(
+                    pluralStringResource(R.plurals.unlock_tries_left, left, left),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (model.busy) BusyRow(stringResource(R.string.working_unlock))
+        PrimaryButton(
+            stringResource(R.string.unlock_action),
+            model::unlock,
+            enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
+        )
+    }
+}
+
+@Composable
+fun HomeScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.home_title), stringResource(R.string.home_subtitle)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton(stringResource(R.string.home_lock), model::lock)
+        }
+    }
+}
+
+@Composable
+fun problemText(problem: Problem): String =
+    stringResource(
+        when (problem) {
+            Problem.PasswordsDiffer -> R.string.problem_passwords_differ
+            Problem.SecretKeyNotSaved -> R.string.problem_secret_key_not_saved
+            Problem.CouldNotCreate -> R.string.problem_could_not_create
+            Problem.WrongCredentials -> R.string.problem_wrong_credentials
+            Problem.SecretKeyNeeded -> R.string.problem_secret_key_needed
+            Problem.Unreadable -> R.string.problem_unreadable
+            Problem.Paused -> R.string.problem_paused
+        },
+    )
+
+/** The current time, refreshed each second so a pause counts down on screen. */
+@Composable
+private fun rememberNow(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(TICK_MS)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+/** The Secret Key in rows of three groups, so it never wraps in the middle of a group or leaves one group alone. */
+fun secretKeyRows(key: String): String =
+    key.split("-").chunked(GROUPS_PER_ROW).joinToString("\n") { it.joinToString("-") }
+
+/** Minutes and seconds left of a pause, rounded up so it never shows 0:00 while still paused. */
+fun formatCountdown(remainingMs: Long): String {
+    val seconds = ((remainingMs.coerceAtLeast(0) + 999) / 1000)
+    return "%d:%02d".format(seconds / 60, seconds % 60)
+}
+
+private const val HIDDEN_KEY = "FL1-••••-••••-••••-••••-••••-••••-••••-••••"
+private const val VERIFY_LENGTH = 8
+private const val GROUPS_PER_ROW = 3
+private const val TICK_MS = 1000L

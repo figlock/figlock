@@ -7,7 +7,8 @@ Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, mi
 app/                       the app module
   src/main/kotlin/         app code: the activity, auth/ (AppAuth Google sign-in, Keystore-sealed token store), vault/
                            (VaultRepository local vault in filesDir/vault, KeyKeeper sealing device keys and the Secret
-                           Key per vault), and the temporary spike calls CoreCheck and DriveCheck into the Rust core
+                           Key per vault, PasswordThrottle), ui/ (the Compose screens and AppViewModel: create vault,
+                           Secret Key check, unlock), and CoreCheck, which the smoke test calls into the Rust core
   src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest,
                            GoogleSessionTest and VaultRepositoryTest need a real Keystore
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
