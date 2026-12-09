@@ -117,6 +117,30 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun aCorruptExistingVaultFileSurvivesARefusedCommit() {
+        val keeper = keeper()
+        val repo = repository(keeper)
+        val vaultJson = File(temp.root, "vault/vault.json").also { it.parentFile!!.mkdirs() }
+        vaultJson.writeText("not a vault")
+        File(temp.root, "vault/devices").mkdirs()
+        File(temp.root, "vault/devices/keep.json").writeText("device")
+        assertTrue(runCatching { repo.commit(repo.startCreation(password)) }.exceptionOrNull() is IllegalStateException)
+        assertEquals("not a vault", vaultJson.readText())
+        assertEquals("device", File(temp.root, "vault/devices/keep.json").readText())
+        assertTrue(File(temp.root, "keys").listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun removeClearsTheKeysEvenWhenTheVaultFileIsCorrupt() {
+        val repo = repository()
+        createAndStore(repo)
+        File(temp.root, "vault/vault.json").writeText("not a vault")
+        repo.remove()
+        assertTrue(File(temp.root, "keys").listFiles().orEmpty().isEmpty())
+        assertFalse(File(temp.root, "vault").exists())
+    }
+
+    @Test
     fun removeWipesTheVaultAndItsKeys() {
         val repo = repository()
         createAndStore(repo)

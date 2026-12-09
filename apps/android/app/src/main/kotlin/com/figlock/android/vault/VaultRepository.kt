@@ -75,19 +75,24 @@ class VaultRepository(
 
     /** Store a verified vault. Keys first: a vault file without keys is a phone that cannot unlock it. */
     fun commit(pending: PendingVault) {
-        check(status() == VaultStatus.NoVault) { "this phone already has a vault" }
+        check(!File(folder, VAULT_JSON).exists()) { "this phone already has a vault" }
         val created = pending.created
         val vaultJson = created.vaultJson()
         val vaultId = vaultIdentity(vaultJson).vaultId
+        val written = mutableListOf<File>()
         try {
             val keys = created.deviceKeys()
             keeper.saveDeviceKeys(keys, vaultId)
             keeper.keep(created.secretKeyText(), vaultId)
             val store = openStore()
+            val deviceRecord = "$DEVICES${keys.deviceId()}.json"
             store.putNew(VAULT_JSON, vaultJson)
-            store.putNew("$DEVICES${keys.deviceId()}.json", created.deviceRecord())
+            written += File(folder, VAULT_JSON)
+            store.putNew(deviceRecord, created.deviceRecord())
+            written += File(folder, deviceRecord)
         } catch (failure: Exception) {
-            rollBack(vaultId)
+            keeper.removeAll(vaultId)
+            written.forEach { it.delete() }
             throw failure
         }
     }
@@ -121,24 +126,19 @@ class VaultRepository(
                 throw UnlockException(UnlockFailure.WrongCredentials)
             }
         outcome.newDeviceRecord?.let { runCatching { store.putNew("$DEVICES${keys.deviceId()}.json", it) } }
-        if (!typedSecretKey.isNullOrEmpty()) keeper.keep(secretKey, ready.vaultId)
+        if (!typedSecretKey.isNullOrEmpty()) runCatching { keeper.keep(secretKey, ready.vaultId) }
         return outcome.session
     }
 
     /** Remove the vault and this phone's keys for it (sign out of the vault, or an undone onboarding). */
     fun remove() {
-        (status() as? VaultStatus.Ready)?.let { keeper.removeAll(it.vaultId) }
+        keeper.removeEverything()
         folder.deleteRecursively()
     }
 
     internal fun openStore(): BlobStoreFfi {
         folder.mkdirs()
         return FolderStore.open(folder.path)
-    }
-
-    private fun rollBack(vaultId: String) {
-        keeper.removeAll(vaultId)
-        folder.deleteRecursively()
     }
 
     private companion object {
