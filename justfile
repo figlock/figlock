@@ -135,6 +135,10 @@ android-uitest:
 android-smoke-release:
     cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:connectedReleaseAndroidTest
 
+# Android: R8 release APK signed with the local release key (FIGLOCK_RELEASE_* in env or ~/.gradle/gradle.properties).
+android-release:
+    cd apps/android && ./gradlew --no-daemon :app:assembleRelease
+
 # Android: instrumented tests on a Gradle managed emulator (what CI runs; needs KVM on Linux).
 android-uitest-managed:
     cd apps/android && ./gradlew --no-daemon :app:pixel6Api34DebugAndroidTest -Pfiglock.testBuildType=debug
