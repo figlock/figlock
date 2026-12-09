@@ -179,7 +179,8 @@ android {
                 create("pixel6Api34") {
                     device = "Pixel 6"
                     apiLevel = 34
-                    systemImageSource = "google-atd"
+                    // aosp-atd ships arm64 images (Apple Silicon runners); the tests need no Google Play services.
+                    systemImageSource = "aosp-atd"
                 }
             }
         }
