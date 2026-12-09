@@ -68,6 +68,12 @@ on a release-signed build.** The fallback, if Google refuses, is the Play servic
 tokens, no refresh token held by us, requires Play services); that choice would amend this decision. The consent
 screen publishing work (FIG-66, FIG-46) covers Android too.
 
+   **Spike result (2026-12-09, FIG-182): Google accepts it.** An Android client with the custom URI scheme enabled
+   (package `com.figlock.android` and the SHA-1 of the signing key) signed in through AppAuth on a release-signed,
+   R8-minified build, returned a refresh token for `drive.appdata` only, refreshed it, and the Rust `DriveStore`
+   listed the app data folder with the refreshed token. The Play services fallback is not needed. Each signing key
+   (local release, Play upload, Play App Signing) needs its own Android client or SHA-1 on one.
+
 **5. Sync timing (ADR-0047 on Android).** The engine runs in app code, never in a service of its own:
 - on launch and foreground;
 - after every save: a WorkManager **expedited one-time work** (network constraint, unique name so writes within
