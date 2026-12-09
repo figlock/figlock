@@ -1,0 +1,148 @@
+package com.figlock.android.vault
+
+import uniffi.figlock_ffi.BlobStoreFfi
+import uniffi.figlock_ffi.CreatedVault
+import uniffi.figlock_ffi.FigLockException
+import uniffi.figlock_ffi.FolderStore
+import uniffi.figlock_ffi.KdfSettings
+import uniffi.figlock_ffi.StoreFailure
+import uniffi.figlock_ffi.VaultSession
+import uniffi.figlock_ffi.createVault
+import uniffi.figlock_ffi.defaultKdfSettings
+import uniffi.figlock_ffi.deriveUnlockKey
+import uniffi.figlock_ffi.unlockVaultWithKey
+import uniffi.figlock_ffi.vaultIdentity
+import java.io.File
+
+/** Where this phone's vault stands. */
+sealed interface VaultStatus {
+    data object NoVault : VaultStatus
+
+    data class Ready(
+        val vaultId: String,
+    ) : VaultStatus
+}
+
+/** Why an unlock did not open the vault. */
+enum class UnlockFailure {
+    /** No vault, or this phone's keys are gone. */
+    NotSetUp,
+
+    /** The password or Secret Key is wrong, or the file was changed. The core does not say which. */
+    WrongCredentials,
+
+    /** A stored file could not be read. */
+    Unreadable,
+}
+
+class UnlockException(
+    val failure: UnlockFailure,
+) : Exception(failure.name)
+
+/** A vault made in memory and not stored yet. The Secret Key is shown to the person before [VaultRepository.commit]. */
+class PendingVault internal constructor(
+    internal val created: CreatedVault,
+    internal val deviceName: String,
+) {
+    /** The Secret Key for the "write this down" step. */
+    fun secretKeyText(): String = created.secretKeyText()
+
+    /** The forced check that the Secret Key was saved: the last two groups of the key. */
+    fun verify(typed: String): Boolean = runCatching { created.verifyKitGroups(typed) }.getOrDefault(false)
+}
+
+/**
+ * The phone's local vault (ADR-0055 decision 2): a folder in the app's private files, the same layout every
+ * app uses (`vault.json`, `devices/`, `log/`). The Rust core does the cryptography and makes the bytes; this class
+ * only stores them, in the order that makes a half finished create harmless, and rolls back when a step fails.
+ */
+class VaultRepository(
+    private val folder: File,
+    private val keeper: KeyKeeper,
+    private val deviceName: String,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** The Argon2id cost for a new vault. Tests pass the core's minimum; the app uses the real profile. */
+    private val kdf: () -> KdfSettings = ::defaultKdfSettings,
+) {
+    fun status(): VaultStatus {
+        val json = runCatching { openStore().get(VAULT_JSON) }.getOrNull() ?: return VaultStatus.NoVault
+        return runCatching { VaultStatus.Ready(vaultIdentity(json).vaultId) }.getOrDefault(VaultStatus.NoVault)
+    }
+
+    /** Make a vault from a new password. Argon2id at the real cost takes a moment: call from a background thread. */
+    fun startCreation(password: String): PendingVault =
+        PendingVault(createVault(password, deviceName, kdf(), clock().toULong()), deviceName)
+
+    /** Store a verified vault. Keys first: a vault file without keys is a phone that cannot unlock it. */
+    fun commit(pending: PendingVault) {
+        check(status() == VaultStatus.NoVault) { "this phone already has a vault" }
+        val created = pending.created
+        val vaultJson = created.vaultJson()
+        val vaultId = vaultIdentity(vaultJson).vaultId
+        try {
+            val keys = created.deviceKeys()
+            keeper.saveDeviceKeys(keys, vaultId)
+            keeper.keep(created.secretKeyText(), vaultId)
+            val store = openStore()
+            store.putNew(VAULT_JSON, vaultJson)
+            store.putNew("$DEVICES${keys.deviceId()}.json", created.deviceRecord())
+        } catch (failure: Exception) {
+            rollBack(vaultId)
+            throw failure
+        }
+    }
+
+    /**
+     * Open the vault with the password. The Secret Key is the typed one, or the kept one. Call from a background
+     * thread: Argon2id is memory hard.
+     */
+    fun unlock(
+        password: String,
+        typedSecretKey: String? = null,
+    ): VaultSession {
+        val ready = status() as? VaultStatus.Ready ?: throw UnlockException(UnlockFailure.NotSetUp)
+        val keys = keeper.deviceKeys(ready.vaultId) ?: throw UnlockException(UnlockFailure.NotSetUp)
+        val secretKey =
+            typedSecretKey?.takeIf { it.isNotEmpty() } ?: keeper.secretKey(ready.vaultId)
+                ?: throw UnlockException(UnlockFailure.WrongCredentials)
+        val store = openStore()
+        val (vaultJson, records) =
+            try {
+                store.get(VAULT_JSON) to
+                    store.list(DEVICES).mapNotNull { runCatching { store.get(it.path) }.getOrNull() }
+            } catch (_: StoreFailure) {
+                throw UnlockException(UnlockFailure.Unreadable)
+            }
+        val outcome =
+            try {
+                val key = deriveUnlockKey(vaultJson, password, secretKey)
+                unlockVaultWithKey(vaultJson, key, keys, deviceName, records, clock().toULong())
+            } catch (_: FigLockException) {
+                throw UnlockException(UnlockFailure.WrongCredentials)
+            }
+        outcome.newDeviceRecord?.let { runCatching { store.putNew("$DEVICES${keys.deviceId()}.json", it) } }
+        if (!typedSecretKey.isNullOrEmpty()) keeper.keep(secretKey, ready.vaultId)
+        return outcome.session
+    }
+
+    /** Remove the vault and this phone's keys for it (sign out of the vault, or an undone onboarding). */
+    fun remove() {
+        (status() as? VaultStatus.Ready)?.let { keeper.removeAll(it.vaultId) }
+        folder.deleteRecursively()
+    }
+
+    internal fun openStore(): BlobStoreFfi {
+        folder.mkdirs()
+        return FolderStore.open(folder.path)
+    }
+
+    private fun rollBack(vaultId: String) {
+        keeper.removeAll(vaultId)
+        folder.deleteRecursively()
+    }
+
+    private companion object {
+        const val VAULT_JSON = "vault.json"
+        const val DEVICES = "devices/"
+    }
+}
