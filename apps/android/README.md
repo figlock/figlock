@@ -5,8 +5,10 @@ Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, mi
 
 ```
 app/                       the app module
-  src/main/kotlin/         app code (the skeleton has the activity and CoreCheck, the one call into the core)
-  src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device
+  src/main/kotlin/         app code: the activity, auth/ (AppAuth Google sign-in, Keystore-sealed token store), and the
+                           temporary spike calls CoreCheck and DriveCheck into the Rust core
+  src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest
+                           and GoogleSessionTest need a real Keystore
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
 gradle/libs.versions.toml  the version catalog; every dependency version lives here
 ```
