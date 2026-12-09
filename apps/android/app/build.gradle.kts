@@ -98,6 +98,13 @@ android {
         // ADR-0055 decision 1: Credential Manager providers need 34, one OS floor keeps the test matrix small.
         minSdk = 34
         targetSdk = 37
+        // The Android-type OAuth client in the figlock-prod Google Cloud project (package + release SHA-1, custom URI
+        // scheme on). A client ID is public and has no secret. A build signed with another key is not recognised.
+        val googleClientId = providers.gradleProperty("figlock.googleClientId").get()
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        // Google's redirect scheme for a client is its id, reversed: the part before .apps.googleusercontent.com.
+        manifestPlaceholders["appAuthRedirectScheme"] =
+            "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com")
         versionCode = 1
         versionName = "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -110,9 +117,30 @@ android {
     val smokeRelease = providers.gradleProperty("figlock.testBuildType").orNull == "release"
     if (smokeRelease) testBuildType = "release"
 
+    // Release signing reads FIGLOCK_RELEASE_* from the environment or ~/.gradle/gradle.properties. Without them the
+    // release build stays unsigned, so CI and contributors still build. Never put these values in the repo.
+    fun signingValue(name: String): String? =
+        providers.environmentVariable(name).orNull ?: providers.gradleProperty(name).orNull
+    val releaseStore = signingValue("FIGLOCK_RELEASE_STORE_FILE")
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = signingValue("FIGLOCK_RELEASE_STORE_PASSWORD")
+                keyAlias = signingValue("FIGLOCK_RELEASE_KEY_ALIAS") ?: "figlock"
+                keyPassword = signingValue("FIGLOCK_RELEASE_KEY_PASSWORD")
+                    ?: signingValue("FIGLOCK_RELEASE_STORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            if (smokeRelease) signingConfig = signingConfigs.getByName("debug")
+            if (smokeRelease) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (releaseStore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -185,6 +213,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.appauth)
     implementation(libs.jna) { artifact { type = "aar" } }
     debugImplementation(libs.androidx.compose.ui.tooling)
 

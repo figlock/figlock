@@ -5,8 +5,10 @@ Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, mi
 
 ```
 app/                       the app module
-  src/main/kotlin/         app code (the skeleton has the activity and CoreCheck, the one call into the core)
-  src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device
+  src/main/kotlin/         app code: the activity, auth/ (AppAuth Google sign-in, Keystore-sealed token store), and the
+                           temporary spike calls CoreCheck and DriveCheck into the Rust core
+  src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest
+                           and GoogleSessionTest need a real Keystore
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
 gradle/libs.versions.toml  the version catalog; every dependency version lives here
 ```
@@ -40,11 +42,21 @@ with `app/proguard-rules.pro`.
 | `just android-test` | JVM unit tests |
 | `just android-build` | debug app and R8 release app |
 | `just android-uitest` | instrumented tests on the running emulator or phone |
+| `just android-release` | R8 release APK signed with your local release key (see Release signing) |
 | `just android-smoke-release` | the same smoke test against the R8 build, signed with the debug key |
 | `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
 
 On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
 (`sdkmanager "system-images;android-34;google_apis;arm64-v8a"`).
+
+## Release signing
+
+`assembleRelease` signs with a local key when `FIGLOCK_RELEASE_STORE_FILE`, `FIGLOCK_RELEASE_STORE_PASSWORD` and
+(optionally) `FIGLOCK_RELEASE_KEY_ALIAS` / `FIGLOCK_RELEASE_KEY_PASSWORD` are set in the environment or in
+`~/.gradle/gradle.properties`. Without them the release build is unsigned, so CI and contributors still build. Keep
+the keystore and passwords outside the repo. Google's OAuth Android client is bound to the package name and the
+signing certificate SHA-1 (`keytool -list -v -keystore <jks>`), so each key you sign with needs its own client. The
+Play upload key and Play App Signing come with FIG-188.
 
 ## Theme
 
