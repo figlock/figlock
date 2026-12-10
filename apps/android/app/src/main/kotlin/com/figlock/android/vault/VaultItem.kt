@@ -58,6 +58,25 @@ data class VaultItem(
                 .map { it.removePrefix("tags/") }
                 .sorted()
 
+    /** A file held by a document item (ADR-0024). Its contents are the secret field `file/<id>/data`. */
+    data class AttachedFile(
+        val id: String,
+        val name: String,
+        val mime: String,
+    ) {
+        val dataField: String get() = "file/$id/data"
+    }
+
+    val files: List<AttachedFile>
+        get() =
+            fields.keys
+                .filter { it.startsWith("file/") && it.endsWith("/name") }
+                .sorted()
+                .map { key ->
+                    val id = key.removePrefix("file/").removeSuffix("/name")
+                    AttachedFile(id, fields[key].orEmpty(), fields["file/$id/mime"].orEmpty())
+                }
+
     /** The secrets the detail screen shows with show and copy: all but the contents of files. */
     val textSecretFields: List<String>
         get() = secretFields.filterNot { it.startsWith("file/") && it.endsWith("/data") }

@@ -1,6 +1,7 @@
 package com.figlock.android.vault
 
 import java.security.SecureRandom
+import java.util.Base64
 
 /** One field of an item as the editor shows it. */
 data class FieldSpec(
@@ -28,6 +29,25 @@ data class DraftEntry(
     val isNew: Boolean = true,
 )
 
+/** A file picked for a document item, already read and checked against the limits of ADR-0024. */
+class DraftFile(
+    val id: String,
+    val name: String,
+    val mime: String,
+    /** The contents; null for a file the item already holds (it stays as it is unless removed). */
+    val data: ByteArray?,
+) {
+    override fun equals(other: Any?): Boolean =
+        other is DraftFile && id == other.id && name == other.name && mime == other.mime &&
+            data.contentEquals(other.data)
+
+    override fun hashCode(): Int =
+        31 * (31 * (31 * id.hashCode() + name.hashCode()) + mime.hashCode()) + data.contentHashCode()
+}
+
+/** Why a file cannot be attached. */
+enum class AttachFailure { TooMany, TooLarge }
+
 /** Why a draft cannot be saved yet, for the screen to say in words. */
 enum class DraftProblem {
     NeedsTitle,
@@ -36,13 +56,14 @@ enum class DraftProblem {
     DuplicateVariable,
     NeedsVariableValue,
     NeedsCustomName,
+    TooManyFiles,
 }
 
 /**
  * What a person edits: a new item or the changes to an existing one, the same model as the iOS `ItemDraft`. The editor
  * works on this and never holds a stored secret: an existing secret is shown as "unchanged" and only replaced when
- * something is typed. [changes] turns the draft into the field writes the session takes. Documents (files) come in a
- * later slice.
+ * something is typed. [changes] turns the draft into the field writes the session takes. The files of a document are
+ * [DraftFile]s: a new one carries its bytes, a stored one only its name and stays as it is unless removed.
  */
 data class ItemDraft(
     val kind: ItemKind,
@@ -56,6 +77,8 @@ data class ItemDraft(
     /** Environment variables: [DraftEntry.name] is the variable name. */
     val env: List<DraftEntry> = emptyList(),
     val custom: List<DraftEntry> = emptyList(),
+    /** The files of a document; existing ones have no [DraftFile.data]. */
+    val files: List<DraftFile> = emptyList(),
     /** Existing secret fields the person chose to remove. */
     val removedSecrets: Set<String> = emptySet(),
     /** The item being edited; null for a new one. */
@@ -64,6 +87,7 @@ data class ItemDraft(
     val specs: List<FieldSpec> get() = fieldsFor(kind)
     val usesWebsites: Boolean get() = kind == ItemKind.Login || kind == ItemKind.Document
     val usesAllowedHosts: Boolean get() = kind == ItemKind.Token
+    val usesFiles: Boolean get() = kind == ItemKind.Document
     val usesEnv: Boolean get() = kind == ItemKind.Env
     val isNew: Boolean get() = original == null
 
@@ -88,6 +112,17 @@ data class ItemDraft(
     fun addEnv(): ItemDraft = copy(env = env + DraftEntry(freshSuffix(env.map { it.id })))
 
     fun addCustom(): ItemDraft = copy(custom = custom + DraftEntry(freshSuffix(custom.map { it.id })))
+
+    /** Add a picked file, or say why it cannot be added. */
+    fun attach(file: DraftFile): Pair<ItemDraft, AttachFailure?> =
+        when {
+            files.size >= MAX_FILES -> this to AttachFailure.TooMany
+            (file.data?.size ?: 0) > MAX_FILE_BYTES -> this to AttachFailure.TooLarge
+            else -> copy(files = files + file) to null
+        }
+
+    /** A fresh id for a file of this draft. */
+    fun newFileId(): String = freshSuffix(files.map { it.id })
 
     // Checks
 
@@ -114,6 +149,7 @@ data class ItemDraft(
                     if (entry.value.isEmpty() && entry.isNew) return DraftProblem.NeedsVariableValue
                 }
             }
+            if (files.size > MAX_FILES) return DraftProblem.TooManyFiles
             if (custom.any { it.name.isBlank() && it.value.isNotEmpty() }) return DraftProblem.NeedsCustomName
             return null
         }
@@ -127,6 +163,7 @@ data class ItemDraft(
         out += tagChanges()
         if (usesEnv) out += envChanges()
         out += customChanges()
+        if (usesFiles) out += fileChanges()
         return out
     }
 
@@ -228,6 +265,24 @@ data class ItemDraft(
         return out
     }
 
+    /** Files: new ones are written, existing ones the person dropped are removed. */
+    private fun fileChanges(): List<FieldChange> {
+        val out = mutableListOf<FieldChange>()
+        val kept = files.map { it.id }.toSet()
+        for (file in files) {
+            val data = file.data ?: continue
+            out += FieldChange("file/${file.id}/name", file.name)
+            out += FieldChange("file/${file.id}/mime", file.mime)
+            out += FieldChange("file/${file.id}/data", Base64.getEncoder().encodeToString(data))
+        }
+        for (stored in original?.files.orEmpty()) {
+            if (stored.id !in kept) {
+                out += removal(listOf("file/${stored.id}/name", "file/${stored.id}/mime", "file/${stored.id}/data"))
+            }
+        }
+        return out
+    }
+
     private fun removal(names: List<String>): List<FieldChange> {
         val known = original?.fields?.keys.orEmpty() + original?.secretFields.orEmpty()
         return names.filter { it in known }.map { FieldChange(it, null) }
@@ -253,6 +308,9 @@ data class ItemDraft(
     }
 
     companion object {
+        /** At most this many files in a document, each at most [MAX_FILE_BYTES] (base64 of it fills the 1 MiB value ceiling). */
+        const val MAX_FILES = 8
+        const val MAX_FILE_BYTES = 768 * 1024
         private const val MAX_TAG = 40
         private const val ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
         private const val SUFFIX_LENGTH = 8
@@ -310,6 +368,7 @@ data class ItemDraft(
                 allowedHosts = entries("allowed_hosts/"),
                 env = env,
                 custom = custom,
+                files = item.files.map { DraftFile(it.id, it.name, it.mime, null) },
                 original = item,
             )
         }
