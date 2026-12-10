@@ -101,6 +101,9 @@ class VaultRepository(
         return created.takeSession()
     }
 
+    /** The op files and device records stored beside the vault, for the session to read. */
+    fun log(): VaultLog = VaultLog(openStore())
+
     /** True while this phone still keeps the Secret Key, so the unlock screen does not ask for it. */
     fun keepsSecretKey(): Boolean {
         val ready = status() as? VaultStatus.Ready ?: return false

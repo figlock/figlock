@@ -10,13 +10,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.figlock.android.theme.FigLockTheme
 import com.figlock.android.ui.AppRoot
 import com.figlock.android.ui.AppViewModel
+import com.figlock.android.vault.ClipboardCopier
+import com.figlock.android.vault.SystemClipboard
 
 class MainActivity : ComponentActivity() {
-    private val model: AppViewModel by viewModels {
+    internal val model: AppViewModel by viewModels {
         viewModelFactory {
             initializer {
                 val app = application as FigLockApp
-                AppViewModel(app.vault, app.throttleStore)
+                AppViewModel(app.vault, app.throttleStore, ClipboardCopier(SystemClipboard(app)))
             }
         }
     }

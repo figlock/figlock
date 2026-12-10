@@ -7,16 +7,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
+import com.figlock.android.vault.SecretReveal
 import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.UnlockException
 import com.figlock.android.vault.UnlockFailure
+import com.figlock.android.vault.VaultBrowser
 import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
@@ -43,6 +47,7 @@ enum class Problem {
 class AppViewModel(
     private val vault: VaultRepository,
     private val throttleStore: ThrottleStore,
+    val copier: ClipboardCopier,
     private val clock: () -> Long = System::currentTimeMillis,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -66,8 +71,19 @@ class AppViewModel(
     var needsSecretKey by mutableStateOf(false)
         private set
 
+    /** The list and search of the open vault; null while locked. */
+    var browser by mutableStateOf<VaultBrowser?>(null)
+        private set
+
+    /** The item whose detail is open, and the reveal state of its secrets. */
+    var selectedId by mutableStateOf<String?>(null)
+        private set
+    var reveal by mutableStateOf<SecretReveal?>(null)
+        private set
+
     private var pending: PendingVault? = null
     private var session: VaultSession? = null
+    private var reloadJob: Job? = null
 
     /** The vault is open. The vault screens (FIG-183) read it from here. */
     val openSession: VaultSession? get() = session
@@ -166,10 +182,9 @@ class AppViewModel(
             if (opened == null) {
                 problem = Problem.CouldNotCreate
             } else {
-                session = opened
                 pending = null
                 clearSecrets()
-                screen = Screen.Home
+                openVault(opened)
             }
         }
     }
@@ -196,11 +211,10 @@ class AppViewModel(
             if (opened == null) {
                 unlockFailed(result.exceptionOrNull())
             } else {
-                session = opened
                 throttle = throttle.recordSuccess()
                 withContext(worker) { throttleStore.save(throttle) }
                 clearSecrets()
-                screen = Screen.Home
+                openVault(opened)
             }
         }
     }
@@ -224,8 +238,36 @@ class AppViewModel(
         }
     }
 
+    private fun openVault(opened: VaultSession) {
+        session = opened
+        val opening = VaultBrowser(opened, vault.log())
+        browser = opening
+        screen = Screen.Home
+        reloadJob = viewModelScope.launch { opening.reload() }
+    }
+
+    fun openItem(id: String) {
+        val open = session ?: return
+        reveal?.hideAll()
+        reveal = SecretReveal({ field -> open.revealField(id, field) })
+        selectedId = id
+    }
+
+    fun closeItem() {
+        reveal?.hideAll()
+        reveal = null
+        selectedId = null
+    }
+
+    fun search(text: String) {
+        viewModelScope.launch { browser?.search(text) }
+    }
+
     /** Close the vault and ask for the password again. */
     fun lock() {
+        closeItem()
+        copier.clearNow()
+        browser = null
         closeSession()
         clearSecrets()
         needsSecretKey = false
@@ -246,11 +288,14 @@ class AppViewModel(
     }
 
     private fun closeSession() {
+        reloadJob?.cancel()
+        reloadJob = null
         session?.close()
         session = null
     }
 
     override fun onCleared() {
+        copier.clearNow()
         closeSession()
         pending = null
     }
