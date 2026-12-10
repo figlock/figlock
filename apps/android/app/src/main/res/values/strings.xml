@@ -41,10 +41,34 @@
     <string name="verify_field">Last two groups of your Secret Key</string>
     <string name="verify_placeholder">XXXX-XXXX</string>
 
-    <!-- Home placeholder until the vault screens -->
-    <string name="home_title">Your vault is open</string>
-    <string name="home_subtitle">The vault screens come next.</string>
-    <string name="home_lock">Lock</string>
+    <!-- Vault list -->
+    <string name="vault_title">FigLock</string>
+    <string name="vault_lock">Lock</string>
+    <string name="vault_search">Search</string>
+    <string name="vault_search_clear">Clear search</string>
+    <string name="vault_empty_title">No items yet</string>
+    <string name="vault_empty_body">Items you add appear here, encrypted on this phone.</string>
+    <string name="vault_no_match">Nothing matches \"%1$s\".</string>
+    <string name="vault_loading">Opening your vault</string>
+    <plurals name="vault_damaged">
+        <item quantity="one">%1$d item could not be read.</item>
+        <item quantity="other">%1$d items could not be read.</item>
+    </plurals>
+    <plurals name="vault_load_failures">
+        <item quantity="one">%1$d change from another device could not be applied.</item>
+        <item quantity="other">%1$d changes from other devices could not be applied.</item>
+    </plurals>
+
+    <!-- Item detail -->
+    <string name="detail_back">Back to the list</string>
+    <string name="detail_copy">Copy</string>
+    <string name="detail_copy_field">Copy %1$s</string>
+    <string name="detail_copied">Copied. The clipboard clears in 30 s.</string>
+    <string name="detail_show_secret">Show %1$s</string>
+    <string name="detail_hide_secret">Hide %1$s</string>
+    <string name="detail_secret_hidden">%1$s, hidden</string>
+    <string name="detail_secret_failed">FigLock could not read this secret.</string>
+    <string name="detail_tags">Tags</string>
 
     <!-- Unlock -->
     <string name="unlock_title">Unlock FigLock</string>

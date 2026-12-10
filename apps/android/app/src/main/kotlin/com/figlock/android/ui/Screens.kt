@@ -195,15 +195,6 @@ fun UnlockScreen(model: AppViewModel) {
 }
 
 @Composable
-fun HomeScreen(model: AppViewModel) {
-    PageScaffold(stringResource(R.string.home_title), stringResource(R.string.home_subtitle)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton(stringResource(R.string.home_lock), model::lock)
-        }
-    }
-}
-
-@Composable
 fun problemText(problem: Problem): String =
     stringResource(
         when (problem) {
