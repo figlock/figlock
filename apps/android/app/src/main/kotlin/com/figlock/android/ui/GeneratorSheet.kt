@@ -59,7 +59,6 @@ fun GeneratorSheet(
         settings = next
         value = next.generate().orEmpty()
     }
-    SecureWindow()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
