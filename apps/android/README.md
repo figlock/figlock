@@ -11,7 +11,7 @@ app/                       the app module
                            Secret Key check, unlock, vault list, search, item detail, add, edit, delete and restore), and CoreCheck, which the smoke test calls into the Rust core
   src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest,
                            GoogleSessionTest and VaultRepositoryTest need a real Keystore, OnboardingFlowTest, AppFlowTest,
-                           VaultBrowseTest and VaultEditFlowTest (package `ui`) drive the Compose screens and run in the debug build only
+                           VaultBrowseTest, VaultEditFlowTest and AccessibilityTest (package `ui`; the last runs the Compose accessibility checks over every screen) drive the Compose screens and run in the debug build only
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
 gradle/libs.versions.toml  the version catalog; every dependency version lives here
 ```
