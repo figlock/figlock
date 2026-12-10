@@ -11,17 +11,21 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,9 +33,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
+import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.DraftEntry
 import com.figlock.android.vault.DraftProblem
 import com.figlock.android.vault.EditFailure
+import com.figlock.android.vault.GeneratorSettings
 import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
 
@@ -68,6 +74,7 @@ fun ItemFormScreen(
                     val removing = spec.name in draft.removedSecrets
                     SecretInput(
                         label = spec.label,
+                        generatorCopier = if (spec.offersGenerator) model.copier else null,
                         onChange = { v -> model.changeDraft { it.withValue(spec.name, v) } },
                         supporting =
                             when {
@@ -277,22 +284,34 @@ private fun TextInput(
     )
 }
 
-/** A secret the person types. The field keeps its text in a secure text field, never copyable out of it. */
+/**
+ * A secret the person types. The field keeps its text in a secure text field with its own Show and Hide, and a
+ * password field also offers the generator and says how strong what is in it is.
+ */
 @Composable
 private fun SecretInput(
     label: String,
     onChange: (String) -> Unit,
     supporting: String?,
+    generatorCopier: ClipboardCopier? = null,
 ) {
     val state = rememberTextFieldState()
+    var generating by remember { mutableStateOf(false) }
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect(onChange) }
-    OutlinedSecureTextField(
-        state = state,
-        label = { Text(label) },
-        supportingText = supporting?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    PasswordField(label, state, supporting = supporting)
+    if (generatorCopier != null) {
+        val text = state.text.toString()
+        val rating = remember(text) { GeneratorSettings.rating(text) }
+        if (rating != null) StrengthLabel(rating)
+        TextButton(onClick = { generating = true }) { Text(stringResource(R.string.generator_open)) }
+        if (generating) {
+            GeneratorSheet(
+                copier = generatorCopier,
+                onUse = { value -> state.setTextAndPlaceCursorAtEnd(value) },
+                onDismiss = { generating = false },
+            )
+        }
+    }
 }
 
 @Composable

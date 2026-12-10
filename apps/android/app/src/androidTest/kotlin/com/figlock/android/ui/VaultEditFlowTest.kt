@@ -137,4 +137,39 @@ class VaultEditFlowTest : AppFlowTest() {
         click("Back to the list")
         waitForText("Stays Put")
     }
+
+    @Test
+    fun aGeneratedPasswordFillsTheFieldAndIsSaved() {
+        launch()
+        createVault(password)
+        click("Add item")
+        waitForText("What do you want to add?")
+        click("Password")
+        waitForText("New Password")
+        typeInto(0, "Generated Login")
+        clickScrolling("Generate a password")
+        waitForText("Use this password")
+        click("Regenerate")
+        click("Use this password")
+        compose.waitUntil(15_000) { !shown("Use this password") }
+        waitForText("Strong")
+        clickScrolling("Save")
+        waitForText("Generated Login")
+        click("Generated Login")
+        waitForText("Back to the list")
+        click("Show")
+        compose.waitUntil(15_000) { !shown("hidden") }
+        assertFalse(shown("could not read"))
+    }
+
+    @Test
+    fun theListOffersTheGeneratorToCopyOnly() {
+        launch()
+        createVault(password)
+        click("Generator")
+        waitForText("Regenerate")
+        assertFalse(shown("Use this"))
+        click("Copy")
+        waitForText("Copied")
+    }
 }

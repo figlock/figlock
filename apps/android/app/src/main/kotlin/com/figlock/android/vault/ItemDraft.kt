@@ -9,6 +9,8 @@ data class FieldSpec(
     val isSecret: Boolean = false,
     val isMultiline: Boolean = false,
     val placeholder: String = "",
+    /** The editor offers the password generator next to this field. */
+    val offersGenerator: Boolean = false,
 )
 
 /** A field to write: a null [value] removes the field. */
@@ -318,7 +320,7 @@ data class ItemDraft(
                 ItemKind.Login -> {
                     listOf(
                         FieldSpec("username", "Username"),
-                        FieldSpec("password", "Password", isSecret = true),
+                        FieldSpec("password", "Password", isSecret = true, offersGenerator = true),
                         FieldSpec("totp", "One-time code secret", isSecret = true),
                     )
                 }
@@ -351,7 +353,7 @@ data class ItemDraft(
 
                 ItemKind.Document -> {
                     listOf(
-                        FieldSpec("password", "Password", isSecret = true),
+                        FieldSpec("password", "Password", isSecret = true, offersGenerator = true),
                         FieldSpec("expires_at", "Expires", placeholder = "2027-01-31"),
                     )
                 }
