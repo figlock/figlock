@@ -57,13 +57,16 @@ fun FileRows(
                 }
             result =
                 try {
-                    if (bytes == null) {
+                    val stream = if (bytes == null) null else resolver.openOutputStream(uri, "wt")
+                    if (bytes == null || stream == null) {
                         R.string.detail_file_save_failed
                     } else {
-                        resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                        stream.use { it.write(bytes) }
                         R.string.detail_file_saved
                     }
                 } catch (_: java.io.IOException) {
+                    R.string.detail_file_save_failed
+                } catch (_: SecurityException) {
                     R.string.detail_file_save_failed
                 }
         }
