@@ -1,7 +1,9 @@
 package com.figlock.android.ui
 
 import android.content.Intent
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTextClearance
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.auth.SignInFailure
@@ -95,7 +97,15 @@ class OpenExistingFlowTest : AppFlowTest() {
     }
 
     @Test
-    fun aPhoneJoinsWithAPairingCodeAndOpensTheVault() {
+    fun aPhoneJoinsWithAPairingCodeAndOpensTheVault() = joinTyping(password)
+
+    @Test
+    fun aWrongPasswordCanBeRetriedWithTheSameCode() = joinTyping("not the password at all", retryWith = password)
+
+    private fun joinTyping(
+        typed: String,
+        retryWith: String? = null,
+    ) {
         val source =
             VaultRepository(
                 File(temp.root, "drive"),
@@ -122,7 +132,7 @@ class OpenExistingFlowTest : AppFlowTest() {
         click("Join with a pairing code")
         waitForText("Pairing code")
         typeInto(0, invite.code)
-        typeInto(1, password)
+        typeInto(1, typed)
         click("Ask to join")
         waitForText("Waiting for approval")
         // The trusted phone sees the request and approves it.
@@ -132,6 +142,12 @@ class OpenExistingFlowTest : AppFlowTest() {
         remote.putReplace(files.record.path, files.record.bytes)
         remote.putNew(files.response.path, files.response.bytes)
         files.remove.forEach(remote::delete)
+        if (retryWith != null) {
+            waitForText("Could not join. The password may be wrong, or the answer is not valid.")
+            compose.onAllNodes(hasSetTextAction())[1].performTextClearance()
+            typeInto(1, retryWith)
+            click("Ask to join")
+        }
         waitForText("Paired Note")
     }
 }

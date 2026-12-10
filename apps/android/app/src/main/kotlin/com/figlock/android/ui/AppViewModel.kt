@@ -260,6 +260,13 @@ class AppViewModel(
             problem = Problem.InvalidCode
             return
         }
+        val kept = pairing
+        if (kept != null) {
+            clearProblem()
+            pollJob?.cancel()
+            pollJob = viewModelScope.launch { finishPairing(kept) }
+            return
+        }
         busy = true
         clearProblem()
         viewModelScope.launch {
@@ -283,7 +290,15 @@ class AppViewModel(
         pollJob =
             viewModelScope.launch {
                 while (true) {
-                    val answered = withContext(worker) { runCatching { waiting.answered() }.getOrDefault(false) }
+                    val check = withContext(worker) { runCatching { waiting.answered() } }
+                    val signedOut = (check.exceptionOrNull() as? OpenException)?.failure == OpenFailure.SignIn
+                    if (signedOut) {
+                        pairing = null
+                        screen = Screen.PairCode
+                        problem = Problem.DriveSignInNeeded
+                        return@launch
+                    }
+                    val answered = check.getOrDefault(false)
                     if (answered) {
                         finishPairing(waiting)
                         return@launch
@@ -299,9 +314,10 @@ class AppViewModel(
         val failure = joined.exceptionOrNull()
         if (failure != null) {
             busy = false
-            pairing = null
+            val reason = (failure as? OpenException)?.failure ?: OpenFailure.Failed
+            if (reason != OpenFailure.JoinFailed) pairing = null
             screen = Screen.PairCode
-            problem = openProblem((failure as? OpenException)?.failure ?: OpenFailure.Failed)
+            problem = openProblem(reason)
             return
         }
         val opened = withContext(worker) { runCatching { vault.unlock(password) } }.getOrNull()
@@ -349,9 +365,11 @@ class AppViewModel(
     }
 
     fun back() {
+        if (busy) return
         clearProblem()
         when (screen) {
             Screen.PairCode -> {
+                pairing = null
                 codeInput = ""
                 passwordInput.clearText()
                 screen = Screen.Existing
