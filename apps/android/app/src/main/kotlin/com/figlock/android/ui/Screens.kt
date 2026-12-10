@@ -274,6 +274,9 @@ fun ExistingScreen(model: AppViewModel) {
         }
         if (model.busy) BusyRow(stringResource(R.string.working_existing))
         model.problem?.let { ErrorText(problemText(it)) }
+        if (model.problem == Problem.NoVaultInDrive && model.signedInToDrive) {
+            PrimaryButton(stringResource(R.string.existing_create_here), model::createInDrive)
+        }
         TextButton(onClick = model::back, enabled = !model.busy) { Text(stringResource(R.string.action_back)) }
     }
 }

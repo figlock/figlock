@@ -42,6 +42,7 @@ open class AppFlowTest {
     @Before
     fun cleanPhone() {
         app.vault.remove()
+        app.syncSettings.driveEnabled = false
         app.throttleStore.save(PasswordThrottle())
     }
 
@@ -49,6 +50,7 @@ open class AppFlowTest {
     fun tidy() {
         scenario?.close()
         app.vault.remove()
+        app.syncSettings.driveEnabled = false
         app.throttleStore.save(PasswordThrottle())
     }
 
@@ -83,6 +85,11 @@ open class AppFlowTest {
     protected fun createVault(password: String): String {
         waitForText("Create a vault")
         click("Create a vault")
+        return finishCreation(password)
+    }
+
+    /** From the password screen of onboarding to the open vault; returns the Secret Key. */
+    protected fun finishCreation(password: String): String {
         typeInto(0, password)
         typeInto(1, password)
         click("Continue")

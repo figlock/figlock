@@ -21,6 +21,8 @@ import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
 import com.figlock.android.vault.SecretReveal
+import com.figlock.android.vault.SyncProblem
+import com.figlock.android.vault.SyncResult
 import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.UnlockException
 import com.figlock.android.vault.UnlockFailure
@@ -28,6 +30,7 @@ import com.figlock.android.vault.VaultBrowser
 import com.figlock.android.vault.VaultEditor
 import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
+import com.figlock.android.vault.VaultSync
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +38,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.inviteCodeIsValid
+import uniffi.figlock_ffi.syncBackoffSecs
+import uniffi.figlock_ffi.syncIntervalSecs
+
+/** The one line under the vault title that says how syncing stands. */
+enum class SyncLine { None, Syncing, Synced, Offline, Attention }
 
 /** The screens of onboarding and unlock (ADR-0055 decision 8). */
 enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, PairCode, PairWait, Unlock, Home }
@@ -74,6 +82,7 @@ class AppViewModel(
     private val throttleStore: ThrottleStore,
     val copier: ClipboardCopier,
     private val drive: DriveAccess,
+    private val sync: VaultSync,
     private val clock: () -> Long = System::currentTimeMillis,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -134,6 +143,24 @@ class AppViewModel(
     private var pairing: Pairing? = null
     private var pollJob: Job? = null
 
+    /** How syncing with Google Drive stands, for the line under the vault title. */
+    var syncLine by mutableStateOf(SyncLine.None)
+        private set
+    var syncProblem by mutableStateOf<SyncProblem?>(null)
+        private set
+
+    /** True when the vault is kept in Google Drive. */
+    val syncEnabled: Boolean get() = sync.enabled
+
+    /** The person chose "create a new vault and keep it in this Google Drive". */
+    var keepInDrive by mutableStateOf(false)
+        private set
+    private var syncRunning = false
+    private var syncAgain = false
+    private var syncJob: Job? = null
+    private var autoSyncJob: Job? = null
+    private var failures = 0
+
     private var editor: VaultEditor? = null
     private var pending: PendingVault? = null
     private var session: VaultSession? = null
@@ -169,6 +196,9 @@ class AppViewModel(
         screen = Screen.Existing
         if (drive.signedIn) lookInDrive()
     }
+
+    /** True when the person is signed in to Google, so a missing vault can be made right there. */
+    val signedInToDrive: Boolean get() = drive.signedIn
 
     /** True in a build that has a Google client id; without one the screen says so instead of opening a browser. */
     val driveConfigured: Boolean get() = drive.configured
@@ -234,6 +264,7 @@ class AppViewModel(
             val failure = outcome.exceptionOrNull()
             if (failure == null) {
                 foundInDrive = false
+                sync.enabled = true
                 throttle = withContext(worker) { throttleStore.load() }
                 needsSecretKey = true
                 typedSecretKey = ""
@@ -242,6 +273,88 @@ class AppViewModel(
                 problem = openProblem((failure as? OpenException)?.failure ?: OpenFailure.Failed)
             }
         }
+    }
+
+    /** No vault in Drive: make a new one here and keep it in this Drive. */
+    fun createInDrive() {
+        keepInDrive = true
+        beginCreation()
+    }
+
+    /** Sign in to Google from the vault screen, to turn Drive sync on. */
+    fun turnOnDriveSync(result: android.content.Intent?) {
+        drive.complete(result) { failure ->
+            if (failure == null) {
+                sync.enabled = true
+                syncProblem = null
+                requestSync()
+            } else {
+                syncLine = SyncLine.Attention
+                syncProblem = SyncProblem.SignIn
+            }
+        }
+    }
+
+    /** The intent for [turnOnDriveSync], or null when the build has no Google client. */
+    fun driveSignInIntentForSync(): android.content.Intent? =
+        if (drive.configured) drive.authorizationIntent() else null
+
+    /** Mirror the vault with Drive now, or as soon as the sync that is running ends. */
+    fun requestSync(confirmReupload: Boolean = false) {
+        if (!sync.enabled || session == null) return
+        if (syncRunning) {
+            syncAgain = true
+            return
+        }
+        syncRunning = true
+        syncJob =
+            viewModelScope.launch {
+                syncLine = SyncLine.Syncing
+                var again: Boolean
+                var confirm = confirmReupload
+                do {
+                    syncAgain = false
+                    val result = withContext(worker) { sync.run(confirm) }
+                    confirm = false
+                    again = syncAgain
+                    applySyncResult(result)
+                } while (again && session != null)
+                syncRunning = false
+            }
+    }
+
+    private suspend fun applySyncResult(result: SyncResult) {
+        when (result) {
+            is SyncResult.Done -> {
+                failures = 0
+                syncProblem = null
+                if (result.pulled > 0) browser?.reload()
+                syncLine = SyncLine.Synced
+                viewModelScope.launch {
+                    kotlinx.coroutines.delay(SYNCED_VISIBLE_MS)
+                    if (syncLine == SyncLine.Synced && !syncRunning) syncLine = SyncLine.None
+                }
+            }
+
+            is SyncResult.Problem -> {
+                failures++
+                syncProblem = result.problem
+                syncLine = if (result.problem == SyncProblem.Offline) SyncLine.Offline else SyncLine.Attention
+            }
+        }
+    }
+
+    /** Sync again every few minutes while the vault is open, backing off after failures. */
+    private fun startAutoSync() {
+        autoSyncJob?.cancel()
+        autoSyncJob =
+            viewModelScope.launch {
+                while (true) {
+                    val wait = if (failures == 0) syncIntervalSecs() else syncBackoffSecs((failures - 1).toUInt())
+                    kotlinx.coroutines.delay(wait.toLong() * 1000)
+                    requestSync()
+                }
+            }
     }
 
     /** From the found vault to joining it with a code shown on a trusted device. */
@@ -320,6 +433,7 @@ class AppViewModel(
             problem = openProblem(reason)
             return
         }
+        sync.enabled = true
         val opened = withContext(worker) { runCatching { vault.unlock(password) } }.getOrNull()
         busy = false
         pairing = null
@@ -380,6 +494,7 @@ class AppViewModel(
             }
 
             Screen.CreatePassword, Screen.Existing -> {
+                keepInDrive = false
                 foundInDrive = false
                 screen = Screen.Welcome
             }
@@ -448,6 +563,8 @@ class AppViewModel(
             } else {
                 pending = null
                 clearSecrets()
+                if (keepInDrive) sync.enabled = true
+                keepInDrive = false
                 openVault(opened)
             }
         }
@@ -506,9 +623,17 @@ class AppViewModel(
         session = opened
         val opening = VaultBrowser(opened, vault.log())
         browser = opening
-        editor = vault.editor(opened, opening::didWrite)
+        editor =
+            vault.editor(opened) { path ->
+                opening.didWrite(path)
+                requestSync()
+            }
         screen = Screen.Home
         reloadJob = viewModelScope.launch { opening.reload() }
+        if (sync.enabled) {
+            requestSync()
+            startAutoSync()
+        }
     }
 
     fun pickKind(picking: Boolean) {
@@ -652,6 +777,10 @@ class AppViewModel(
     }
 
     private fun closeSession() {
+        autoSyncJob?.cancel()
+        syncJob?.cancel()
+        syncRunning = false
+        syncLine = SyncLine.None
         reloadJob?.cancel()
         reloadJob = null
         session?.close()
@@ -668,3 +797,6 @@ class AppViewModel(
 
 /** How often a join in progress looks for the trusted device's answer. */
 private const val POLL_MS = 3_000L
+
+/** How long "Synced" stays on screen after a sync finished. */
+private const val SYNCED_VISIBLE_MS = 3_000L

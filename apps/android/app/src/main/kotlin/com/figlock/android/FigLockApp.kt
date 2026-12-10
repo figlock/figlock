@@ -9,8 +9,10 @@ import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.vault.KeyKeeper
+import com.figlock.android.vault.SyncSettings
 import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.VaultRepository
+import com.figlock.android.vault.VaultSync
 import java.io.File
 
 /** Process-wide state lives here once the vault session exists (FIG-182). */
@@ -54,6 +56,10 @@ class FigLockApp : Application() {
             deviceName = Build.MODEL ?: "Android",
         )
     }
+
+    /** Whether the vault is kept in Google Drive, and the engine that mirrors the two. */
+    val syncSettings: SyncSettings by lazy { SyncSettings(File(noBackupFilesDir, "sync-settings.properties")) }
+    val sync: VaultSync by lazy { VaultSync(vault, { drive }, syncSettings) }
 
     /** Wrong password guesses, kept across restarts so killing the app does not reset the count. */
     val throttleStore: ThrottleStore by lazy {

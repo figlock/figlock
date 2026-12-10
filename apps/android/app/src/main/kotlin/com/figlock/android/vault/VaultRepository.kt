@@ -283,6 +283,12 @@ class VaultRepository(
         }
     }
 
+    /** This phone's device id in the vault, once it has keys for it. */
+    fun ownDeviceId(): String? {
+        val ready = status() as? VaultStatus.Ready ?: return null
+        return keeper.deviceKeys(ready.vaultId)?.deviceId()
+    }
+
     /** The vault in [remote], or null when it holds none. */
     fun inspect(remote: BlobStoreFfi): VaultIdentity? =
         try {
