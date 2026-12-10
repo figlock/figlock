@@ -64,6 +64,8 @@ fun HomeScreen(model: AppViewModel) {
 @Composable
 fun VaultListScreen(model: AppViewModel) {
     val browser = model.browser ?: return
+    var generating by remember { mutableStateOf(false) }
+    if (generating) GeneratorSheet(copier = model.copier, onDismiss = { generating = false })
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.systemBarsPadding().imePadding()) {
             Row(
@@ -72,7 +74,10 @@ fun VaultListScreen(model: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(stringResource(R.string.vault_title), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onClick = model::lock) { Text(stringResource(R.string.vault_lock)) }
+                Row {
+                    TextButton(onClick = { generating = true }) { Text(stringResource(R.string.generator_title)) }
+                    TextButton(onClick = model::lock) { Text(stringResource(R.string.vault_lock)) }
+                }
             }
             OutlinedTextField(
                 value = browser.query,

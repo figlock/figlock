@@ -119,11 +119,13 @@ fun PasswordField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     revealable: Boolean = true,
+    supporting: String? = null,
 ) {
     var shown by remember { mutableStateOf(false) }
     OutlinedSecureTextField(
         state = state,
         label = { Text(label) },
+        supportingText = supporting?.let { { Text(it) } },
         modifier = modifier.fillMaxWidth(),
         textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
