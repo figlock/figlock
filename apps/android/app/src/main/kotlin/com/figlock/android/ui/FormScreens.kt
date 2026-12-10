@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -468,7 +469,10 @@ fun KindPicker(model: AppViewModel) {
         text = {
             Column {
                 ADDABLE_KINDS.forEach { kind ->
-                    TextButton(onClick = { model.startNew(kind) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(
+                        onClick = { model.startNew(kind) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
                         Text(kind.displayName, modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -483,7 +487,8 @@ fun KindPicker(model: AppViewModel) {
     )
 }
 
-private val ADDABLE_KINDS = listOf(ItemKind.Login, ItemKind.Token, ItemKind.Note, ItemKind.Env, ItemKind.Ssh)
+private val ADDABLE_KINDS =
+    listOf(ItemKind.Login, ItemKind.Token, ItemKind.Note, ItemKind.Env, ItemKind.Ssh, ItemKind.Document)
 
 @Composable
 fun DeleteDialog(model: AppViewModel) {

@@ -1,0 +1,65 @@
+package com.figlock.android.ui
+
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Test
+
+/**
+ * Walks the screens with the Android accessibility checks on (touch target size, labels, contrast, duplicate
+ * descriptions). The checks run on the screen at every action, so a screen that fails them fails the test with the
+ * check's own message.
+ */
+class AccessibilityTest : AppFlowTest() {
+    private fun clickScrolling(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
+    @Test
+    fun everyScreenPassesTheAccessibilityChecks() {
+        launch()
+        compose.enableAccessibilityChecks()
+        waitForText("Create a vault")
+        createVault("generated password a11y")
+        // The editor, with the generator.
+        click("Add item")
+        waitForText("What do you want to add?")
+        click("Password")
+        waitForText("New Password")
+        typeInto(0, "Accessible Login")
+        typeInto(1, "ada")
+        typeInto(2, "generated-a11y-secret")
+        clickScrolling("Generate a password")
+        waitForText("Use this password")
+        click("Use this password")
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Use this password").fetchSemanticsNodes().isEmpty()
+        }
+        clickScrolling("Save")
+        waitForText("Accessible Login")
+        // The detail and the deleted list.
+        click("Accessible Login")
+        waitForText("Back to the list")
+        click("Show")
+        click("Back to the list")
+        waitForText("Accessible Login")
+        click("Recently deleted")
+        waitForText("Nothing was deleted")
+        click("Back to the list")
+        waitForText("Accessible Login")
+    }
+
+    @Test
+    fun theDocumentFormPassesTheAccessibilityChecks() {
+        launch()
+        compose.enableAccessibilityChecks()
+        createVault("generated password a11y doc")
+        click("Add item")
+        waitForText("What do you want to add?")
+        click("Document")
+        waitForText("Attach a file")
+        typeInto(0, "Scanned Passport")
+        clickScrolling("Cancel")
+        waitForText("No items yet")
+    }
+}
