@@ -1,13 +1,10 @@
 package com.figlock.android.ui
 
-import android.content.Intent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextClearance
-import com.figlock.android.auth.DriveAccess
+import com.figlock.android.FolderDrive
 import com.figlock.android.auth.KeystoreSealer
-import com.figlock.android.auth.SignInFailure
-import com.figlock.android.vault.FileSyncState
 import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.KeyKeeper
@@ -17,9 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import uniffi.figlock_ffi.BlobStoreFfi
-import uniffi.figlock_ffi.FolderStore
-import uniffi.figlock_ffi.SyncStateStore
 import uniffi.figlock_ffi.minimumKdfSettings
 import java.io.File
 
@@ -29,26 +23,7 @@ class OpenExistingFlowTest : AppFlowTest() {
 
     private val password = "generated password drive"
 
-    /** A Drive that is already signed in and holds [folder]. */
-    private inner class FolderDrive(
-        private val folder: File,
-    ) : DriveAccess {
-        override val configured = true
-        override val signedIn = true
-
-        override fun authorizationIntent() = Intent()
-
-        override fun complete(
-            result: Intent?,
-            onDone: (SignInFailure?) -> Unit,
-        ) = onDone(null)
-
-        override fun remote(): BlobStoreFfi = FolderStore.open(folder.also { it.mkdirs() }.path)
-
-        override fun syncState(): SyncStateStore = FileSyncState(File(temp.root, "state.properties"))
-
-        override fun signOut() {}
-    }
+    private fun folderDrive(name: String) = FolderDrive(File(temp.root, name), File(temp.root, "state.properties"))
 
     @After
     fun backToGoogle() = app.overrideDrive(null)
@@ -71,7 +46,7 @@ class OpenExistingFlowTest : AppFlowTest() {
     @Test
     fun aVaultInDriveIsFoundDownloadedAndUnlockedWithThePasswordAndSecretKey() {
         val secretKey = vaultInDrive()
-        app.overrideDrive(FolderDrive(File(temp.root, "drive")))
+        app.overrideDrive(folderDrive("drive"))
         launch()
         waitForText("Open an existing vault")
         click("Open an existing vault")
@@ -86,7 +61,7 @@ class OpenExistingFlowTest : AppFlowTest() {
 
     @Test
     fun storageWithoutAVaultSaysSoAndGoesBack() {
-        app.overrideDrive(FolderDrive(File(temp.root, "empty-drive")))
+        app.overrideDrive(folderDrive("empty-drive"))
         launch()
         waitForText("Open an existing vault")
         click("Open an existing vault")
@@ -124,7 +99,7 @@ class OpenExistingFlowTest : AppFlowTest() {
         val remote = source.openStore()
         val invite = session.createInvite(System.currentTimeMillis().toULong())
         remote.putNew(invite.inv.path, invite.inv.bytes)
-        app.overrideDrive(FolderDrive(File(temp.root, "drive")))
+        app.overrideDrive(folderDrive("drive"))
         launch()
         waitForText("Open an existing vault")
         click("Open an existing vault")
@@ -149,5 +124,19 @@ class OpenExistingFlowTest : AppFlowTest() {
             click("Ask to join")
         }
         waitForText("Paired Note")
+    }
+
+    @Test
+    fun aNewVaultCreatedFromAnEmptyDriveIsUploadedThere() {
+        app.overrideDrive(folderDrive("new-drive"))
+        launch()
+        waitForText("Open an existing vault")
+        click("Open an existing vault")
+        waitForText("found no vault in that Google Drive")
+        click("Create a new vault and keep it in this Drive")
+        waitForText("Choose a password")
+        finishCreation(password)
+        compose.waitUntil(60_000) { File(temp.root, "new-drive/vault.json").exists() }
+        assertTrue(app.syncSettings.driveEnabled)
     }
 }

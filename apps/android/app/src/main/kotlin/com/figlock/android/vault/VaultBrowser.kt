@@ -55,9 +55,10 @@ class VaultBrowser(
         try {
             val loaded =
                 withContext(worker) {
-                    val report = log.apply(session, applied, clock)
+                    // Devices first: the ops of a phone that joined elsewhere only verify once its record is known.
                     log.vaultJson()?.let { json -> bestEffort { session.noteVaultJson(json) } }
                     log.learnDevices(session)
+                    val report = log.apply(session, applied, clock)
                     report.failed to read()
                 }
             loadFailures = loaded.first

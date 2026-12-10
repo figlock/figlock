@@ -1,5 +1,7 @@
 package com.figlock.android.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
 import com.figlock.android.theme.FigLock
+import com.figlock.android.vault.SyncProblem
 import com.figlock.android.vault.VaultItem
 
 /** The unlocked vault: the list, or one item's detail. */
@@ -79,6 +82,7 @@ fun VaultListScreen(model: AppViewModel) {
                     TextButton(onClick = model::lock) { Text(stringResource(R.string.vault_lock)) }
                 }
             }
+            SyncStatus(model)
             OutlinedTextField(
                 value = browser.query,
                 onValueChange = model::search,
@@ -339,3 +343,78 @@ private fun CopiedNote() {
 }
 
 private const val HIDDEN_SECRET = "••••••••••••"
+
+/** The line under the title: how syncing stands, with the one action it may need. Nothing when there is nothing to say. */
+@Composable
+private fun SyncStatus(model: AppViewModel) {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            model.turnOnDriveSync(result.data)
+        }
+    val signIn = { model.driveSignInIntentForSync()?.let(launcher::launch) ?: Unit }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val muted = MaterialTheme.typography.bodySmall
+        when {
+            !model.syncEnabled -> {
+                if (model.driveSignInIntentForSync() != null) {
+                    TextButton(onClick = { signIn() }) { Text(stringResource(R.string.sync_turn_on)) }
+                }
+            }
+
+            model.syncLine == SyncLine.Syncing -> {
+                Text(stringResource(R.string.sync_syncing), style = muted)
+            }
+
+            model.syncLine == SyncLine.Synced -> {
+                Text(stringResource(R.string.sync_synced), style = muted, color = FigLock.colors.success)
+            }
+
+            model.syncLine == SyncLine.Offline -> {
+                Text(stringResource(R.string.sync_offline), style = muted)
+            }
+
+            model.syncLine == SyncLine.Attention -> {
+                val (text, action, onAction) =
+                    when (model.syncProblem) {
+                        SyncProblem.SignIn -> {
+                            Triple(R.string.sync_sign_in_again, R.string.sync_sign_in_action, signIn)
+                        }
+
+                        SyncProblem.RemoteLost -> {
+                            Triple(
+                                R.string.sync_remote_lost,
+                                R.string.sync_upload_again,
+                            ) { model.requestSync(true) }
+                        }
+
+                        SyncProblem.ForeignVault -> {
+                            Triple(R.string.sync_foreign, null, null)
+                        }
+
+                        SyncProblem.Damaged -> {
+                            Triple(R.string.sync_damaged, null, null)
+                        }
+
+                        else -> {
+                            Triple(R.string.sync_failed, null, null)
+                        }
+                    }
+                Text(
+                    stringResource(text),
+                    style = muted,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
+                )
+                if (action != null &&
+                    onAction != null
+                ) {
+                    TextButton(onClick = { onAction() }) { Text(stringResource(action)) }
+                }
+            }
+        }
+    }
+}
