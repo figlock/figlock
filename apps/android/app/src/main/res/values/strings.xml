@@ -5,6 +5,13 @@
     <string name="welcome_title">FigLock</string>
     <string name="welcome_subtitle">Your passwords and secrets, encrypted on this phone and in your own Google Drive.</string>
     <string name="welcome_create">Create a vault</string>
+    <string name="welcome_existing">Open an existing vault</string>
+    <string name="existing_title">Open your vault</string>
+    <string name="existing_subtitle">Sign in to the Google Drive that holds your FigLock vault. FigLock only sees its own folder there.</string>
+    <string name="existing_sign_in">Sign in to Google Drive</string>
+    <string name="existing_found">FigLock found your vault in Google Drive.</string>
+    <string name="existing_open">Open this vault</string>
+    <string name="working_existing">Working</string>
 
     <!-- Shared -->
     <string name="action_continue">Continue</string>
@@ -192,5 +199,16 @@
     <string name="problem_wrong_credentials">That password or Secret Key is not right.</string>
     <string name="problem_secret_key_needed" tools:ignore="Typos">Type your Secret Key. It starts with FL1-.</string>
     <string name="problem_unreadable">FigLock could not read the vault on this phone.</string>
+    <string name="problem_drive_not_configured">Google sign-in is not set up in this build yet.</string>
+    <string name="problem_sign_in_cancelled">Sign-in was cancelled.</string>
+    <string name="problem_sign_in_denied">Google was not given permission. Sign in again and allow FigLock to keep its vault in your Drive.</string>
+    <string name="problem_sign_in_rejected">Google does not recognise this build of FigLock as a sign-in client.</string>
+    <string name="problem_sign_in_no_refresh">Google did not let FigLock stay signed in. Remove FigLock under your Google account\'s third-party access, then try again.</string>
+    <string name="problem_sign_in_broader">Google offered more access than FigLock asked for, so FigLock refused it. Try again.</string>
+    <string name="problem_drive_unavailable">FigLock could not reach Google Drive. Check your connection and try again.</string>
+    <string name="problem_no_vault_in_drive">FigLock found no vault in that Google Drive.</string>
+    <string name="problem_drive_sign_in_needed">Google Drive refused the sign-in. Sign in again.</string>
+    <string name="problem_drive_damaged">The vault file in Google Drive is damaged.</string>
+    <string name="problem_could_not_open">FigLock could not open that vault. Try again.</string>
     <string name="problem_paused">Entry is paused. Wait a moment and try again.</string>
 </resources>

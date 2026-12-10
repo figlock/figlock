@@ -2,10 +2,15 @@ package com.figlock.android.vault
 
 import uniffi.figlock_ffi.BlobStoreFfi
 import uniffi.figlock_ffi.CreatedVault
+import uniffi.figlock_ffi.DeviceKeysHandle
 import uniffi.figlock_ffi.FigLockException
 import uniffi.figlock_ffi.FolderStore
 import uniffi.figlock_ffi.KdfSettings
 import uniffi.figlock_ffi.StoreFailure
+import uniffi.figlock_ffi.SyncEngine
+import uniffi.figlock_ffi.SyncFailure
+import uniffi.figlock_ffi.SyncStateStore
+import uniffi.figlock_ffi.VaultIdentity
 import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.createVault
 import uniffi.figlock_ffi.defaultKdfSettings
@@ -34,6 +39,30 @@ enum class UnlockFailure {
     /** A stored file could not be read. */
     Unreadable,
 }
+
+/** Why opening a vault from storage did not work. The screens word each case. */
+enum class OpenFailure {
+    /** The storage holds no FigLock vault. */
+    NoVault,
+
+    /** Google refused the token, or the person has to sign in again. */
+    SignIn,
+
+    /** The storage could not be reached. */
+    Offline,
+
+    /** The vault file is damaged. */
+    Damaged,
+
+    /** This phone already has a vault; opening does not replace it. */
+    AlreadyHasVault,
+
+    Failed,
+}
+
+class OpenException(
+    val failure: OpenFailure,
+) : Exception(failure.name)
 
 class UnlockException(
     val failure: UnlockFailure,
@@ -160,6 +189,58 @@ class VaultRepository(
             }
         }
         return outcome.session
+    }
+
+    /** The vault in [remote], or null when it holds none. */
+    fun inspect(remote: BlobStoreFfi): VaultIdentity? =
+        try {
+            vaultIdentity(remote.get(VAULT_JSON))
+        } catch (_: StoreFailure.NotFound) {
+            null
+        } catch (_: StoreFailure.Unauthorized) {
+            throw OpenException(OpenFailure.SignIn)
+        } catch (_: StoreFailure.Unavailable) {
+            throw OpenException(OpenFailure.Offline)
+        } catch (_: SyncFailure.Damaged) {
+            throw OpenException(OpenFailure.Damaged)
+        } catch (_: StoreFailure) {
+            throw OpenException(OpenFailure.Failed)
+        } catch (_: SyncFailure) {
+            throw OpenException(OpenFailure.Failed)
+        }
+
+    /**
+     * Download the vault in [remote] into this phone and give the phone its own device keys. The person then unlocks
+     * with the password and the Secret Key; that unlock adds this device's record. Nothing stays behind when a step
+     * fails. Call from a background thread.
+     */
+    fun openFromRemote(
+        remote: BlobStoreFfi,
+        state: SyncStateStore,
+    ) {
+        if (status() is VaultStatus.Ready) throw OpenException(OpenFailure.AlreadyHasVault)
+        val found = inspect(remote) ?: throw OpenException(OpenFailure.NoVault)
+        var stored = false
+        try {
+            SyncEngine(openStore(), remote, state, WallClock, null).openFromRemote()
+            val ready = status() as? VaultStatus.Ready
+            if (ready == null || ready.vaultId != found.vaultId) throw OpenException(OpenFailure.Failed)
+            keeper.saveDeviceKeys(DeviceKeysHandle.generate(), ready.vaultId)
+            stored = true
+        } catch (failure: Exception) {
+            throw when (failure) {
+                is OpenException -> failure
+                is SyncFailure.SignIn -> OpenException(OpenFailure.SignIn)
+                is SyncFailure.Offline -> OpenException(OpenFailure.Offline)
+                is SyncFailure.Damaged -> OpenException(OpenFailure.Damaged)
+                else -> OpenException(OpenFailure.Failed)
+            }
+        } finally {
+            if (!stored) {
+                keeper.removeEverything()
+                folder.deleteRecursively()
+            }
+        }
     }
 
     /** Remove the vault and this phone's keys for it (sign out of the vault, or an undone onboarding). */

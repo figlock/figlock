@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as FigLockApp
-                AppViewModel(app.vault, app.throttleStore, ClipboardCopier(SystemClipboard(app)))
+                AppViewModel(app.vault, app.throttleStore, ClipboardCopier(SystemClipboard(app)), app.drive)
             }
         }
     }
