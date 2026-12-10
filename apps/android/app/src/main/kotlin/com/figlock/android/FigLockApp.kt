@@ -9,6 +9,7 @@ import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.vault.KeyKeeper
+import com.figlock.android.vault.SyncScheduler
 import com.figlock.android.vault.SyncSettings
 import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.VaultRepository
@@ -59,7 +60,22 @@ class FigLockApp : Application() {
 
     /** Whether the vault is kept in Google Drive, and the engine that mirrors the two. */
     val syncSettings: SyncSettings by lazy { SyncSettings(File(noBackupFilesDir, "sync-settings.properties")) }
-    val sync: VaultSync by lazy { VaultSync(vault, { drive }, syncSettings) }
+    val syncScheduler: SyncScheduler by lazy { SyncScheduler(this) }
+    val sync: VaultSync by lazy {
+        VaultSync(
+            vault,
+            { drive },
+            syncSettings,
+            onEnabledChanged = { on -> if (on) syncScheduler.ensurePeriodic() else syncScheduler.cancel() },
+            onChange = syncScheduler::pushSoon,
+        )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // A phone that keeps its vault in Drive keeps syncing in the background, also after a restart or an update.
+        if (syncSettings.driveEnabled) syncScheduler.ensurePeriodic()
+    }
 
     /** Wrong password guesses, kept across restarts so killing the app does not reset the count. */
     val throttleStore: ThrottleStore by lazy {

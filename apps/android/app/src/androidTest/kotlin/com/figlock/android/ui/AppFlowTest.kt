@@ -42,7 +42,7 @@ open class AppFlowTest {
     @Before
     fun cleanPhone() {
         app.vault.remove()
-        app.syncSettings.driveEnabled = false
+        app.sync.enabled = false
         app.throttleStore.save(PasswordThrottle())
     }
 
@@ -50,7 +50,7 @@ open class AppFlowTest {
     fun tidy() {
         scenario?.close()
         app.vault.remove()
-        app.syncSettings.driveEnabled = false
+        app.sync.enabled = false
         app.throttleStore.save(PasswordThrottle())
     }
 

@@ -73,18 +73,30 @@ class VaultSync(
     private val repository: VaultRepository,
     private val drive: () -> DriveAccess,
     private val settings: SyncSettings,
+    /** Told when Drive sync is turned on or off, to schedule or cancel the background sync. */
+    private val onEnabledChanged: (Boolean) -> Unit = {},
+    /** Told when a local change should reach Drive soon, even if the app is closed first. */
+    private val onChange: () -> Unit = {},
 ) {
     var enabled: Boolean
         get() = settings.driveEnabled
         set(value) {
             settings.driveEnabled = value
+            onEnabledChanged(value)
         }
+
+    /** The vault changed on this phone. */
+    fun noteChange() {
+        if (enabled) onChange()
+    }
 
     /** True once the person has signed in to Google, so "turn on" has something to turn on. */
     val signedIn: Boolean get() = drive().signedIn
 
     /** [confirmReupload] is the person's yes to uploading everything again after Drive lost the vault. */
-    fun run(confirmReupload: Boolean = false): SyncResult {
+    fun run(confirmReupload: Boolean = false): SyncResult = synchronized(RUNNING) { runNow(confirmReupload) }
+
+    private fun runNow(confirmReupload: Boolean): SyncResult {
         if (!settings.driveEnabled) return SyncResult.Problem(SyncProblem.Failed)
         val access = drive()
         if (!access.signedIn) return SyncResult.Problem(SyncProblem.SignIn)
@@ -119,5 +131,10 @@ class VaultSync(
         } catch (unexpected: Exception) {
             SyncResult.Problem(SyncProblem.Failed)
         }
+    }
+
+    private companion object {
+        /** One sync at a time in this process: the app's own and the background one never run together. */
+        val RUNNING = Any()
     }
 }
