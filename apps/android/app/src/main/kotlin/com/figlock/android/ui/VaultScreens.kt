@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,7 +50,15 @@ import com.figlock.android.vault.VaultItem
 @Composable
 fun HomeScreen(model: AppViewModel) {
     val selected = model.selectedId?.let { id -> model.browser?.item(id) }
-    if (selected != null) ItemDetailScreen(model, selected) else VaultListScreen(model)
+    val draft = model.draft
+    when {
+        draft != null -> ItemFormScreen(model, draft)
+        model.showingDeleted -> DeletedScreen(model)
+        selected != null -> ItemDetailScreen(model, selected)
+        else -> VaultListScreen(model)
+    }
+    if (model.pickingKind) KindPicker(model)
+    if (model.confirmingDelete) DeleteDialog(model)
 }
 
 @Composable
@@ -82,6 +91,18 @@ fun VaultListScreen(model: AppViewModel) {
                     },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = { model.pickKind(true) }) { Text(stringResource(R.string.vault_add)) }
+                TextButton(
+                    onClick = { model.showDeleted(true) },
+                ) { Text(stringResource(R.string.vault_recently_deleted)) }
+            }
+            model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
+            if (browser.loadError) ErrorText(stringResource(R.string.vault_load_error))
             if (browser.damaged > 0) {
                 ErrorText(pluralStringResource(R.plurals.vault_damaged, browser.damaged, browser.damaged))
             }
@@ -211,6 +232,14 @@ fun ItemDetailScreen(
                     onToggle = { if (shown == null) reveal.show(field) else reveal.hide(field) },
                     onCopy = { reveal.valueForCopy(field)?.let { copier.copy(it, item.id + field) } },
                 )
+            }
+            model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(onClick = model::startEdit) { Text(stringResource(R.string.detail_edit)) }
+                TextButton(onClick = { model.askDelete(true) }) { Text(stringResource(R.string.detail_delete)) }
             }
             if (item.tags.isNotEmpty()) {
                 Text(

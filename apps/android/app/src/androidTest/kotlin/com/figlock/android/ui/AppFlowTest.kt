@@ -3,6 +3,7 @@ package com.figlock.android.ui
 import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -10,9 +11,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.figlock.android.FigLockApp
@@ -57,8 +60,16 @@ open class AppFlowTest {
     protected fun waitForText(
         text: String,
         timeoutMs: Long = 90_000,
-    ) = compose.waitUntil(timeoutMs) {
-        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    ) {
+        try {
+            compose.waitUntil(
+                timeoutMs,
+            ) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            // Say what the screen showed, so a failure on a build machine can be read without a device.
+            val screen = runCatching { compose.onRoot().printToString(maxDepth = 12) }.getOrDefault("(no screen)")
+            throw AssertionError("Waited for \"$text\" but the screen shows:\n$screen", timeout)
+        }
     }
 
     protected fun typeInto(

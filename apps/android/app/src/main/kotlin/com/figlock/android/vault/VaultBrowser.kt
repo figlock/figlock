@@ -23,12 +23,20 @@ class VaultBrowser(
     var visible by mutableStateOf<List<VaultItem>>(emptyList())
         private set
 
+    /** Deleted items, most recently changed first, for "Recently deleted". */
+    var deleted by mutableStateOf<List<VaultItem>>(emptyList())
+        private set
+
     /** Ids of items that failed to decrypt: shown as damaged, never dropped. */
     var damaged by mutableStateOf(0)
         private set
 
     /** Op files that could not be applied, by path. */
     var loadFailures by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** True when a load failed (a storage error, or the vault was locked while it ran). */
+    var loadError by mutableStateOf(false)
         private set
 
     /** True until the first load finishes, so the list does not flash its empty state. */
@@ -44,30 +52,61 @@ class VaultBrowser(
 
     /** Read new op files, then the item list, then build the search index, off the main thread. */
     suspend fun reload() {
-        val loaded =
-            try {
+        try {
+            val loaded =
                 withContext(worker) {
                     val report = log.apply(session, applied, clock)
                     log.vaultJson()?.let { json -> bestEffort { session.noteVaultJson(json) } }
                     log.learnDevices(session)
-                    val listing = session.items(false)
-                    // Building the index is the slow part of the first search; do it now.
-                    bestEffort { session.search("", clock().toULong(), 1u) }
-                    Triple(report.failed, listing.items.map(VaultItem::of), listing.corruptIds.size)
+                    report.failed to read()
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                loadFailures = listOf("The vault could not be read (${e::class.java.simpleName})")
-                loading = false
-                return
-            }
-        loadFailures = loaded.first
-        all = loaded.second.sortedByDescending { it.updatedMs }
-        byId = all.associateBy { it.id }
-        damaged = loaded.third
-        loading = false
+            loadFailures = loaded.first
+            take(loaded.second)
+            loadError = false
+        } catch (_: Exception) {
+            // A storage error, or the vault was locked while this ran: say so, keep what the list already shows.
+            loadError = true
+        } finally {
+            loading = false
+        }
         show(query)
+    }
+
+    /** Read the item list again without touching the op files: for after this device's own change. */
+    suspend fun refresh() {
+        try {
+            take(withContext(worker) { read() })
+            loadError = false
+        } catch (_: Exception) {
+            loadError = true
+        }
+        show(query)
+    }
+
+    /** The op file at [path] was written by this device and is already in the session: do not apply it again. */
+    fun didWrite(path: String) {
+        val (device, seq) = VaultLog.parse(path) ?: return
+        if (seq > (applied[device] ?: 0L)) applied[device] = seq
+    }
+
+    private class Listing(
+        val items: List<VaultItem>,
+        val corrupt: Int,
+    )
+
+    private fun read(): Listing {
+        val listing = session.items(true)
+        // Building the index is the slow part of the first search; do it now.
+        bestEffort { session.search("", clock().toULong(), 1u) }
+        return Listing(listing.items.map(VaultItem::of), listing.corruptIds.size)
+    }
+
+    private fun take(listing: Listing) {
+        val newestFirst = listing.items.sortedByDescending { it.updatedMs }
+        all = newestFirst.filterNot { it.isDeleted }
+        deleted = newestFirst.filter { it.isDeleted }
+        byId = newestFirst.associateBy { it.id }
+        damaged = listing.corrupt
     }
 
     /** Show the items that match [text]; an empty query shows every item, most recent first. */

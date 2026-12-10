@@ -8,6 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.figlock.android.vault.ClipboardCopier
+import com.figlock.android.vault.EditException
+import com.figlock.android.vault.EditFailure
+import com.figlock.android.vault.ItemDraft
+import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
@@ -16,6 +20,7 @@ import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.UnlockException
 import com.figlock.android.vault.UnlockFailure
 import com.figlock.android.vault.VaultBrowser
+import com.figlock.android.vault.VaultEditor
 import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
 import kotlinx.coroutines.CoroutineDispatcher
@@ -81,6 +86,23 @@ class AppViewModel(
     var reveal by mutableStateOf<SecretReveal?>(null)
         private set
 
+    /** The item being added or edited, and why the last save did not happen. */
+    var draft by mutableStateOf<ItemDraft?>(null)
+        private set
+    var saveFailure by mutableStateOf<EditFailure?>(null)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+
+    /** Which of the vault's overlays is up: the kind picker, the delete question, or the recently deleted list. */
+    var pickingKind by mutableStateOf(false)
+        private set
+    var confirmingDelete by mutableStateOf(false)
+        private set
+    var showingDeleted by mutableStateOf(false)
+        private set
+
+    private var editor: VaultEditor? = null
     private var pending: PendingVault? = null
     private var session: VaultSession? = null
     private var reloadJob: Job? = null
@@ -242,9 +264,100 @@ class AppViewModel(
         session = opened
         val opening = VaultBrowser(opened, vault.log())
         browser = opening
+        editor = vault.editor(opened, opening::didWrite)
         screen = Screen.Home
         reloadJob = viewModelScope.launch { opening.reload() }
     }
+
+    fun pickKind(picking: Boolean) {
+        pickingKind = picking
+    }
+
+    fun startNew(kind: ItemKind) {
+        pickingKind = false
+        saveFailure = null
+        draft = ItemDraft.new(kind)
+    }
+
+    fun startEdit() {
+        val item = selectedId?.let { browser?.item(it) } ?: return
+        saveFailure = null
+        draft = ItemDraft.editing(item)
+    }
+
+    fun changeDraft(change: (ItemDraft) -> ItemDraft) {
+        draft = draft?.let(change)
+        saveFailure = null
+    }
+
+    fun cancelEdit() {
+        draft = null
+        saveFailure = null
+    }
+
+    /** Write the draft as a new item, or as the changes to the item it edits. */
+    fun save() {
+        val current = draft ?: return
+        val writer = editor ?: return
+        if (saving || current.problem != null) return
+        saving = true
+        saveFailure = null
+        viewModelScope.launch {
+            val result =
+                withContext(
+                    worker,
+                ) { attempt { if (current.isNew) writer.create(current) else writer.update(current) } }
+            saving = false
+            if (result == null) {
+                browser?.refresh()
+                draft = null
+            } else {
+                saveFailure = result
+            }
+        }
+    }
+
+    fun askDelete(asking: Boolean) {
+        if (asking) saveFailure = null
+        confirmingDelete = asking
+    }
+
+    fun confirmDelete() {
+        val id = selectedId ?: return
+        confirmingDelete = false
+        runEdit({ it.delete(id) }) { closeItem() }
+    }
+
+    fun restore(id: String) = runEdit({ it.restore(id) })
+
+    fun showDeleted(showing: Boolean) {
+        saveFailure = null
+        showingDeleted = showing
+    }
+
+    private fun runEdit(
+        change: (VaultEditor) -> Unit,
+        onSuccess: () -> Unit = {},
+    ) {
+        val writer = editor ?: return
+        saveFailure = null
+        viewModelScope.launch {
+            saveFailure = withContext(worker) { attempt { change(writer) } }
+            browser?.refresh()
+            if (saveFailure == null) onSuccess()
+        }
+    }
+
+    /** Run an edit and say how it failed, or null when it worked. */
+    private fun attempt(edit: () -> Unit): EditFailure? =
+        try {
+            edit()
+            null
+        } catch (failure: EditException) {
+            failure.failure
+        } catch (_: Exception) {
+            EditFailure.Rejected
+        }
 
     fun openItem(id: String) {
         val open = session ?: return
@@ -265,6 +378,14 @@ class AppViewModel(
 
     /** Close the vault and ask for the password again. */
     fun lock() {
+        reloadJob?.cancel()
+        reloadJob = null
+        draft = null
+        saveFailure = null
+        pickingKind = false
+        confirmingDelete = false
+        showingDeleted = false
+        editor = null
         closeItem()
         copier.clearNow()
         browser = null

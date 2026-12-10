@@ -134,6 +134,6 @@ class VaultBrowseTest : AppFlowTest() {
         browser.session.close()
         runBlocking { browser.reload() }
         assertFalse(browser.loading)
-        assertTrue(browser.loadFailures.isNotEmpty())
+        assertTrue(browser.loadError)
     }
 }

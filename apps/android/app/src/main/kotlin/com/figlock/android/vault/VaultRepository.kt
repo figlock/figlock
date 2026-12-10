@@ -101,6 +101,12 @@ class VaultRepository(
         return created.takeSession()
     }
 
+    /** The editor for an open [session]: its changes are written to this phone's vault folder. */
+    fun editor(
+        session: VaultSession,
+        onWritten: (String) -> Unit,
+    ): VaultEditor = VaultEditor(session, openStore(), clock, onWritten)
+
     /** The op files and device records stored beside the vault, for the session to read. */
     fun log(): VaultLog = VaultLog(openStore())
 

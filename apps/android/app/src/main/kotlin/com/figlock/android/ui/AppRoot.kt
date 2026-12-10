@@ -9,7 +9,13 @@ import androidx.compose.runtime.Composable
 fun AppRoot(model: AppViewModel) {
     val screen = model.screen
     BackHandler(enabled = screen in BACKABLE) { model.back() }
-    BackHandler(enabled = screen == Screen.Home && model.selectedId != null) { model.closeItem() }
+    BackHandler(enabled = screen == Screen.Home && model.draft != null) { model.cancelEdit() }
+    BackHandler(
+        enabled = screen == Screen.Home && model.draft == null && model.showingDeleted,
+    ) { model.showDeleted(false) }
+    BackHandler(
+        enabled = screen == Screen.Home && model.draft == null && !model.showingDeleted && model.selectedId != null,
+    ) { model.closeItem() }
     SecureWindow(enabled = screen != Screen.Loading && screen != Screen.Welcome)
     when (screen) {
         Screen.Loading -> PageScaffold(title = "") { CircularProgressIndicator() }
