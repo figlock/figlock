@@ -93,4 +93,45 @@ class OpenExistingFlowTest : AppFlowTest() {
         waitForText("Create a vault")
         assertTrue(compose.onAllNodesWithText("Unlock FigLock").fetchSemanticsNodes().isEmpty())
     }
+
+    @Test
+    fun aPhoneJoinsWithAPairingCodeAndOpensTheVault() {
+        val source =
+            VaultRepository(
+                File(temp.root, "drive"),
+                KeyKeeper(File(temp.root, "source-keys")) { KeystoreSealer("figlock-test-sealer", it) },
+                "Source",
+                kdf = ::minimumKdfSettings,
+            )
+        val pending = source.startCreation(password)
+        val secretKey = pending.secretKeyText()
+        val session = source.commit(pending)
+        source
+            .editor(
+                session,
+            ) {}
+            .create(ItemDraft.new(ItemKind.Note).copy(title = "Paired Note").withValue("body", "x"))
+        val remote = source.openStore()
+        val invite = session.createInvite(System.currentTimeMillis().toULong())
+        remote.putNew(invite.inv.path, invite.inv.bytes)
+        app.overrideDrive(FolderDrive(File(temp.root, "drive")))
+        launch()
+        waitForText("Open an existing vault")
+        click("Open an existing vault")
+        waitForText("FigLock found your vault in Google Drive.")
+        click("Join with a pairing code")
+        waitForText("Pairing code")
+        typeInto(0, invite.code)
+        typeInto(1, password)
+        click("Ask to join")
+        waitForText("Waiting for approval")
+        // The trusted phone sees the request and approves it.
+        val request = remote.get(invite.handle.requestPath())
+        invite.handle.openRequest(request, System.currentTimeMillis().toULong())!!
+        val files = invite.handle.approve(session, secretKey, System.currentTimeMillis().toULong())
+        remote.putReplace(files.record.path, files.record.bytes)
+        remote.putNew(files.response.path, files.response.bytes)
+        files.remove.forEach(remote::delete)
+        waitForText("Paired Note")
+    }
 }
