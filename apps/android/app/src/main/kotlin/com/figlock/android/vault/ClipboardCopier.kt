@@ -6,19 +6,24 @@ import androidx.compose.runtime.setValue
 
 /** The system clipboard, as far as copying a secret needs it. */
 interface ClipboardPort {
-    /** Replace the clipboard with [text], marked sensitive so the system hides it from previews. */
-    fun set(text: String)
+    /** Replace the clipboard with [text], marked sensitive so the system hides it from previews, labelled [tag]. */
+    fun set(
+        text: String,
+        tag: String,
+    )
 
     fun clear()
 
-    /** Call [listener] whenever the clipboard changes, whoever changed it. */
-    fun onChanged(listener: () -> Unit)
+    /** The tag of the clip on the clipboard now, or null when it is empty or cannot be read. */
+    fun currentTag(): String?
 }
 
 /**
  * Copies a value and clears it again 30 seconds later, unless something else was copied in between (ADR-0055
- * decision 7). Android has no clipboard change count, so a change this class did not make is noticed through the
- * system's change listener and leaves the newer copy alone.
+ * decision 7). Android has no clipboard change count, so each copy carries a unique tag in the clip label and the
+ * clear checks it: a readable clip with another tag is the person's newer copy and is left alone. Android 10 and
+ * later block reading the clipboard while the app is not focused, so an unreadable tag clears anyway, because a
+ * secret left on the clipboard is worse than a lost newer copy.
  */
 class ClipboardCopier(
     private val port: ClipboardPort,
@@ -29,14 +34,8 @@ class ClipboardCopier(
         private set
 
     private var cancelClear: (() -> Unit)? = null
-    private var expectingOwnChange = false
-    private var someoneElseCopied = false
-
-    init {
-        port.onChanged {
-            if (expectingOwnChange) expectingOwnChange = false else someoneElseCopied = true
-        }
-    }
+    private var ourTag: String? = null
+    private var counter = 0L
 
     /** Put [text] on the clipboard. [key] names the field for the caption. */
     fun copy(
@@ -44,9 +43,9 @@ class ClipboardCopier(
         key: String,
     ) {
         cancelClear?.invoke()
-        someoneElseCopied = false
-        expectingOwnChange = true
-        port.set(text)
+        val tag = "figlock-${++counter}"
+        ourTag = tag
+        port.set(text, tag)
         copiedKey = key
         cancelClear = scheduler.after(CLEAR_AFTER_MS) { clearNow() }
     }
@@ -55,9 +54,13 @@ class ClipboardCopier(
     fun clearNow() {
         cancelClear?.invoke()
         cancelClear = null
-        if (copiedKey != null && !someoneElseCopied) port.clear()
+        val tag = ourTag
+        if (tag != null) {
+            val current = port.currentTag()
+            if (current == null || current == tag) port.clear()
+        }
+        ourTag = null
         copiedKey = null
-        someoneElseCopied = false
     }
 
     companion object {

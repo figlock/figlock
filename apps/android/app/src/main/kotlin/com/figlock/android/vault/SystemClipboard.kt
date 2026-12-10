@@ -12,8 +12,11 @@ class SystemClipboard(
 ) : ClipboardPort {
     private val manager = context.getSystemService(ClipboardManager::class.java)
 
-    override fun set(text: String) {
-        val clip = ClipData.newPlainText("FigLock", text)
+    override fun set(
+        text: String,
+        tag: String,
+    ) {
+        val clip = ClipData.newPlainText(tag, text)
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
         manager.setPrimaryClip(clip)
     }
@@ -22,7 +25,6 @@ class SystemClipboard(
         manager.clearPrimaryClip()
     }
 
-    override fun onChanged(listener: () -> Unit) {
-        manager.addPrimaryClipChangedListener(listener)
-    }
+    override fun currentTag(): String? =
+        runCatching { manager.primaryClipDescription?.label?.toString() }.getOrNull()
 }

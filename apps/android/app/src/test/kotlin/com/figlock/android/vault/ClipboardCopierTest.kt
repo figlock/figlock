@@ -6,24 +6,29 @@ import org.junit.Test
 
 private class FakeClipboard : ClipboardPort {
     var text: String? = null
-    private val listeners = mutableListOf<() -> Unit>()
+    var tag: String? = null
+    var readable = true
 
-    override fun set(text: String) {
+    override fun set(
+        text: String,
+        tag: String,
+    ) {
         this.text = text
-        listeners.forEach { it() }
+        this.tag = tag
     }
 
     override fun clear() {
         text = null
-        listeners.forEach { it() }
+        tag = null
     }
 
-    override fun onChanged(listener: () -> Unit) {
-        listeners += listener
-    }
+    override fun currentTag(): String? = if (readable) tag else null
 
     /** Another app, or the person, puts something on the clipboard. */
-    fun copiedElsewhere(text: String) = set(text)
+    fun copiedElsewhere(text: String) {
+        this.text = text
+        tag = "someone-else"
+    }
 }
 
 class ClipboardCopierTest {
@@ -61,6 +66,25 @@ class ClipboardCopierTest {
         clock.advance(30_000)
         assertEquals("the person's own text", board.text)
         assertNull(copier.copiedKey)
+    }
+
+    @Test
+    fun anUnreadableClipboardIsClearedAnyway() {
+        copier.copy("generated-value", "row")
+        board.copiedElsewhere("the person's own text")
+        board.readable = false
+        clock.advance(30_000)
+        assertNull(board.text)
+    }
+
+    @Test
+    fun aCopyRightAfterAClearStillGetsItsOwnClear() {
+        copier.copy("one", "a")
+        clock.advance(30_000)
+        copier.copy("two", "b")
+        assertEquals("two", board.text)
+        clock.advance(30_000)
+        assertNull(board.text)
     }
 
     @Test

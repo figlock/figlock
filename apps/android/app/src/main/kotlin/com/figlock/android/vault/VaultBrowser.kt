@@ -3,6 +3,7 @@ package com.figlock.android.vault
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,14 +45,22 @@ class VaultBrowser(
     /** Read new op files, then the item list, then build the search index, off the main thread. */
     suspend fun reload() {
         val loaded =
-            withContext(worker) {
-                val report = log.apply(session, applied, clock)
-                log.vaultJson()?.let { json -> bestEffort { session.noteVaultJson(json) } }
-                log.learnDevices(session)
-                val listing = session.items(false)
-                // Building the index is the slow part of the first search; do it now.
-                bestEffort { session.search("", clock().toULong(), 1u) }
-                Triple(report.failed, listing.items.map(VaultItem::of), listing.corruptIds.size)
+            try {
+                withContext(worker) {
+                    val report = log.apply(session, applied, clock)
+                    log.vaultJson()?.let { json -> bestEffort { session.noteVaultJson(json) } }
+                    log.learnDevices(session)
+                    val listing = session.items(false)
+                    // Building the index is the slow part of the first search; do it now.
+                    bestEffort { session.search("", clock().toULong(), 1u) }
+                    Triple(report.failed, listing.items.map(VaultItem::of), listing.corruptIds.size)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                loadFailures = listOf("The vault could not be read (${e::class.java.simpleName})")
+                loading = false
+                return
             }
         loadFailures = loaded.first
         all = loaded.second.sortedByDescending { it.updatedMs }

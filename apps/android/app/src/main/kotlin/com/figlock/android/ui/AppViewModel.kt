@@ -20,6 +20,7 @@ import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
@@ -82,6 +83,7 @@ class AppViewModel(
 
     private var pending: PendingVault? = null
     private var session: VaultSession? = null
+    private var reloadJob: Job? = null
 
     /** The vault is open. The vault screens (FIG-183) read it from here. */
     val openSession: VaultSession? get() = session
@@ -241,7 +243,7 @@ class AppViewModel(
         val opening = VaultBrowser(opened, vault.log())
         browser = opening
         screen = Screen.Home
-        viewModelScope.launch { opening.reload() }
+        reloadJob = viewModelScope.launch { opening.reload() }
     }
 
     fun openItem(id: String) {
@@ -286,6 +288,8 @@ class AppViewModel(
     }
 
     private fun closeSession() {
+        reloadJob?.cancel()
+        reloadJob = null
         session?.close()
         session = null
     }

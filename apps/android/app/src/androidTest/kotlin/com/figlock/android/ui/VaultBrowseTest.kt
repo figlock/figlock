@@ -126,4 +126,14 @@ class VaultBrowseTest : AppFlowTest() {
         waitForText("Wifi Notes")
         assertFalse(shown("Back to the list"))
     }
+
+    @Test
+    fun aReloadAfterTheSessionIsClosedReportsAFailureInsteadOfThrowing() {
+        unlockedWithThreeItems()
+        val browser = model().browser!!
+        browser.session.close()
+        runBlocking { browser.reload() }
+        assertFalse(browser.loading)
+        assertTrue(browser.loadFailures.isNotEmpty())
+    }
 }
