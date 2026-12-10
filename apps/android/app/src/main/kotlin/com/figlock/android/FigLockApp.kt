@@ -3,6 +3,8 @@ package com.figlock.android
 import android.app.Application
 import android.os.Build
 import com.figlock.android.auth.AuthStateStore
+import com.figlock.android.auth.DriveAccess
+import com.figlock.android.auth.GoogleDrive
 import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
@@ -23,6 +25,24 @@ class FigLockApp : Application() {
                     File(noBackupFilesDir, "google-auth.bin"),
                     KeystoreSealer(WRAP_ALIAS, "google-auth"),
                 ),
+        )
+    }
+
+    /** Google Drive as the place to open a vault from. Tests replace it with a folder before the activity starts. */
+    val drive: DriveAccess get() = driveOverride ?: googleDrive
+
+    /** Use [access] instead of Google Drive, or Google Drive again with null. For tests. */
+    fun overrideDrive(access: DriveAccess?) {
+        driveOverride = access
+    }
+
+    private var driveOverride: DriveAccess? = null
+    private val googleDrive: DriveAccess by lazy {
+        GoogleDrive(
+            googleSession,
+            BuildConfig.GOOGLE_CLIENT_ID,
+            File(noBackupFilesDir, "drive-index.json"),
+            File(noBackupFilesDir, "sync-state-drive.properties"),
         )
     }
 

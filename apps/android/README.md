@@ -7,10 +7,10 @@ Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, mi
 app/                       the app module
   src/main/kotlin/         app code: the activity, auth/ (AppAuth Google sign-in, Keystore-sealed token store), vault/
                            (VaultRepository local vault in filesDir/vault, KeyKeeper sealing device keys and the Secret
-                           Key per vault, PasswordThrottle, and the vault browser: VaultLog replay, VaultBrowser, VaultItem rules, SecretReveal, ClipboardCopier, and the editor: ItemDraft and VaultEditor, one op file per change, the password generator over the Rust one in figlock-core, and document files as `file/<id>/...` fields), ui/ (the Compose screens and AppViewModel: create vault,
-                           Secret Key check, unlock, vault list, search, item detail, add, edit, delete and restore), and CoreCheck, which the smoke test calls into the Rust core
+                           Key per vault, PasswordThrottle, and the vault browser: VaultLog replay, VaultBrowser, VaultItem rules, SecretReveal, ClipboardCopier, and the editor: ItemDraft and VaultEditor, one op file per change, the password generator over the Rust one in figlock-core, document files as `file/<id>/...` fields, and opening a vault from storage: `SyncSupport`, `VaultRepository.openFromRemote`; `auth/DriveAccess` is Google Drive as the screens see it), ui/ (the Compose screens and AppViewModel: create vault,
+                           Secret Key check, open an existing vault, unlock, vault list, search, item detail, add, edit, delete and restore), and CoreCheck, which the smoke test calls into the Rust core
   src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest,
-                           GoogleSessionTest and VaultRepositoryTest need a real Keystore, OnboardingFlowTest, AppFlowTest,
+                           GoogleSessionTest, VaultRepositoryTest and VaultOpenTest (a folder stands in for Drive) need a real Keystore, OnboardingFlowTest, OpenExistingFlowTest, AppFlowTest,
                            VaultBrowseTest, VaultEditFlowTest and AccessibilityTest (package `ui`; the last runs the Compose accessibility checks over every screen) drive the Compose screens and run in the debug build only
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
 gradle/libs.versions.toml  the version catalog; every dependency version lives here

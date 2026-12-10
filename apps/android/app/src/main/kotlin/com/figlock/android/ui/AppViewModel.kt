@@ -7,11 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.figlock.android.auth.DriveAccess
+import com.figlock.android.auth.SignInFailure
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.EditException
 import com.figlock.android.vault.EditFailure
 import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
+import com.figlock.android.vault.OpenException
+import com.figlock.android.vault.OpenFailure
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
@@ -31,7 +35,7 @@ import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
 
 /** The screens of onboarding and unlock (ADR-0055 decision 8). */
-enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Unlock, Home }
+enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, Unlock, Home }
 
 /** What went wrong, for the screen to say in words. */
 enum class Problem {
@@ -42,6 +46,17 @@ enum class Problem {
     SecretKeyNeeded,
     Unreadable,
     Paused,
+    DriveNotConfigured,
+    SignInCancelled,
+    SignInDenied,
+    SignInRejected,
+    SignInNoRefresh,
+    SignInBroader,
+    DriveUnavailable,
+    NoVaultInDrive,
+    DriveSignInNeeded,
+    DriveDamaged,
+    CouldNotOpen,
 }
 
 /**
@@ -53,6 +68,7 @@ class AppViewModel(
     private val vault: VaultRepository,
     private val throttleStore: ThrottleStore,
     val copier: ClipboardCopier,
+    private val drive: DriveAccess,
     private val clock: () -> Long = System::currentTimeMillis,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -102,6 +118,10 @@ class AppViewModel(
     var showingDeleted by mutableStateOf(false)
         private set
 
+    /** The vault found in Google Drive, ready to be opened on this phone. */
+    var foundInDrive by mutableStateOf(false)
+        private set
+
     private var editor: VaultEditor? = null
     private var pending: PendingVault? = null
     private var session: VaultSession? = null
@@ -130,6 +150,97 @@ class AppViewModel(
 
     fun secretKeyText(): String = pending?.secretKeyText().orEmpty()
 
+    /** "Open an existing vault": the person has a vault in Google Drive and wants it on this phone. */
+    fun beginExisting() {
+        clearProblem()
+        foundInDrive = false
+        screen = Screen.Existing
+        if (drive.signedIn) lookInDrive()
+    }
+
+    /** True in a build that has a Google client id; without one the screen says so instead of opening a browser. */
+    val driveConfigured: Boolean get() = drive.configured
+
+    fun signInIntent(): android.content.Intent? {
+        if (!drive.configured) {
+            problem = Problem.DriveNotConfigured
+            return null
+        }
+        clearProblem()
+        return drive.authorizationIntent()
+    }
+
+    /** The result of Google's consent page. */
+    fun finishSignIn(result: android.content.Intent?) {
+        busy = true
+        drive.complete(result) { failure ->
+            if (failure == null) {
+                busy = false
+                lookInDrive()
+            } else {
+                busy = false
+                problem = signInProblem(failure)
+            }
+        }
+    }
+
+    private fun signInProblem(failure: SignInFailure): Problem =
+        when (failure) {
+            SignInFailure.Cancelled -> Problem.SignInCancelled
+            SignInFailure.AccessDenied -> Problem.SignInDenied
+            SignInFailure.ClientRejected -> Problem.SignInRejected
+            SignInFailure.NoRefreshToken -> Problem.SignInNoRefresh
+            SignInFailure.BroaderScope -> Problem.SignInBroader
+            SignInFailure.Unavailable -> Problem.DriveUnavailable
+        }
+
+    private fun lookInDrive() {
+        busy = true
+        clearProblem()
+        viewModelScope.launch {
+            val outcome = withContext(worker) { runCatching { vault.inspect(drive.remote()) } }
+            busy = false
+            val failure = outcome.exceptionOrNull() as? OpenException
+            when {
+                failure != null -> problem = openProblem(failure.failure)
+                outcome.isFailure -> problem = Problem.DriveUnavailable
+                outcome.getOrNull() == null -> problem = Problem.NoVaultInDrive
+                else -> foundInDrive = true
+            }
+        }
+    }
+
+    /** Download the vault found in Drive; the person then unlocks it with the password and the Secret Key. */
+    fun openFromDrive() {
+        if (busy || !foundInDrive) return
+        busy = true
+        clearProblem()
+        viewModelScope.launch {
+            val outcome =
+                withContext(worker) { runCatching { vault.openFromRemote(drive.remote(), drive.syncState()) } }
+            busy = false
+            val failure = outcome.exceptionOrNull()
+            if (failure == null) {
+                foundInDrive = false
+                throttle = withContext(worker) { throttleStore.load() }
+                needsSecretKey = true
+                typedSecretKey = ""
+                screen = Screen.Unlock
+            } else {
+                problem = openProblem((failure as? OpenException)?.failure ?: OpenFailure.Failed)
+            }
+        }
+    }
+
+    private fun openProblem(failure: OpenFailure): Problem =
+        when (failure) {
+            OpenFailure.NoVault -> Problem.NoVaultInDrive
+            OpenFailure.SignIn -> Problem.DriveSignInNeeded
+            OpenFailure.Offline -> Problem.DriveUnavailable
+            OpenFailure.Damaged -> Problem.DriveDamaged
+            OpenFailure.AlreadyHasVault, OpenFailure.Failed -> Problem.CouldNotOpen
+        }
+
     fun beginCreation() {
         clearProblem()
         screen = Screen.CreatePassword
@@ -138,7 +249,8 @@ class AppViewModel(
     fun back() {
         clearProblem()
         when (screen) {
-            Screen.CreatePassword -> {
+            Screen.CreatePassword, Screen.Existing -> {
+                foundInDrive = false
                 screen = Screen.Welcome
             }
 

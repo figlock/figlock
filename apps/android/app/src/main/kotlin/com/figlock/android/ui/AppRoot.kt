@@ -23,9 +23,10 @@ fun AppRoot(model: AppViewModel) {
         Screen.CreatePassword -> CreatePasswordScreen(model)
         Screen.SecretKey -> SecretKeyScreen(model)
         Screen.Verify -> VerifyScreen(model)
+        Screen.Existing -> ExistingScreen(model)
         Screen.Unlock -> UnlockScreen(model)
         Screen.Home -> HomeScreen(model)
     }
 }
 
-private val BACKABLE = setOf(Screen.CreatePassword, Screen.SecretKey, Screen.Verify)
+private val BACKABLE = setOf(Screen.CreatePassword, Screen.SecretKey, Screen.Verify, Screen.Existing)

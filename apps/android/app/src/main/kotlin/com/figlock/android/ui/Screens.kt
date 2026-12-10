@@ -1,5 +1,7 @@
 package com.figlock.android.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,7 @@ import kotlinx.coroutines.delay
 fun WelcomeScreen(model: AppViewModel) {
     PageScaffold(stringResource(R.string.welcome_title), stringResource(R.string.welcome_subtitle), centered = true) {
         PrimaryButton(stringResource(R.string.welcome_create), model::beginCreation)
+        SecondaryButton(stringResource(R.string.welcome_existing), model::beginExisting)
     }
 }
 
@@ -205,6 +208,17 @@ fun problemText(problem: Problem): String =
             Problem.SecretKeyNeeded -> R.string.problem_secret_key_needed
             Problem.Unreadable -> R.string.problem_unreadable
             Problem.Paused -> R.string.problem_paused
+            Problem.DriveNotConfigured -> R.string.problem_drive_not_configured
+            Problem.SignInCancelled -> R.string.problem_sign_in_cancelled
+            Problem.SignInDenied -> R.string.problem_sign_in_denied
+            Problem.SignInRejected -> R.string.problem_sign_in_rejected
+            Problem.SignInNoRefresh -> R.string.problem_sign_in_no_refresh
+            Problem.SignInBroader -> R.string.problem_sign_in_broader
+            Problem.DriveUnavailable -> R.string.problem_drive_unavailable
+            Problem.NoVaultInDrive -> R.string.problem_no_vault_in_drive
+            Problem.DriveSignInNeeded -> R.string.problem_drive_sign_in_needed
+            Problem.DriveDamaged -> R.string.problem_drive_damaged
+            Problem.CouldNotOpen -> R.string.problem_could_not_open
         },
     )
 
@@ -235,3 +249,27 @@ private const val HIDDEN_KEY = "FL1-••••-••••-••••-•�
 private const val VERIFY_LENGTH = 8
 private const val GROUPS_PER_ROW = 3
 private const val TICK_MS = 1000L
+
+/** Open a vault that already lives in the person's Google Drive: sign in, find it, download it, then unlock. */
+@Composable
+fun ExistingScreen(model: AppViewModel) {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            model.finishSignIn(result.data)
+        }
+    PageScaffold(stringResource(R.string.existing_title), stringResource(R.string.existing_subtitle)) {
+        if (model.foundInDrive) {
+            Text(stringResource(R.string.existing_found), style = MaterialTheme.typography.bodyLarge)
+            PrimaryButton(stringResource(R.string.existing_open), model::openFromDrive, enabled = !model.busy)
+        } else {
+            PrimaryButton(
+                stringResource(R.string.existing_sign_in),
+                { model.signInIntent()?.let(launcher::launch) },
+                enabled = !model.busy,
+            )
+        }
+        if (model.busy) BusyRow(stringResource(R.string.working_existing))
+        model.problem?.let { ErrorText(problemText(it)) }
+        TextButton(onClick = model::back, enabled = !model.busy) { Text(stringResource(R.string.action_back)) }
+    }
+}
