@@ -118,7 +118,12 @@ class VaultEditFlowTest : AppFlowTest() {
         addLogin("Stays Put", "ada", "generated-stay-secret")
         click("Stays Put")
         waitForText("Back to the list")
-        val folders = java.io.File(app.filesDir, "vault").walkTopDown().filter { it.isDirectory }.toList()
+        val folders =
+            java.io
+                .File(app.filesDir, "vault")
+                .walkTopDown()
+                .filter { it.isDirectory }
+                .toList()
         try {
             folders.forEach { it.setWritable(false) }
             click("Delete")
