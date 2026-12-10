@@ -16,6 +16,7 @@ import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.OpenException
 import com.figlock.android.vault.OpenFailure
+import com.figlock.android.vault.Pairing
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
@@ -33,9 +34,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
+import uniffi.figlock_ffi.inviteCodeIsValid
 
 /** The screens of onboarding and unlock (ADR-0055 decision 8). */
-enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, Unlock, Home }
+enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, PairCode, PairWait, Unlock, Home }
 
 /** What went wrong, for the screen to say in words. */
 enum class Problem {
@@ -57,6 +59,9 @@ enum class Problem {
     DriveSignInNeeded,
     DriveDamaged,
     CouldNotOpen,
+    InvalidCode,
+    AlreadyAnswered,
+    JoinFailed,
 }
 
 /**
@@ -121,6 +126,13 @@ class AppViewModel(
     /** The vault found in Google Drive, ready to be opened on this phone. */
     var foundInDrive by mutableStateOf(false)
         private set
+
+    /** Joining by pairing: the code typed, the words to compare, and the request waiting for the trusted device. */
+    var codeInput by mutableStateOf("")
+    var fingerprint by mutableStateOf("")
+        private set
+    private var pairing: Pairing? = null
+    private var pollJob: Job? = null
 
     private var editor: VaultEditor? = null
     private var pending: PendingVault? = null
@@ -232,13 +244,119 @@ class AppViewModel(
         }
     }
 
+    /** From the found vault to joining it with a code shown on a trusted device. */
+    fun beginJoin() {
+        if (!foundInDrive) return
+        clearProblem()
+        screen = Screen.PairCode
+    }
+
+    /** Ask to join: stores a request in Drive, then waits for the trusted device to approve it. */
+    fun askToJoin() {
+        if (busy) return
+        val code = codeInput.trim()
+        if (code.isEmpty() || passwordInput.text.isEmpty()) return
+        if (!inviteCodeIsValid(code)) {
+            problem = Problem.InvalidCode
+            return
+        }
+        val kept = pairing
+        if (kept != null) {
+            clearProblem()
+            pollJob?.cancel()
+            pollJob = viewModelScope.launch { finishPairing(kept) }
+            return
+        }
+        busy = true
+        clearProblem()
+        viewModelScope.launch {
+            val outcome =
+                withContext(worker) { runCatching { vault.beginPairing(code, drive.remote(), drive.syncState()) } }
+            busy = false
+            val started = outcome.getOrNull()
+            if (started == null) {
+                problem = openProblem((outcome.exceptionOrNull() as? OpenException)?.failure ?: OpenFailure.Failed)
+            } else {
+                pairing = started
+                fingerprint = started.fingerprint
+                screen = Screen.PairWait
+                startPolling(started)
+            }
+        }
+    }
+
+    private fun startPolling(waiting: Pairing) {
+        pollJob?.cancel()
+        pollJob =
+            viewModelScope.launch {
+                while (true) {
+                    val check = withContext(worker) { runCatching { waiting.answered() } }
+                    val signedOut = (check.exceptionOrNull() as? OpenException)?.failure == OpenFailure.SignIn
+                    if (signedOut) {
+                        pairing = null
+                        screen = Screen.PairCode
+                        problem = Problem.DriveSignInNeeded
+                        return@launch
+                    }
+                    val answered = check.getOrDefault(false)
+                    if (answered) {
+                        finishPairing(waiting)
+                        return@launch
+                    }
+                    kotlinx.coroutines.delay(POLL_MS)
+                }
+            }
+    }
+
+    private suspend fun finishPairing(waiting: Pairing) {
+        busy = true
+        val joined = withContext(worker) { runCatching { waiting.finish(password) } }
+        val failure = joined.exceptionOrNull()
+        if (failure != null) {
+            busy = false
+            val reason = (failure as? OpenException)?.failure ?: OpenFailure.Failed
+            if (reason != OpenFailure.JoinFailed) pairing = null
+            screen = Screen.PairCode
+            problem = openProblem(reason)
+            return
+        }
+        val opened = withContext(worker) { runCatching { vault.unlock(password) } }.getOrNull()
+        busy = false
+        pairing = null
+        if (opened == null) {
+            // Joined, but opening failed: the normal unlock screen takes over.
+            needsSecretKey = false
+            clearSecrets()
+            screen = Screen.Unlock
+        } else {
+            clearSecrets()
+            openVault(opened)
+        }
+    }
+
+    fun cancelPairing() {
+        pollJob?.cancel()
+        pairing = null
+        busy = false
+        clearProblem()
+        screen = Screen.PairCode
+    }
+
     private fun openProblem(failure: OpenFailure): Problem =
+        when (failure) {
+            OpenFailure.InvalidCode -> Problem.InvalidCode
+            OpenFailure.AlreadyAnswered -> Problem.AlreadyAnswered
+            OpenFailure.JoinFailed -> Problem.JoinFailed
+            else -> openProblemOf(failure)
+        }
+
+    private fun openProblemOf(failure: OpenFailure): Problem =
         when (failure) {
             OpenFailure.NoVault -> Problem.NoVaultInDrive
             OpenFailure.SignIn -> Problem.DriveSignInNeeded
             OpenFailure.Offline -> Problem.DriveUnavailable
             OpenFailure.Damaged -> Problem.DriveDamaged
-            OpenFailure.AlreadyHasVault, OpenFailure.Failed -> Problem.CouldNotOpen
+            else -> Problem.CouldNotOpen
         }
 
     fun beginCreation() {
@@ -247,8 +365,20 @@ class AppViewModel(
     }
 
     fun back() {
+        if (busy) return
         clearProblem()
         when (screen) {
+            Screen.PairCode -> {
+                pairing = null
+                codeInput = ""
+                passwordInput.clearText()
+                screen = Screen.Existing
+            }
+
+            Screen.PairWait -> {
+                cancelPairing()
+            }
+
             Screen.CreatePassword, Screen.Existing -> {
                 foundInDrive = false
                 screen = Screen.Welcome
@@ -517,6 +647,7 @@ class AppViewModel(
         confirmationInput.clearText()
         verification = ""
         typedSecretKey = ""
+        codeInput = ""
         secretKeyShown = false
     }
 
@@ -528,8 +659,12 @@ class AppViewModel(
     }
 
     override fun onCleared() {
+        pollJob?.cancel()
         copier.clearNow()
         closeSession()
         pending = null
     }
 }
+
+/** How often a join in progress looks for the trusted device's answer. */
+private const val POLL_MS = 3_000L

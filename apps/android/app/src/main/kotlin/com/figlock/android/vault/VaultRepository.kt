@@ -15,6 +15,9 @@ import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.createVault
 import uniffi.figlock_ffi.defaultKdfSettings
 import uniffi.figlock_ffi.deriveUnlockKey
+import uniffi.figlock_ffi.inviteCodeIsValid
+import uniffi.figlock_ffi.invitePath
+import uniffi.figlock_ffi.startJoin
 import uniffi.figlock_ffi.unlockVaultWithKey
 import uniffi.figlock_ffi.vaultIdentity
 import java.io.File
@@ -56,6 +59,15 @@ enum class OpenFailure {
 
     /** This phone already has a vault; opening does not replace it. */
     AlreadyHasVault,
+
+    /** The pairing code is malformed, expired, or belongs to another vault: one case for all of them. */
+    InvalidCode,
+
+    /** Someone already answered that code. */
+    AlreadyAnswered,
+
+    /** The trusted device refused, the answer is not valid, or the password is wrong. */
+    JoinFailed,
 
     Failed,
 }
@@ -189,6 +201,86 @@ class VaultRepository(
             }
         }
         return outcome.session
+    }
+
+    /**
+     * Ask to join the vault in [remote] with the invite [code] shown on a trusted device: stores a request in the
+     * remote's `inbox/`. Nothing is kept on this phone until [Pairing.finish] has worked. Call from a background
+     * thread.
+     */
+    fun beginPairing(
+        code: String,
+        remote: BlobStoreFfi,
+        state: SyncStateStore,
+    ): Pairing {
+        if (status() is VaultStatus.Ready) throw OpenException(OpenFailure.AlreadyHasVault)
+        if (!inviteCodeIsValid(code)) throw OpenException(OpenFailure.InvalidCode)
+        val vaultJson =
+            try {
+                remote.get(VAULT_JSON)
+            } catch (_: StoreFailure.NotFound) {
+                throw OpenException(OpenFailure.NoVault)
+            } catch (failure: StoreFailure) {
+                throw OpenException(failureOf(failure))
+            }
+        val invite =
+            try {
+                remote.get(invitePath(code, vaultJson))
+            } catch (_: StoreFailure.NotFound) {
+                throw OpenException(OpenFailure.InvalidCode)
+            } catch (failure: StoreFailure) {
+                throw OpenException(failureOf(failure))
+            } catch (_: FigLockException) {
+                throw OpenException(OpenFailure.InvalidCode)
+            }
+        val keys = DeviceKeysHandle.generate()
+        val start =
+            try {
+                startJoin(code, invite, keys, deviceName, clock().toULong())
+            } catch (_: FigLockException) {
+                throw OpenException(OpenFailure.InvalidCode)
+            }
+        try {
+            remote.putNew(start.request.path, start.request.bytes)
+        } catch (_: StoreFailure.Exists) {
+            throw OpenException(OpenFailure.AlreadyAnswered)
+        } catch (failure: StoreFailure) {
+            throw OpenException(failureOf(failure))
+        }
+        return Pairing(start.handle, keys, remote, state, this)
+    }
+
+    private fun failureOf(failure: StoreFailure): OpenFailure =
+        when (failure) {
+            is StoreFailure.Unauthorized -> OpenFailure.SignIn
+            is StoreFailure.Unavailable -> OpenFailure.Offline
+            else -> OpenFailure.Failed
+        }
+
+    /** Store what a finished join produced: the vault files, this phone's keys and the Secret Key. All or nothing. */
+    internal fun adopt(
+        remote: BlobStoreFfi,
+        state: SyncStateStore,
+        keys: DeviceKeysHandle,
+        secretKey: String,
+    ) {
+        var stored = false
+        try {
+            val expected = vaultIdentity(remote.get(VAULT_JSON)).vaultId
+            SyncEngine(openStore(), remote, state, WallClock, null).openFromRemote()
+            val ready = status() as? VaultStatus.Ready
+            if (ready == null || ready.vaultId != expected) throw OpenException(OpenFailure.Failed)
+            keeper.saveDeviceKeys(keys, ready.vaultId)
+            keeper.keep(secretKey, ready.vaultId)
+            stored = true
+        } catch (failure: Exception) {
+            throw failure as? OpenException ?: OpenException(OpenFailure.Failed)
+        } finally {
+            if (!stored) {
+                keeper.removeEverything()
+                folder.deleteRecursively()
+            }
+        }
     }
 
     /** The vault in [remote], or null when it holds none. */

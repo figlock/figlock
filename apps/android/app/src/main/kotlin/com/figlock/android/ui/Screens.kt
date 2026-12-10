@@ -219,6 +219,9 @@ fun problemText(problem: Problem): String =
             Problem.DriveSignInNeeded -> R.string.problem_drive_sign_in_needed
             Problem.DriveDamaged -> R.string.problem_drive_damaged
             Problem.CouldNotOpen -> R.string.problem_could_not_open
+            Problem.InvalidCode -> R.string.problem_invalid_code
+            Problem.AlreadyAnswered -> R.string.problem_already_answered
+            Problem.JoinFailed -> R.string.problem_join_failed
         },
     )
 
@@ -261,6 +264,7 @@ fun ExistingScreen(model: AppViewModel) {
         if (model.foundInDrive) {
             Text(stringResource(R.string.existing_found), style = MaterialTheme.typography.bodyLarge)
             PrimaryButton(stringResource(R.string.existing_open), model::openFromDrive, enabled = !model.busy)
+            SecondaryButton(stringResource(R.string.existing_join), model::beginJoin, enabled = !model.busy)
         } else {
             PrimaryButton(
                 stringResource(R.string.existing_sign_in),
@@ -271,5 +275,51 @@ fun ExistingScreen(model: AppViewModel) {
         if (model.busy) BusyRow(stringResource(R.string.working_existing))
         model.problem?.let { ErrorText(problemText(it)) }
         TextButton(onClick = model::back, enabled = !model.busy) { Text(stringResource(R.string.action_back)) }
+    }
+}
+
+/** Joining with the code a trusted device shows (Settings, Devices, Add device). */
+@Composable
+fun PairCodeScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.pair_title), stringResource(R.string.pair_subtitle)) {
+        OutlinedTextField(
+            value = model.codeInput,
+            onValueChange = {
+                model.codeInput = it
+                model.clearProblem()
+            },
+            label = { Text(stringResource(R.string.pair_code)) },
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    capitalization = KeyboardCapitalization.Characters,
+                ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        PasswordField(stringResource(R.string.field_password), model.passwordInput)
+        if (model.busy) BusyRow(stringResource(R.string.working_existing))
+        model.problem?.let { ErrorText(problemText(it)) }
+        PrimaryButton(
+            stringResource(R.string.pair_ask),
+            model::askToJoin,
+            enabled = !model.busy && model.codeInput.isNotBlank() && model.passwordInput.text.isNotEmpty(),
+        )
+        TextButton(onClick = model::back, enabled = !model.busy) { Text(stringResource(R.string.action_back)) }
+    }
+}
+
+/** Waiting for the trusted device. The words must match the ones it shows before it approves. */
+@Composable
+fun PairWaitScreen(model: AppViewModel) {
+    PageScaffold(stringResource(R.string.pair_wait_title), stringResource(R.string.pair_wait_subtitle)) {
+        Text(
+            model.fingerprint,
+            style = MaterialTheme.typography.headlineSmall,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+        )
+        BusyRow(stringResource(if (model.busy) R.string.working_existing else R.string.pair_waiting))
+        model.problem?.let { ErrorText(problemText(it)) }
+        TextButton(onClick = model::cancelPairing, enabled = !model.busy) { Text(stringResource(R.string.form_cancel)) }
     }
 }

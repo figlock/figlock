@@ -10,6 +10,17 @@
     <string name="existing_subtitle">Sign in to the Google Drive that holds your FigLock vault. FigLock only sees its own folder there.</string>
     <string name="existing_sign_in">Sign in to Google Drive</string>
     <string name="existing_found">FigLock found your vault in Google Drive.</string>
+    <string name="existing_join">Join with a pairing code</string>
+    <string name="pair_title">Join with a code</string>
+    <string name="pair_subtitle">On a device that already has the vault, open Settings, Devices, Add device. Type the code it shows and your vault password.</string>
+    <string name="pair_code">Pairing code</string>
+    <string name="pair_ask">Ask to join</string>
+    <string name="pair_wait_title">Waiting for approval</string>
+    <string name="pair_wait_subtitle">Check that these words match the ones on your other device, then approve there.</string>
+    <string name="pair_waiting">Waiting for your other device</string>
+    <string name="problem_invalid_code">That code is not valid, has expired, or belongs to a different vault.</string>
+    <string name="problem_already_answered">Someone already answered that code. Ask for a new one on your other device.</string>
+    <string name="problem_join_failed">Could not join. The password may be wrong, or the answer is not valid.</string>
     <string name="existing_open">Open this vault</string>
     <string name="working_existing">Working</string>
 
