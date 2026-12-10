@@ -238,6 +238,7 @@ fun ItemDetailScreen(
                     onCopy = { reveal.valueForCopy(field)?.let { copier.copy(it, item.id + field) } },
                 )
             }
+            FileRows(item, reveal)
             model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

@@ -168,4 +168,73 @@ class ItemDraftTest {
             ItemDraft.fieldsFor(ItemKind.Ssh).map { it.name },
         )
     }
+
+    private fun file(
+        id: String,
+        size: Int = 4,
+    ) = DraftFile(id, "$id.txt", "text/plain", ByteArray(size) { 7 })
+
+    @Test
+    fun anAttachedFileIsWrittenAsNameMimeAndBase64Data() {
+        val (draft, failure) = ItemDraft.new(ItemKind.Document).copy(title = "Scan").attach(file("abc"))
+        assertNull(failure)
+        val written = draft.written()
+        assertEquals("abc.txt", written["file/abc/name"])
+        assertEquals("text/plain", written["file/abc/mime"])
+        assertEquals("BwcHBw==", written["file/abc/data"])
+    }
+
+    @Test
+    fun aFileOverTheLimitOrAnNinthFileIsRefused() {
+        val doc = ItemDraft.new(ItemKind.Document)
+        assertEquals(AttachFailure.TooLarge, doc.attach(file("big", ItemDraft.MAX_FILE_BYTES + 1)).second)
+        assertNull(doc.attach(file("max", ItemDraft.MAX_FILE_BYTES)).second)
+        var full = doc
+        repeat(ItemDraft.MAX_FILES) { full = full.attach(file("f$it")).first }
+        assertEquals(ItemDraft.MAX_FILES, full.files.size)
+        val (same, failure) = full.attach(file("extra"))
+        assertEquals(AttachFailure.TooMany, failure)
+        assertEquals(full, same)
+    }
+
+    @Test
+    fun storedFilesStayUnlessRemovedAndRemovalDropsAllThreeFields() {
+        val item =
+            stored(
+                ItemKind.Document,
+                mapOf("title" to "Scan", "file/abc/name" to "a.pdf", "file/abc/mime" to "application/pdf"),
+                listOf("file/abc/data"),
+            )
+        val draft = ItemDraft.editing(item)
+        assertEquals(listOf("abc"), draft.files.map { it.id })
+        assertTrue(draft.changes().isEmpty())
+        val removed = draft.copy(files = emptyList()).written()
+        assertEquals(
+            mapOf("file/abc/name" to null, "file/abc/mime" to null, "file/abc/data" to null),
+            removed,
+        )
+    }
+
+    @Test
+    fun theFilesOfAnItemListedByName() {
+        val item =
+            stored(
+                ItemKind.Document,
+                mapOf("file/b/name" to "b.txt", "file/a/name" to "a.txt", "file/a/mime" to "text/plain"),
+                listOf("file/a/data", "file/b/data"),
+            )
+        assertEquals(listOf("a", "b"), item.files.map { it.id })
+        assertEquals("text/plain", item.files[0].mime)
+        assertTrue(item.textSecretFields.isEmpty())
+    }
+
+    @Test
+    fun aNewFileIdIsFreshAndSchemaShaped() {
+        val draft = ItemDraft.new(ItemKind.Document).attach(file("abc")).first
+        repeat(30) {
+            val id = draft.newFileId()
+            assertTrue(id.matches(Regex("[a-z0-9]{8}")))
+            assertTrue(id != "abc")
+        }
+    }
 }

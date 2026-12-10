@@ -128,6 +128,23 @@
     <string name="detail_secret_failed">FigLock could not read this secret.</string>
     <string name="detail_tags">Tags</string>
 
+    <!-- Files -->
+    <string name="form_files">Files</string>
+    <string name="form_attach_file">Attach a file</string>
+    <string name="form_file_stored">Stored in the vault</string>
+    <string name="form_file_new">Will be added when you save</string>
+    <plurals name="form_file_too_many">
+        <item quantity="one">A document holds at most %d file.</item>
+        <item quantity="other">A document holds at most %d files.</item>
+    </plurals>
+    <string name="form_file_too_large">That file is larger than %1$d KB, the most a file in FigLock can be.</string>
+    <string name="draft_too_many_files">This document holds too many files.</string>
+    <string name="form_file_unreadable">FigLock could not read that file.</string>
+    <string name="detail_files">Files</string>
+    <string name="detail_save_file">Save to device</string>
+    <string name="detail_file_saved">Saved. The copy on your device is not encrypted.</string>
+    <string name="detail_file_save_failed">FigLock could not save that file.</string>
+
     <!-- Generator -->
     <string name="generator_open">Generate a password</string>
     <string name="generator_title">Generator</string>

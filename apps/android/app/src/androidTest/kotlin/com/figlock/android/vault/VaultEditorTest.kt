@@ -157,4 +157,47 @@ class VaultEditorTest {
             real.putNew(path, bytes)
         }
     }
+
+    @Test
+    fun aDocumentFileOfTheLargestSizeSurvivesAReopenByteForByte() {
+        val repo = repository()
+        val session = openNewVault(repo)
+        val bytes = ByteArray(ItemDraft.MAX_FILE_BYTES) { (it * 31).toByte() }
+        val base = ItemDraft.new(ItemKind.Document).copy(title = "Big Scan")
+        val picked = base.attach(DraftFile(base.newFileId(), "scan.bin", "application/octet-stream", bytes))
+        assertEquals(null, picked.second)
+        val id = repo.editor(session) {}.create(picked.first)
+        val reopened = reopenSession(repo)
+        val item =
+            reopened
+                .items(false)
+                .items
+                .map(VaultItem::of)
+                .single { it.id == id }
+        val file = item.files.single()
+        assertEquals("scan.bin", file.name)
+        assertEquals(listOf(file.dataField), item.secretFields)
+        val back =
+            java.util.Base64
+                .getDecoder()
+                .decode(reopened.revealField(id, file.dataField))
+        assertTrue(bytes.contentEquals(back))
+    }
+
+    @Test
+    fun removingAFileOfADocumentRemovesItsData() {
+        val repo = repository()
+        val session = openNewVault(repo)
+        val editor = repo.editor(session) {}
+        val base = ItemDraft.new(ItemKind.Document).copy(title = "Two Files")
+        val a = base.attach(DraftFile("aaaaaaaa", "a.txt", "text/plain", byteArrayOf(1, 2, 3))).first
+        val both = a.attach(DraftFile("bbbbbbbb", "b.txt", "text/plain", byteArrayOf(4, 5))).first
+        val id = editor.create(both)
+        val stored = VaultItem.of(session.items(false).items.single())
+        assertEquals(listOf("aaaaaaaa", "bbbbbbbb"), stored.files.map { it.id })
+        editor.update(ItemDraft.editing(stored).let { it.copy(files = it.files.filter { f -> f.id == "bbbbbbbb" }) })
+        val after = reopen(repo).single { it.id == id }
+        assertEquals(listOf("bbbbbbbb"), after.files.map { it.id })
+        assertEquals(listOf("file/bbbbbbbb/data"), after.secretFields)
+    }
 }
