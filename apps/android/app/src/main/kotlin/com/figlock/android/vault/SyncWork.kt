@@ -59,7 +59,7 @@ class SyncScheduler(
 
     /**
      * Push a change soon, even when the app is closed before its own sync finishes. Expedited, and ordinary work when
-     * the quota is used up. A push already waiting covers this one.
+     * the quota is used up. A change saved while a push runs queues one more push behind it.
      */
     fun pushSoon() {
         val request =
@@ -67,7 +67,7 @@ class SyncScheduler(
                 .setConstraints(connected)
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build()
-        manager().enqueueUniqueWork(PUSH, ExistingWorkPolicy.KEEP, request)
+        manager().enqueueUniqueWork(PUSH, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
     /** Sync was turned off: nothing is left scheduled. */
