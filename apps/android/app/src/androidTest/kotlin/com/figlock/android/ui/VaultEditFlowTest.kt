@@ -110,4 +110,26 @@ class VaultEditFlowTest : AppFlowTest() {
         waitForText("Soon Deleted")
         assertFalse(shown("No items yet"))
     }
+
+    @Test
+    fun aFailedDeleteStaysOnTheItemAndSaysSo() {
+        launch()
+        createVault(password)
+        addLogin("Stays Put", "ada", "generated-stay-secret")
+        click("Stays Put")
+        waitForText("Back to the list")
+        val folders = java.io.File(app.filesDir, "vault").walkTopDown().filter { it.isDirectory }.toList()
+        try {
+            folders.forEach { it.setWritable(false) }
+            click("Delete")
+            waitForText("Delete this item?")
+            compose.onAllNodesWithText("Delete")[1].performClick()
+            waitForText("could not write to its storage")
+            assertTrue(shown("Back to the list"))
+        } finally {
+            folders.forEach { it.setWritable(true) }
+        }
+        click("Back to the list")
+        waitForText("Stays Put")
+    }
 }

@@ -318,27 +318,33 @@ class AppViewModel(
     }
 
     fun askDelete(asking: Boolean) {
+        if (asking) saveFailure = null
         confirmingDelete = asking
     }
 
     fun confirmDelete() {
         val id = selectedId ?: return
         confirmingDelete = false
-        runEdit { it.delete(id) }
-        closeItem()
+        runEdit({ it.delete(id) }) { closeItem() }
     }
 
     fun restore(id: String) = runEdit { it.restore(id) }
 
     fun showDeleted(showing: Boolean) {
+        saveFailure = null
         showingDeleted = showing
     }
 
-    private fun runEdit(change: (VaultEditor) -> Unit) {
+    private fun runEdit(
+        change: (VaultEditor) -> Unit,
+        onSuccess: () -> Unit = {},
+    ) {
         val writer = editor ?: return
+        saveFailure = null
         viewModelScope.launch {
             saveFailure = withContext(worker) { attempt { change(writer) } }
             browser?.refresh()
+            if (saveFailure == null) onSuccess()
         }
     }
 

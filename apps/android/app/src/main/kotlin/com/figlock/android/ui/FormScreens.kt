@@ -242,7 +242,7 @@ private fun problemRes(problem: DraftProblem): Int =
         DraftProblem.NeedsCustomName -> R.string.draft_needs_custom_name
     }
 
-private fun failureRes(failure: EditFailure): Int =
+internal fun failureRes(failure: EditFailure): Int =
     when (failure) {
         EditFailure.Rejected -> R.string.failure_rejected
         EditFailure.Storage -> R.string.failure_storage

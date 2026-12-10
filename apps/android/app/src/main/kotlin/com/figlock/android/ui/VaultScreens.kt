@@ -101,6 +101,7 @@ fun VaultListScreen(model: AppViewModel) {
                     onClick = { model.showDeleted(true) },
                 ) { Text(stringResource(R.string.vault_recently_deleted)) }
             }
+            model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
             if (browser.loadError) ErrorText(stringResource(R.string.vault_load_error))
             if (browser.damaged > 0) {
                 ErrorText(pluralStringResource(R.plurals.vault_damaged, browser.damaged, browser.damaged))
@@ -232,6 +233,7 @@ fun ItemDetailScreen(
                     onCopy = { reveal.valueForCopy(field)?.let { copier.copy(it, item.id + field) } },
                 )
             }
+            model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
