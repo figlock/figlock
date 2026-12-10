@@ -328,7 +328,7 @@ class AppViewModel(
         runEdit({ it.delete(id) }) { closeItem() }
     }
 
-    fun restore(id: String) = runEdit { it.restore(id) }
+    fun restore(id: String) = runEdit({ it.restore(id) })
 
     fun showDeleted(showing: Boolean) {
         saveFailure = null
