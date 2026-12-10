@@ -287,6 +287,7 @@ class AppViewModel(
             if (failure == null) {
                 sync.enabled = true
                 syncProblem = null
+                startAutoSync()
                 requestSync()
             } else {
                 syncLine = SyncLine.Attention
@@ -310,16 +311,19 @@ class AppViewModel(
         syncJob =
             viewModelScope.launch {
                 syncLine = SyncLine.Syncing
-                var again: Boolean
-                var confirm = confirmReupload
-                do {
-                    syncAgain = false
-                    val result = withContext(worker) { sync.run(confirm) }
-                    confirm = false
-                    again = syncAgain
-                    applySyncResult(result)
-                } while (again && session != null)
-                syncRunning = false
+                try {
+                    var again: Boolean
+                    var confirm = confirmReupload
+                    do {
+                        syncAgain = false
+                        val result = withContext(worker) { sync.run(confirm) }
+                        confirm = false
+                        again = syncAgain
+                        applySyncResult(result)
+                    } while (again && session != null)
+                } finally {
+                    syncRunning = false
+                }
             }
     }
 

@@ -114,6 +114,10 @@ class VaultSync(
                     else -> SyncProblem.Failed
                 },
             )
+        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+            throw cancelled
+        } catch (unexpected: Exception) {
+            SyncResult.Problem(SyncProblem.Failed)
         }
     }
 }
