@@ -7,9 +7,11 @@ Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, mi
 app/                       the app module
   src/main/kotlin/         app code: the activity, auth/ (AppAuth Google sign-in, Keystore-sealed token store), vault/
                            (VaultRepository local vault in filesDir/vault, KeyKeeper sealing device keys and the Secret
-                           Key per vault), and the temporary spike calls CoreCheck and DriveCheck into the Rust core
+                           Key per vault, PasswordThrottle), ui/ (the Compose screens and AppViewModel: create vault,
+                           Secret Key check, unlock), and CoreCheck, which the smoke test calls into the Rust core
   src/androidTest/         instrumented tests: FfiSmokeTest runs the real Rust core on a device, KeystoreSealerTest,
-                           GoogleSessionTest and VaultRepositoryTest need a real Keystore
+                           GoogleSessionTest and VaultRepositoryTest need a real Keystore, OnboardingFlowTest (package `ui`) drives the
+                           Compose screens and runs in the debug build only
 scripts/build-ffi.sh       cross-compiles figlock-ffi with cargo-ndk and generates the Kotlin bindings
 gradle/libs.versions.toml  the version catalog; every dependency version lives here
 ```
@@ -44,7 +46,7 @@ with `app/proguard-rules.pro`.
 | `just android-build` | debug app and R8 release app |
 | `just android-uitest` | instrumented tests on the running emulator or phone |
 | `just android-release` | R8 release APK signed with your local release key (see Release signing) |
-| `just android-smoke-release` | the same smoke test against the R8 build, signed with the debug key |
+| `just android-smoke-release` | the instrumented tests against the R8 build, signed with the debug key, without the `ui` package (Compose's test library cannot run against minified Compose) |
 | `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
 
 On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image

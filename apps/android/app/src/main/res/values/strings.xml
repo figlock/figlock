@@ -1,6 +1,69 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FigLock</string>
-    <string name="build_check_title">FigLock</string>
-    <string name="build_check_linked">The Rust core is linked.</string>
-    <string name="build_check_broken">The Rust core could not be loaded.</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">FigLock</string>
+    <string name="welcome_subtitle">Your passwords and secrets, encrypted on this phone and in your own Google Drive.</string>
+    <string name="welcome_create">Create a vault</string>
+
+    <!-- Shared -->
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="working_vault">Making your vault</string>
+    <string name="working_unlock">Unlocking</string>
+
+    <!-- Create: password -->
+    <string name="create_password_title">Choose a password</string>
+    <string name="create_password_subtitle">FigLock can\'t reset it. Make it long and memorable.</string>
+    <string name="field_password">Password</string>
+    <string name="field_confirm_password">Confirm password</string>
+    <string name="password_long_enough">Long enough.</string>
+    <plurals name="password_too_short">
+        <item quantity="one">Use at least %1$d character.</item>
+        <item quantity="other">Use at least %1$d characters.</item>
+    </plurals>
+
+    <!-- Create: Secret Key -->
+    <string name="secret_key_title">Your Secret Key</string>
+    <string name="secret_key_subtitle">You need it, with your password, to add a device.</string>
+    <string name="secret_key_notice">Shown once. FigLock can\'t recover it. Write it down and keep it somewhere safe.</string>
+    <string name="secret_key_show">Show Secret Key</string>
+    <string name="secret_key_hide">Hide Secret Key</string>
+    <string name="secret_key_label">Secret Key</string>
+    <string name="secret_key_hidden_label">Secret Key, hidden</string>
+    <string name="secret_key_continue">I wrote it down</string>
+
+    <!-- Create: verify -->
+    <string name="verify_title">Check that you saved it</string>
+    <string name="verify_subtitle">Type the last two groups of your Secret Key from your copy.</string>
+    <string name="verify_field">Last two groups of your Secret Key</string>
+    <string name="verify_placeholder">XXXX-XXXX</string>
+
+    <!-- Home placeholder until the vault screens -->
+    <string name="home_title">Your vault is open</string>
+    <string name="home_subtitle">The vault screens come next.</string>
+    <string name="home_lock">Lock</string>
+
+    <!-- Unlock -->
+    <string name="unlock_title">Unlock FigLock</string>
+    <string name="unlock_subtitle">Enter your password.</string>
+    <string name="unlock_action">Unlock</string>
+    <string name="unlock_secret_key_field">Secret Key</string>
+    <string name="unlock_secret_key_help" tools:ignore="Typos">This phone does not keep your Secret Key. Find it in your saved copy or on another device. It starts with FL1-.</string>
+    <plurals name="unlock_tries_left">
+        <item quantity="one">%1$d try left before entry pauses.</item>
+        <item quantity="other">%1$d tries left before entry pauses.</item>
+    </plurals>
+    <string name="unlock_paused">Too many wrong passwords. Try again in %1$s.</string>
+
+    <!-- Problems -->
+    <string name="problem_passwords_differ">The passwords don\'t match.</string>
+    <string name="problem_secret_key_not_saved">That does not match your Secret Key. Check your copy and try again.</string>
+    <string name="problem_could_not_create">FigLock could not make your vault. Try again.</string>
+    <string name="problem_wrong_credentials">That password or Secret Key is not right.</string>
+    <string name="problem_secret_key_needed" tools:ignore="Typos">Type your Secret Key. It starts with FL1-.</string>
+    <string name="problem_unreadable">FigLock could not read the vault on this phone.</string>
+    <string name="problem_paused">Entry is paused. Wait a moment and try again.</string>
 </resources>

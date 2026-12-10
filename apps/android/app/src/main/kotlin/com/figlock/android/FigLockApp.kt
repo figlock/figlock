@@ -7,6 +7,7 @@ import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.vault.KeyKeeper
+import com.figlock.android.vault.ThrottleStore
 import com.figlock.android.vault.VaultRepository
 import java.io.File
 
@@ -32,6 +33,11 @@ class FigLockApp : Application() {
             keeper = KeyKeeper(File(noBackupFilesDir, "keys")) { purpose -> KeystoreSealer(WRAP_ALIAS, purpose) },
             deviceName = Build.MODEL ?: "Android",
         )
+    }
+
+    /** Wrong password guesses, kept across restarts so killing the app does not reset the count. */
+    val throttleStore: ThrottleStore by lazy {
+        ThrottleStore(File(noBackupFilesDir, "password-throttle.bin"), KeystoreSealer(WRAP_ALIAS, "password-throttle"))
     }
 
     private companion object {

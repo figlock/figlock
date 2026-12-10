@@ -115,7 +115,12 @@ android {
     // `-Pfiglock.testBuildType=release` runs the instrumented smoke test against the R8 build, signed with the debug
     // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (FIG-188).
     val smokeRelease = providers.gradleProperty("figlock.testBuildType").orNull == "release"
-    if (smokeRelease) testBuildType = "release"
+    if (smokeRelease) {
+        testBuildType = "release"
+        // Compose's test library cannot run against the minified Compose of the release app, so the screen flows
+        // (package ...ui) run in the debug build only. Everything below the screens runs against R8 here.
+        defaultConfig.testInstrumentationRunnerArguments["notPackage"] = "com.figlock.android.ui"
+    }
 
     // Release signing reads FIGLOCK_RELEASE_* from the environment or ~/.gradle/gradle.properties. Without them the
     // release build stays unsigned, so CI and contributors still build. Never put these values in the repo.
@@ -220,6 +225,8 @@ dependencies {
 
     testImplementation(libs.junit)
 
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

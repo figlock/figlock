@@ -1,0 +1,24 @@
+package com.figlock.android.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+
+/** Chooses the screen for the model's state. Screens that show or take secrets block screenshots. */
+@Composable
+fun AppRoot(model: AppViewModel) {
+    val screen = model.screen
+    BackHandler(enabled = screen in BACKABLE) { model.back() }
+    SecureWindow(enabled = screen != Screen.Loading && screen != Screen.Welcome)
+    when (screen) {
+        Screen.Loading -> PageScaffold(title = "") { CircularProgressIndicator() }
+        Screen.Welcome -> WelcomeScreen(model)
+        Screen.CreatePassword -> CreatePasswordScreen(model)
+        Screen.SecretKey -> SecretKeyScreen(model)
+        Screen.Verify -> VerifyScreen(model)
+        Screen.Unlock -> UnlockScreen(model)
+        Screen.Home -> HomeScreen(model)
+    }
+}
+
+private val BACKABLE = setOf(Screen.CreatePassword, Screen.SecretKey, Screen.Verify)
