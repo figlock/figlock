@@ -49,6 +49,7 @@
     <string name="vault_empty_title">No items yet</string>
     <string name="vault_empty_body">Items you add appear here, encrypted on this phone.</string>
     <string name="vault_no_match">Nothing matches \"%1$s\".</string>
+    <string name="vault_load_error">FigLock could not read everything. Lock and unlock to try again.</string>
     <string name="vault_loading">Opening your vault</string>
     <plurals name="vault_damaged">
         <item quantity="one">%1$d item could not be read.</item>
@@ -58,6 +59,63 @@
         <item quantity="one">%1$d change from another device could not be applied.</item>
         <item quantity="other">%1$d changes from other devices could not be applied.</item>
     </plurals>
+
+    <string name="vault_add">Add item</string>
+    <string name="vault_recently_deleted">Recently deleted</string>
+
+    <!-- Add and edit -->
+    <string name="kind_picker_title">What do you want to add?</string>
+    <string name="form_title_new">New %1$s</string>
+    <string name="form_title_edit">Edit %1$s</string>
+    <string name="form_name">Name</string>
+    <string name="form_notes">Notes</string>
+    <string name="form_tags">Tags</string>
+    <string name="form_tags_help">Separate with commas. Letters, digits, - and _.</string>
+    <string name="form_websites">Websites</string>
+    <string name="form_add_website">Add a website</string>
+    <string name="form_website">Website</string>
+    <string name="form_allowed_hosts">Allowed hosts</string>
+    <string name="form_add_allowed_host">Add an allowed host</string>
+    <string name="form_host">Host</string>
+    <string name="form_variables">Environment variables</string>
+    <string name="form_add_variable">Add a variable</string>
+    <string name="form_variable_name">Variable name</string>
+    <string name="form_variable_value">Value</string>
+    <string name="form_custom_fields">Custom fields</string>
+    <string name="form_add_custom">Add a custom field</string>
+    <string name="form_custom_name">Field name</string>
+    <string name="form_custom_value">Secret value</string>
+    <string name="form_unchanged">Unchanged. Type to replace it.</string>
+    <string name="form_remove_secret">Remove</string>
+    <string name="form_keep_secret">Keep</string>
+    <string name="form_will_remove">Will be removed when you save.</string>
+    <string name="form_save">Save</string>
+    <string name="form_cancel">Cancel</string>
+    <string name="form_saving">Saving</string>
+
+    <!-- Draft problems -->
+    <string name="draft_needs_title">Give the item a name.</string>
+    <string name="draft_bad_tag">Tags use letters, digits, - and _ only.</string>
+    <string name="draft_bad_variable">Variable names use capital letters, digits and _, like API_KEY.</string>
+    <string name="draft_duplicate_variable">A variable name appears twice.</string>
+    <string name="draft_needs_value">Give each new variable a value.</string>
+    <string name="draft_needs_custom_name">Name the custom field.</string>
+
+    <!-- Save failures -->
+    <string name="failure_rejected">FigLock could not save this item. A value may be too long, or the item has too many fields.</string>
+    <string name="failure_storage">FigLock could not write to its storage on this phone. Nothing was changed. Try again.</string>
+    <string name="failure_missing">This item is no longer in the vault.</string>
+    <string name="failure_removed">This phone was removed from the vault, so changes cannot be saved.</string>
+
+    <!-- Delete and restore -->
+    <string name="detail_edit">Edit</string>
+    <string name="detail_delete">Delete</string>
+    <string name="delete_title">Delete this item?</string>
+    <string name="delete_body">It moves to Recently deleted, where you can restore it.</string>
+    <string name="deleted_title">Recently deleted</string>
+    <string name="deleted_empty">Nothing was deleted.</string>
+    <string name="deleted_restore">Restore</string>
+    <string name="deleted_back">Back to the list</string>
 
     <!-- Item detail -->
     <string name="detail_back">Back to the list</string>
