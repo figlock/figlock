@@ -22,12 +22,20 @@ private class FakeClipboard : ClipboardPort {
         tag = null
     }
 
-    override fun currentTag(): String? = if (readable) tag else null
+    override fun owner(tag: String): ClipOwner =
+        when {
+            !readable -> ClipOwner.Unknown
+            this.tag == tag -> ClipOwner.Ours
+            else -> ClipOwner.SomeoneElse
+        }
 
-    /** Another app, or the person, puts something on the clipboard. */
-    fun copiedElsewhere(text: String) {
+    /** Another app, or the person, puts something on the clipboard, with a label or without. */
+    fun copiedElsewhere(
+        text: String,
+        label: String? = "someone-else",
+    ) {
         this.text = text
-        tag = "someone-else"
+        tag = label
     }
 }
 
@@ -66,6 +74,14 @@ class ClipboardCopierTest {
         clock.advance(30_000)
         assertEquals("the person's own text", board.text)
         assertNull(copier.copiedKey)
+    }
+
+    @Test
+    fun somethingCopiedElsewhereWithoutALabelIsLeftAlone() {
+        copier.copy("generated-value", "row")
+        board.copiedElsewhere("the person's own text", label = null)
+        clock.advance(30_000)
+        assertEquals("the person's own text", board.text)
     }
 
     @Test

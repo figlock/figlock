@@ -11,6 +11,7 @@ class SystemClipboard(
     context: Context,
 ) : ClipboardPort {
     private val manager = context.getSystemService(ClipboardManager::class.java)
+    private var ourTimestamp = 0L
 
     override fun set(
         text: String,
@@ -18,6 +19,7 @@ class SystemClipboard(
     ) {
         val clip = ClipData.newPlainText(tag, text)
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        ourTimestamp = clip.description.timestamp
         manager.setPrimaryClip(clip)
     }
 
@@ -25,6 +27,9 @@ class SystemClipboard(
         manager.clearPrimaryClip()
     }
 
-    override fun currentTag(): String? =
-        runCatching { manager.primaryClipDescription?.label?.toString() }.getOrNull()
+    override fun owner(tag: String): ClipOwner {
+        val description = runCatching { manager.primaryClipDescription }.getOrNull() ?: return ClipOwner.Unknown
+        val ours = description.label?.toString() == tag && description.timestamp == ourTimestamp
+        return if (ours) ClipOwner.Ours else ClipOwner.SomeoneElse
+    }
 }

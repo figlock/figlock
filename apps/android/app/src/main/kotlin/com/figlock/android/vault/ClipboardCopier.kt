@@ -14,16 +14,18 @@ interface ClipboardPort {
 
     fun clear()
 
-    /** The tag of the clip on the clipboard now, or null when it is empty or cannot be read. */
-    fun currentTag(): String?
+    /** Whose clip is on the clipboard now, for the copy made with [tag]. */
+    fun owner(tag: String): ClipOwner
 }
+
+enum class ClipOwner { Ours, SomeoneElse, Unknown }
 
 /**
  * Copies a value and clears it again 30 seconds later, unless something else was copied in between (ADR-0055
  * decision 7). Android has no clipboard change count, so each copy carries a unique tag in the clip label and the
- * clear checks it: a readable clip with another tag is the person's newer copy and is left alone. Android 10 and
- * later block reading the clipboard while the app is not focused, so an unreadable tag clears anyway, because a
- * secret left on the clipboard is worse than a lost newer copy.
+ * clear checks it: a readable clip that is not ours is the person's newer copy and is left alone. Android 10 and
+ * later block reading the clipboard while the app is not focused, so an unreadable clipboard (owner Unknown) is
+ * cleared anyway, because a secret left on the clipboard is worse than a lost newer copy.
  */
 class ClipboardCopier(
     private val port: ClipboardPort,
@@ -56,8 +58,7 @@ class ClipboardCopier(
         cancelClear = null
         val tag = ourTag
         if (tag != null) {
-            val current = port.currentTag()
-            if (current == null || current == tag) port.clear()
+            if (port.owner(tag) != ClipOwner.SomeoneElse) port.clear()
         }
         ourTag = null
         copiedKey = null
