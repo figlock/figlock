@@ -631,6 +631,7 @@ class AppViewModel(
             vault.editor(opened) { path ->
                 opening.didWrite(path)
                 requestSync()
+                sync.noteChange()
             }
         screen = Screen.Home
         reloadJob = viewModelScope.launch { opening.reload() }
