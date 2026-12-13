@@ -355,7 +355,7 @@ class AppViewModel(
                         applySyncResult(result)
                     } while (again && session != null)
                 } finally {
-                    syncRunning = false
+                    if (syncJob === coroutineContext[Job]) syncRunning = false
                 }
             }
     }
