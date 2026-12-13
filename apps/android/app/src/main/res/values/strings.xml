@@ -252,6 +252,7 @@
     <string name="security_title">Security</string>
     <string name="security_secret_key">Secret Key</string>
     <string name="security_secret_key_note">Needed, with your password, to add a device.</string>
+    <string name="security_key_note">It hides again after 10 seconds.</string>
     <string name="security_save_pdf">Download a new copy</string>
     <string name="security_save_pdf_note">Save the PDF with the Android file picker.</string>
     <string name="security_print">Print</string>
@@ -268,6 +269,8 @@
     <string name="sync_phone_only">This vault is only on this phone. Keep an encrypted copy in Google Drive to open it on your other devices.</string>
     <string name="sync_drive_footnote">Android keeps your vault in Google Drive. Other places, like an iCloud Drive folder, are not available on this phone. Google Drive only stores the encrypted vault and cannot read your items.</string>
     <string name="sync_not_configured">Google sign-in is not set up in this build.</string>
+    <string name="sync_row_account">%1$s - %2$s</string>
+    <string name="sync_signed_in_as">Signed in as %1$s.</string>
     <string name="sync_status_on">On</string>
     <string name="sync_status_last">Synced at %1$s</string>
     <string name="sync_now">Sync now</string>

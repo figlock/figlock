@@ -47,4 +47,19 @@ class GoogleSessionTest {
     fun aFreshInstallIsSignedOut() {
         assertFalse(session().signedIn)
     }
+
+    @Test
+    fun theAccountEmailComesFromADriveAboutReplyOnly() {
+        assertEquals("ada@example.test", accountEmailFromAbout("""{"user":{"emailAddress":" ada@example.test "}}"""))
+        assertNull(accountEmailFromAbout("""{"user":{}}"""))
+        assertNull(accountEmailFromAbout("""{"user":{"emailAddress":"not an address"}}"""))
+        assertNull(accountEmailFromAbout("not json"))
+    }
+
+    @Test
+    fun aSignedOutSessionKnowsNoAccount() {
+        val session = session()
+        assertNull(session.accountEmail)
+        assertNull(session.refreshAccountEmail { _, _ -> error("signed out: no request") })
+    }
 }

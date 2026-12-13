@@ -158,6 +158,12 @@ class VaultRepository(
         return keeper.secretKey(ready.vaultId) != null
     }
 
+    /** The Secret Key this phone keeps, or null when it keeps none. Only the reveal in Settings asks for it. */
+    fun keptSecretKey(): String? {
+        val ready = status() as? VaultStatus.Ready ?: return null
+        return keeper.secretKey(ready.vaultId)
+    }
+
     /**
      * The Secret Key as a one page PDF, for saving or printing again (ADR-0055 decision 7). Null when this phone no
      * longer keeps the Secret Key (ADR-0038): there is then nothing to print. [storage] says where the vault is kept

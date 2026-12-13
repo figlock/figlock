@@ -27,6 +27,8 @@ class GoogleSession(
     context: Context,
     private val config: GoogleOAuthConfig,
     private val store: AuthStateStore,
+    /** Where the account's email address is kept, sealed like the sign-in. Null keeps none (tests). */
+    private val accountStore: AuthStateStore? = null,
 ) : AccessTokens {
     private val service = AuthorizationService(context.applicationContext)
     private val lock = Any()
@@ -101,6 +103,48 @@ class GoogleSession(
         synchronized(lock) {
             state = null
             store.clear()
+            accountStore?.clear()
+        }
+    }
+
+    /**
+     * The Google account this phone is signed in with, as last learned from Drive. A label for the Sync screens,
+     * never logged and never a reason for anything to fail.
+     */
+    val accountEmail: String?
+        get() = synchronized(lock) { if (state?.refreshToken == null) null else accountStore?.load() }
+
+    /**
+     * Asks Drive which account the token belongs to (the `about` call works with the `drive.appdata` scope, so no
+     * new scope is needed) and keeps the answer. Returns the address, or the one kept earlier when the call fails
+     * (offline, refused). Blocks on the network: call it from a background thread.
+     */
+    fun refreshAccountEmail(get: (url: String, token: String) -> Pair<Int, String> = ::authorizedGet): String? {
+        if (!signedIn) return null
+        return try {
+            val (status, body) = get(ABOUT_URL, accessToken())
+            val email = if (status == HTTP_OK) accountEmailFromAbout(body) else null
+            if (email != null) accountStore?.save(email)
+            email ?: accountEmail
+        } catch (_: Exception) {
+            accountEmail
+        }
+    }
+
+    private fun authorizedGet(
+        url: String,
+        token: String,
+    ): Pair<Int, String> {
+        val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        return try {
+            connection.connectTimeout = HTTP_TIMEOUT_MS
+            connection.readTimeout = HTTP_TIMEOUT_MS
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            val status = connection.responseCode
+            val body = if (status == HTTP_OK) connection.inputStream.bufferedReader().use { it.readText() } else ""
+            status to body
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -169,5 +213,21 @@ class GoogleSession(
 
     private companion object {
         const val REFRESH_TIMEOUT_SECONDS = 30L
+        const val ABOUT_URL = "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)"
+        const val HTTP_OK = 200
+        const val HTTP_TIMEOUT_MS = 20_000
     }
 }
+
+/** The address in a Drive `about` reply, or null when it has none. */
+fun accountEmailFromAbout(body: String): String? =
+    try {
+        org.json
+            .JSONObject(body)
+            .optJSONObject("user")
+            ?.optString("emailAddress")
+            ?.trim()
+            ?.takeIf { it.contains('@') }
+    } catch (_: JSONException) {
+        null
+    }

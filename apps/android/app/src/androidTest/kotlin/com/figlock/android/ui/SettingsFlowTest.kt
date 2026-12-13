@@ -1,5 +1,6 @@
 package com.figlock.android.ui
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -194,5 +195,52 @@ class SettingsFlowTest : AppFlowTest() {
         assertTrue(driveFiles().isNotEmpty())
         compose.onNodeWithText("Cancel").performClick()
         compose.waitUntil(10_000) { model().deleteDriveTyped == null }
+    }
+
+    @Test
+    fun theSecretKeyIsMaskedUntilShownMasksAgainOnRequestAndWhenLeavingThePage() {
+        launch()
+        val key = createVault(password)
+        openSettings()
+        click("Security")
+        waitForText("Download a new copy")
+
+        fun keyText(description: String) =
+            compose
+                .onNode(
+                    androidx.compose.ui.test
+                        .hasContentDescription(description),
+                ).fetchSemanticsNode()
+                .config
+                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)!!
+                .joinToString("")
+        assertFalse("masked at first", keyText("Secret Key, hidden").contains(key.takeLast(4)))
+        click("Show")
+        waitForText("Hide")
+        assertEquals("the key as drawn when it was created", key, keyText("Secret Key"))
+        click("Hide")
+        compose.waitUntil(10_000) { !model().keyReveal.isShown(SECRET_KEY_FIELD) }
+        click("Show")
+        waitForText("Hide")
+        back()
+        waitForText("This vault")
+        click("Security")
+        waitForText("Download a new copy")
+        assertFalse("leaving the page masks it", model().keyReveal.isShown(SECRET_KEY_FIELD))
+        click("Show")
+        compose.waitUntil(20_000) { !model().keyReveal.isShown(SECRET_KEY_FIELD) }
+    }
+
+    @Test
+    fun theSyncPageNamesTheGoogleAccountWhetherOrNotSyncIsOn() {
+        standInForDrive().accountEmail = "ada@example.test"
+        launch()
+        createVault(password)
+        openSettings()
+        click("Sync")
+        waitForText("Signed in as ada@example.test.")
+        click("Keep this vault in Google Drive")
+        waitForText("ada@example.test - ")
+        assertFalse(shown("Signed in as"))
     }
 }

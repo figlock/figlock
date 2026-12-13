@@ -18,6 +18,8 @@ class FolderDrive(
     override var signedIn: Boolean = true,
     /** When set, every call to the store fails like this, as an unreachable or refusing Drive would. */
     var failWith: StoreFailure? = null,
+    /** The account Drive says this is, as the real Drive's `about` call would. */
+    override var accountEmail: String? = null,
 ) : DriveAccess {
     override val configured = true
 

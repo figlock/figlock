@@ -180,6 +180,13 @@ class AppViewModel(
     var keepsSecretKey by mutableStateOf(false)
         private set
 
+    /** The Secret Key on the Security page: masked, shown for 10 seconds on request, then masked again. */
+    val keyReveal = SecretReveal({ vault.keptSecretKey() })
+
+    /** The Google account this phone is signed in with, for the Sync page. Null until known. */
+    var accountEmail by mutableStateOf<String?>(null)
+        private set
+
     /** The typed confirmation for deleting the Drive copy; null while that question is not up. */
     var deleteDriveTyped by mutableStateOf<String?>(null)
         private set
@@ -426,9 +433,30 @@ class AppViewModel(
         settingsNotice = null
         deleteDriveTyped = null
         deleteDriveProblem = null
+        keyReveal.hideAll()
+        if (page == SettingsPage.Sync) loadAccount()
         if (page == SettingsPage.Security) {
             viewModelScope.launch { keepsSecretKey = withContext(worker) { vault.keepsSecretKey() } }
         }
+    }
+
+    /** Show the kept account at once, then ask Drive which account it is, so a changed account shows too. */
+    private fun loadAccount() {
+        if (!drive.configured || !sync.signedIn) {
+            accountEmail = null
+            return
+        }
+        viewModelScope.launch {
+            val kept = withContext(worker) { drive.accountEmail }
+            if (settingsPage == SettingsPage.Sync) accountEmail = kept
+            val fresh = withContext(worker) { drive.refreshAccountEmail() }
+            if (settingsPage == SettingsPage.Sync) accountEmail = fresh
+        }
+    }
+
+    /** Show the Secret Key for a few seconds, or mask it now. */
+    fun toggleSecretKey() {
+        if (keyReveal.isShown(SECRET_KEY_FIELD)) keyReveal.hide(SECRET_KEY_FIELD) else keyReveal.show(SECRET_KEY_FIELD)
     }
 
     /** Back from a Settings page: a sub page returns to Settings, Settings returns to the Vault tab. */
@@ -902,6 +930,8 @@ class AppViewModel(
         showingDeleted = false
         settingsPage = null
         settingsNotice = null
+        keyReveal.hideAll()
+        accountEmail = null
         deleteDriveTyped = null
         deleteDriveProblem = null
         deleteDriveBusy = false
@@ -954,3 +984,6 @@ private const val POLL_MS = 3_000L
 
 /** How long "Synced" stays on screen after a sync finished. */
 private const val SYNCED_VISIBLE_MS = 3_000L
+
+/** The one field the Secret Key reveal asks for. */
+const val SECRET_KEY_FIELD = "secretKey"

@@ -248,7 +248,7 @@ fun formatCountdown(remainingMs: Long): String {
     return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
-private const val HIDDEN_KEY = "FL1-••••-••••-••••-••••-••••-••••-••••-••••"
+internal const val HIDDEN_KEY = "FL1-••••-••••-••••-••••-••••-••••-••••-••••"
 private const val VERIFY_LENGTH = 8
 private const val GROUPS_PER_ROW = 3
 private const val TICK_MS = 1000L
