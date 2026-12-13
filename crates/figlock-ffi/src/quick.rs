@@ -4,12 +4,16 @@
 //! wrap of `quick_unlock_se` in `figlock-core`, so the Swift side adds no crypto of its own: it hands over the
 //! public point to seal to, and the ECDH result to open with. The Account Unlock Key (`AUK`) never crosses the
 //! boundary as bytes; it lives behind [`UnlockKey`].
+//!
+//! Android has no such chip step on every phone (ADR-0055 amendment): its Keystore holds a random 32 byte wrap
+//! key `QW` behind a per-use biometric prompt, and the blob is the software-key variant of `crypto.md` 8
+//! sealed under `QW`. The `*_wrapped` functions below are that path; `AUK` still never leaves Rust.
 
 use std::sync::Arc;
 
 use figlock_core::{
-    Key, SecretKey, Vault, open_quick_unlock_se, quick_unlock_se_ephemeral_public,
-    seal_quick_unlock_se,
+    Key, SecretKey, Vault, open_quick_unlock as open_quick_unlock_key, open_quick_unlock_se,
+    quick_unlock_se_ephemeral_public, seal_quick_unlock, seal_quick_unlock_se,
 };
 use zeroize::Zeroizing;
 
@@ -42,6 +46,58 @@ impl UnlockKey {
             &qk_public, &self.key, &vault_id, &device_id,
         )?)
     }
+}
+
+impl UnlockKey {
+    fn seal_wrapped(&self, wrap_key: &[u8], vault_id: &str, device_id: &str) -> Result<Vec<u8>> {
+        let qw = Key::from_slice(wrap_key).map_err(|_| FigLockError::InvalidInput)?;
+        let vault_id = parse_id(vault_id)?;
+        let device_id = parse_id(device_id)?;
+        Ok(seal_quick_unlock(&qw, &self.key, &vault_id, &device_id)?)
+    }
+}
+
+#[uniffi::export]
+impl UnlockKey {
+    /// Seal this key under `wrap_key`, the 32 byte `QW` the phone's Keystore releases after a fingerprint, for
+    /// the vault and device named by their 32 hex character ids (the software-key variant of `crypto.md` 8).
+    /// Needs no prompt. The result is the `qu_blob` to store beside the Keystore-wrapped `QW`.
+    pub fn seal_for_quick_unlock_wrapped(
+        &self,
+        wrap_key: Vec<u8>,
+        vault_id: String,
+        device_id: String,
+    ) -> Result<Vec<u8>> {
+        let wrap_key = Zeroizing::new(wrap_key);
+        self.seal_wrapped(&wrap_key, &vault_id, &device_id)
+    }
+}
+
+/// A fresh random 32 byte wrap key `QW` for [`UnlockKey::seal_for_quick_unlock_wrapped`]. The caller seals it
+/// with its hardware key at once and keeps no other copy.
+#[uniffi::export]
+pub fn new_quick_unlock_wrap_key() -> Result<Vec<u8>> {
+    Ok(Key::random()
+        .map_err(|_| FigLockError::Failed)?
+        .expose()
+        .to_vec())
+}
+
+/// Unwrap a `qu_blob` made by [`UnlockKey::seal_for_quick_unlock_wrapped`]. Wrong ids, a flipped bit and a
+/// different `QW` all give `Failed`.
+#[uniffi::export]
+pub fn open_quick_unlock_wrapped(
+    blob: Vec<u8>,
+    wrap_key: Vec<u8>,
+    vault_id: String,
+    device_id: String,
+) -> Result<Arc<UnlockKey>> {
+    let wrap_key = Zeroizing::new(wrap_key);
+    let qw = Key::from_slice(&wrap_key).map_err(|_| FigLockError::InvalidInput)?;
+    let vault_id = parse_id(&vault_id)?;
+    let device_id = parse_id(&device_id)?;
+    let key = open_quick_unlock_key(&qw, &blob, &vault_id, &device_id)?;
+    Ok(Arc::new(UnlockKey { key }))
 }
 
 /// Derive the unlock key from the password and Secret Key text (`FL1-...`). A wrong password, a wrong

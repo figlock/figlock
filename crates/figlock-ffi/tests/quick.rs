@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use figlock_ffi::{
     DeviceKeysHandle, FigLockError, UnlockKey, create_vault, derive_unlock_key,
-    minimum_kdf_settings, open_quick_unlock, quick_unlock_ephemeral_public, unlock_vault_with_key,
-    vault_identity,
+    minimum_kdf_settings, new_quick_unlock_wrap_key, open_quick_unlock, open_quick_unlock_wrapped,
+    quick_unlock_ephemeral_public, unlock_vault_with_key, vault_identity,
 };
 use p256::{PublicKey, SecretKey, ecdh::diffie_hellman, elliptic_curve::sec1::ToSec1Point};
 
@@ -182,4 +182,80 @@ fn wrong_password_or_secret_key_fails_at_unlock() {
         derive_unlock_key(r.vault_json.clone(), PASSWORD.into(), "nonsense".into()),
         Err(FigLockError::InvalidInput)
     ));
+}
+
+// The Android path (ADR-0055 amendment): a random wrap key `QW` held by the Keystore behind a fingerprint,
+// and the software-key blob of `crypto.md` 8 sealed under it.
+
+#[test]
+fn wrapped_seal_then_open_unlocks_the_vault() {
+    let r = rig();
+    let qw = new_quick_unlock_wrap_key().unwrap();
+    assert_eq!(qw.len(), 32);
+    assert_ne!(qw, new_quick_unlock_wrap_key().unwrap());
+    let blob = auk(&r)
+        .seal_for_quick_unlock_wrapped(qw.clone(), r.vault_id.clone(), r.device.device_id())
+        .unwrap();
+    let opened =
+        open_quick_unlock_wrapped(blob, qw, r.vault_id.clone(), r.device.device_id()).unwrap();
+    open_with(&r, opened).unwrap();
+}
+
+#[test]
+fn wrapped_blob_needs_the_same_key_ids_and_bytes() {
+    let r = rig();
+    let qw = new_quick_unlock_wrap_key().unwrap();
+    let blob = auk(&r)
+        .seal_for_quick_unlock_wrapped(qw.clone(), r.vault_id.clone(), r.device.device_id())
+        .unwrap();
+    let device = r.device.device_id();
+    let open = |blob: Vec<u8>, qw: Vec<u8>, vault: &str, device: &str| {
+        open_quick_unlock_wrapped(blob, qw, vault.into(), device.into()).map(|_| ())
+    };
+    // another wrap key (a Keystore key from a reinstall or another phone)
+    assert_eq!(
+        open(
+            blob.clone(),
+            new_quick_unlock_wrap_key().unwrap(),
+            &r.vault_id,
+            &device
+        ),
+        Err(FigLockError::Failed)
+    );
+    // another vault, another device
+    let other = "00000000000000000000000000000000";
+    assert_eq!(
+        open(blob.clone(), qw.clone(), other, &device),
+        Err(FigLockError::Failed)
+    );
+    assert_eq!(
+        open(blob.clone(), qw.clone(), &r.vault_id, other),
+        Err(FigLockError::Failed)
+    );
+    // a flipped bit, a truncated blob
+    let mut flipped = blob.clone();
+    *flipped.last_mut().unwrap() ^= 1;
+    assert_eq!(
+        open(flipped, qw.clone(), &r.vault_id, &device),
+        Err(FigLockError::Failed)
+    );
+    assert_eq!(
+        open(blob[..10].to_vec(), qw.clone(), &r.vault_id, &device),
+        Err(FigLockError::Failed)
+    );
+    // a wrap key of the wrong length and malformed ids are input errors
+    assert_eq!(
+        open(blob.clone(), qw[..16].to_vec(), &r.vault_id, &device),
+        Err(FigLockError::InvalidInput)
+    );
+    assert_eq!(
+        open(blob, qw, "zz", &device),
+        Err(FigLockError::InvalidInput)
+    );
+    assert_eq!(
+        auk(&r)
+            .seal_for_quick_unlock_wrapped(vec![0; 31], r.vault_id.clone(), device)
+            .map(|_| ()),
+        Err(FigLockError::InvalidInput)
+    );
 }

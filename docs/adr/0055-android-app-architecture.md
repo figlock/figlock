@@ -84,7 +84,7 @@ screen publishing work (FIG-66, FIG-46) covers Android too.
 No foreground service and no always-on process. A stale copy shows its "last synced" time (ADR-0026). The autofill
 service never syncs.
 
-**6. Keys.**
+**6. Keys.** *(The `QK` key and the 5 second window below were replaced by an AES-GCM per-use key; see the FIG-182 amendment at the end. The rest of this decision stands.)*
 - **`QK` is an Android Keystore EC P-256 key** (`PURPOSE_AGREE_KEY`), in **StrongBox when the phone has it**
   (`setIsStrongBoxBacked`, falling back to the TEE-backed Keystore, never to a software key), with
   `setUserAuthenticationRequired(true)` and `setUserAuthenticationParameters(5, AUTH_BIOMETRIC_STRONG)`,
@@ -230,3 +230,43 @@ it (2026-12-13). The decision now reads:
 - **Unchanged:** the quick unlock design, the Drive-only remote, the 5 second window, 16 KB pages and targetSdk.
   Android 13 stops getting security updates from Google sooner than Android 14; the app adds no new risk there
   because the vault key never leaves the Keystore-sealed paths of decisions 6 and 7.
+
+## Amendment (FIG-182): quick unlock key is an AES-GCM Keystore key with per-use authentication
+
+**Spike result (2026-12-14, OnePlus DN2101, Android 13, Keymaster 4.1 hardware keystore, no StrongBox, Class 3
+fingerprint).** The decision 6 key failed the "never a software key" rule on this phone:
+
+- A `PURPOSE_AGREE_KEY` EC P-256 key reports `SECURITY_LEVEL_SOFTWARE` from `KeyInfo` and from its key attestation,
+  while a plain EC `PURPOSE_SIGN` key on the same phone is `TRUSTED_ENVIRONMENT`. Keymaster 4.x TEEs do not do key
+  agreement, so Keystore silently emulates it in software. There is no flag to refuse that, and Android 13 phones
+  with a Keymaster 4.x TEE are the floor we support, so the design cannot promise hardware on its own floor.
+- The 5 second window itself worked: ECDH was refused with no prompt, allowed right after a fingerprint, and
+  refused about 7 seconds later.
+- An AES-256-GCM key with `setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)` (per-use authentication) is
+  `TRUSTED_ENVIRONMENT` on the same phone.
+
+**Decision: the AES-GCM `CryptoObject(Cipher)` fallback named in decision 6 replaces the EC key for every phone**
+(one design, not two by device class). The shape keeps `AUK` inside Rust:
+
+- `QW` is 32 random bytes made by `new_quick_unlock_wrap_key` (`figlock-ffi`). Kotlin seals it with an Android
+  Keystore AES-256-GCM key `QK`: `setUserAuthenticationRequired(true)`, `setUserAuthenticationParameters(0,
+  AUTH_BIOMETRIC_STRONG)` (a prompt for every use, tied to the `Cipher` through `BiometricPrompt.CryptoObject`),
+  `setInvalidatedByBiometricEnrollment(true)`, StrongBox when the phone has it (never a software key: the key is
+  checked with `KeyInfo` and quick unlock is refused if it is not hardware-backed). The result, `qw_blob` (12 byte IV
+  then the GCM output, no AAD needed because the key and file are device-local), sits in `noBackupFilesDir`.
+- `qu_blob` is the **software-key variant of `crypto.md` 8, unchanged**, sealed under `QW`:
+  `seal(QW, AUK, aad("quick-unlock", vault_id, device_id))`, through `UnlockKey.seal_for_quick_unlock_wrapped` and
+  `open_quick_unlock_wrapped`. Those calls use the existing `figlock-core` functions, which already have vectors
+  (`quick-unlock.json`), so **no new vectors** are needed; the hardware half is tested on devices. `AUK` never
+  crosses to Kotlin; `QW` crosses for the length of one call and is zeroed.
+- A quick unlock shows a `BiometricPrompt` (Class 3 only, no device credential fallback, ADR-0046), the system
+  releases `QK` for that one `Cipher.doFinal`, and `QW` opens `qu_blob`. There is **no timed window**, so code in
+  the process cannot reuse the key after a prompt, which removes the cost described in decision 6.
+- Ends as before: a new fingerprint (`KeyPermanentlyInvalidatedException`), 5 failed attempts, a changed password or
+  Secret Key, turning it off, removing the vault. No idle, age or restart limit (ADR-0054).
+- Still unverified on hardware: invalidation when a fingerprint is added, and a StrongBox phone. FIG-182 checks both
+  before it closes.
+
+Superseded by this amendment: the `PURPOSE_AGREE_KEY` key, the 5 second window and the ephemeral-ECDH blob (`seal_for_quick_unlock`
+and `open_quick_unlock`, which stay for iOS and macOS only). The alternatives entry "AES-GCM Keystore key with per-use
+`CryptoObject(Cipher)`" is now the chosen design.
