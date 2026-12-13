@@ -122,7 +122,7 @@ service never syncs.
   zeroizes the session through the handle's `lock()` (`figlock-ffi` README).
 
 **7. Autofill, two surfaces, one session.**
-- **`AutofillService`** (API 26 and up in the framework; we require 34) fills usernames and passwords in apps and in
+- **`AutofillService`** (API 26 and up in the framework; we require 33) fills usernames and passwords in apps and in
   browsers that support third-party autofill. It ships first (FIG-185).
 - **Credential Manager `CredentialProviderService`** (Android 14 and later only; Android 13 phones get the
   `AutofillService` above and no credential sheet entry) serves password credentials in the Android 14+ credential
