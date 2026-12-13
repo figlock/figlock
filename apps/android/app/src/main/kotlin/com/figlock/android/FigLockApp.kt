@@ -28,6 +28,11 @@ class FigLockApp : Application() {
                     File(noBackupFilesDir, "google-auth.bin"),
                     KeystoreSealer(WRAP_ALIAS, "google-auth"),
                 ),
+            accountStore =
+                AuthStateStore(
+                    File(noBackupFilesDir, "google-account.bin"),
+                    KeystoreSealer(WRAP_ALIAS, "google-account"),
+                ),
         )
     }
 

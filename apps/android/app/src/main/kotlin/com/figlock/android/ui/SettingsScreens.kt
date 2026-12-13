@@ -2,6 +2,7 @@ package com.figlock.android.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
@@ -245,6 +250,7 @@ private fun SecurityPage(model: AppViewModel) {
         NoticeLine(model)
         SectionHeader(stringResource(R.string.security_secret_key))
         if (model.keepsSecretKey) {
+            SecretKeyBox(model)
             SettingsRow(
                 title = stringResource(R.string.security_save_pdf),
                 value = stringResource(R.string.security_save_pdf_note),
@@ -273,6 +279,36 @@ private fun SecurityPage(model: AppViewModel) {
     }
 }
 
+/** The Secret Key, masked until the person taps Show; it masks itself again after 10 seconds. */
+@Composable
+private fun SecretKeyBox(model: AppViewModel) {
+    val reveal = model.keyReveal
+    val key = reveal.valueOf(SECRET_KEY_FIELD)
+    val label = stringResource(if (key != null) R.string.secret_key_label else R.string.secret_key_hidden_label)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = secretKeyRows(key ?: HIDDEN_KEY),
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                    .padding(16.dp)
+                    .semantics { contentDescription = label },
+        )
+        TextButton(onClick = model::toggleSecretKey) {
+            Text(stringResource(if (key != null) R.string.action_hide else R.string.action_show))
+        }
+    }
+    if (key != null) Footnote(stringResource(R.string.security_key_note))
+}
+
 @Composable
 private fun SyncPage(model: AppViewModel) {
     val launcher =
@@ -286,7 +322,10 @@ private fun SyncPage(model: AppViewModel) {
         if (model.syncEnabled) {
             SettingsRow(
                 title = stringResource(R.string.settings_sync_drive),
-                value = syncStatusText(model),
+                value =
+                    syncStatusText(model).let { status ->
+                        model.accountEmail?.let { stringResource(R.string.sync_row_account, it, status) } ?: status
+                    },
                 onClick = null,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -304,6 +343,7 @@ private fun SyncPage(model: AppViewModel) {
             )
         } else {
             Footnote(stringResource(R.string.sync_phone_only))
+            model.accountEmail?.let { Footnote(stringResource(R.string.sync_signed_in_as, it)) }
             if (model.driveConfigured) {
                 Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                     PrimaryButton(

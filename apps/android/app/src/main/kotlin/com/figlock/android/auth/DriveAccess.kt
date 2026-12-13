@@ -30,6 +30,12 @@ interface DriveAccess {
     fun syncState(): SyncStateStore
 
     fun signOut()
+
+    /** The Google account this phone is signed in with, as last learned from Drive; null when not known. */
+    val accountEmail: String? get() = null
+
+    /** Ask Drive again which account this is. Waits on the network: call it from a background thread. */
+    fun refreshAccountEmail(): String? = accountEmail
 }
 
 /** The real Drive: the Google session for tokens, and the files that keep Drive's file index and the sync state. */
@@ -56,4 +62,8 @@ class GoogleDrive(
             .FileSyncState(stateFile)
 
     override fun signOut() = session.signOut()
+
+    override val accountEmail: String? get() = session.accountEmail
+
+    override fun refreshAccountEmail(): String? = session.refreshAccountEmail()
 }
