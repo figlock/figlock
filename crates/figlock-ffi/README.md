@@ -44,6 +44,11 @@ tells the chip which point to agree with, and `open_quick_unlock(blob, qk_public
 the key back from the 32 byte ECDH result. `unlock_vault_with_key` opens the vault with it. The key never crosses
 the boundary as bytes; the ECDH result is wiped after use.
 
+Android uses the wrapped variant instead (ADR-0055 amendment): `new_quick_unlock_wrap_key()` makes the 32 byte
+wrap key `QW` that the Keystore holds behind a per-use fingerprint prompt, `UnlockKey.seal_for_quick_unlock_wrapped(qw,
+vault_id, device_id)` seals the key under it, and `open_quick_unlock_wrapped(blob, qw, vault_id, device_id)` gives it
+back. `QW` crosses for one call and is wiped after use.
+
 ## Sync
 
 Sync is the one Rust engine of `figlock-sync` (ADR-0041 decision 3), with the parts that need platform APIs
