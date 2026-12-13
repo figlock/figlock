@@ -1,6 +1,6 @@
 # ADR-0055: Android app architecture - local vault in app storage, Google Drive only, Keystore quick unlock, two autofill surfaces
 
-- Status: Accepted (owner confirmed minSdk 34 and the Drive-only trade-off, 2026-12-09)
+- Status: Accepted (owner confirmed minSdk 34 and the Drive-only trade-off, 2026-12-09; minSdk lowered to 33 by the amendment at the end, 2026-12-13)
 - Date: 2026-12-09
 - Decision: D55 in `docs/decisions.md`
 - Supersedes in part: ADR-0001 (the Android half; ADR-0042 already moved Android to phase 5b)
@@ -33,10 +33,11 @@ what the code and specs say today:
 
 **1. Targets and platform.** One Android app module (Kotlin, Jetpack Compose, Material 3, single activity) with the
 autofill and credential provider services declared in the same app, all in the **default process** so there is one
-vault session and no cross-process locking. Application id `com.figlock.android` (same pattern as `com.figlock.ios`, confirmed in FIG-180). **minSdk 34
-(Android 14), targetSdk the current stable level.** Reasons: `CredentialProviderService` (Credential Manager
-providers) starts at 34, Keystore key agreement (`PURPOSE_AGREE_KEY`) at 31, and one OS floor keeps the test matrix
-small, the same trade as "iOS 18 minimum" (ADR-0041). Phones only in v1: layouts must adapt to window size classes
+vault session and no cross-process locking. Application id `com.figlock.android` (same pattern as `com.figlock.ios`, confirmed in FIG-180). **minSdk 33
+(Android 13), targetSdk the current stable level** (the amendment at the end lowered this from 34). Reasons:
+Keystore key agreement (`PURPOSE_AGREE_KEY`) starts at 31, `AutofillService` at 26, and nothing else the app needs is
+newer than 33; `CredentialProviderService` (Credential Manager providers) starts at 34 and is the one feature the
+floor gives up below that. One test floor (API 33) keeps the test matrix small. Phones only in v1: layouts must adapt to window size classes
 (the prototype has medium and expanded references) but there is no separate tablet or foldable work. ABIs:
 `arm64-v8a` and `x86_64` (emulator and Chromebooks); no 32 bit builds.
 
@@ -121,9 +122,10 @@ service never syncs.
   zeroizes the session through the handle's `lock()` (`figlock-ffi` README).
 
 **7. Autofill, two surfaces, one session.**
-- **`AutofillService`** (API 26 and up in the framework; we require 34) fills usernames and passwords in apps and in
+- **`AutofillService`** (API 26 and up in the framework; we require 33) fills usernames and passwords in apps and in
   browsers that support third-party autofill. It ships first (FIG-185).
-- **Credential Manager `CredentialProviderService`** serves password credentials in the Android 14+ credential
+- **Credential Manager `CredentialProviderService`** (Android 14 and later only; Android 13 phones get the
+  `AutofillService` above and no credential sheet entry) serves password credentials in the Android 14+ credential
   sheet and is the home for **passkeys**, which stay a spike (the Android half of FIG-167) and are not in the first
   release. A person picks FigLock once under "Passwords, passkeys & autofill".
 - Both are served from the app process, so unlike iOS (ADR-0041 decision 7) they use the **same unlocked session
@@ -193,7 +195,7 @@ and a version catalog.
 - **Play services Authorization API for Drive:** simplest sign-in, but needs Play services and gives short-lived
   tokens with no refresh token for the Rust engine to rely on. Kept as the fallback in decision 4.
 - **Credential Manager only:** passwords in browsers and apps that do not call Credential Manager would not fill.
-  **AutofillService only:** no passkey path and a worse experience on Android 14 and later. Both ship.
+  **AutofillService only:** no passkey path and a worse experience on Android 14 and later. Both ship, the second only where the OS has it.
 - **An accessibility service for autofill:** reads every screen of every app. Rejected.
 - **AES-GCM Keystore key with per-use `CryptoObject(Cipher)` as the primary quick unlock:** tighter binding, but a
   different blob and new vectors on one platform. Kept as the fallback in decision 6.
@@ -202,5 +204,29 @@ and a version catalog.
 - **Jetpack `EncryptedSharedPreferences` or `EncryptedFile` for the Secret Key:** deprecated by Google, and a plain
   Keystore AES-GCM key does the same job with less to audit.
 - **minSdk lower than 34:** reaches more phones but gives up Credential Manager providers and doubles the autofill
-  test matrix. Rejected; the owner confirmed 34.
+  test matrix. Rejected on 2026-12-09 with minSdk 34; 33 was accepted later (see the amendment), 32 and below are
+  still rejected.
 - **Kotlin Multiplatform or a cross-platform UI:** rejected in ADR-0004.
+
+## Amendment (FIG-182): minSdk 33 (Android 13)
+
+Decision 1 set minSdk 34 for one reason that mattered, the Credential Manager provider service. The first real
+phone to test on runs Android 13, and the owner accepted giving up what only Android 14 has in exchange for reaching
+it (2026-12-13). The decision now reads:
+
+- **minSdk 33.** Everything built so far (local vault, Drive sync, WorkManager, AppAuth sign-in, Settings) and
+  everything still planned except one item runs on 33: Keystore `PURPOSE_AGREE_KEY` (31),
+  `setUserAuthenticationParameters` (30), `BiometricPrompt` Class 3, `AutofillService` (26), `FLAG_SECURE`, the
+  sensitive clipboard extra (33). Android Lint with minSdk 33 reports no API level problem on the code of this ADR.
+- **What is given up:** on Android 13 FigLock is not offered in the Android 14 credential sheet and cannot be a
+  passkey provider. Passwords still fill through `AutofillService` in apps and browsers that support third party
+  autofill. Passkeys were a spike only (the Android half of FIG-167) and stay one for Android 14 and later.
+- **FIG-185 consequence:** the `CredentialProviderService` is declared and registered for API 34 and later only
+  (`@RequiresApi(34)`, with the manifest entry in a `values-v34` or `tools:targetApi` guarded form) so the app never
+  loads the class on 33. The autofill service is the only fill path on 33 and must be complete without it.
+- **Test floor:** the managed device and the local emulator image move to API 33 (`pixel6Api33`). When the
+  Credential Manager provider is built, it gets its own API 34 managed device for that service only, so the matrix
+  stays one floor for the app and one extra device for one service.
+- **Unchanged:** the quick unlock design, the Drive-only remote, the 5 second window, 16 KB pages and targetSdk.
+  Android 13 stops getting security updates from Google sooner than Android 14; the app adds no new risk there
+  because the vault key never leaves the Keystore-sealed paths of decisions 6 and 7.

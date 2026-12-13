@@ -15,7 +15,7 @@ kotlin_out="${2:?usage: build-ffi.sh <jniLibs-out> <kotlin-out> [debug|release]}
 profile="${3:-release}"
 abis=(arm64-v8a x86_64)
 # Keep in step with minSdk in app/build.gradle.kts.
-min_sdk=34
+min_sdk=33
 
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 if [ -z "${ANDROID_NDK_HOME:-}" ]; then

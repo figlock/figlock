@@ -95,8 +95,9 @@ android {
 
     defaultConfig {
         applicationId = "com.figlock.android"
-        // ADR-0055 decision 1: Credential Manager providers need 34, one OS floor keeps the test matrix small.
-        minSdk = 34
+        // ADR-0055 decision 1 (amended, FIG-182): Android 13. The Credential Manager provider needs 34 and is added
+        // for 34 and up only; everything else runs on 33.
+        minSdk = 33
         targetSdk = 37
         // The Android-type OAuth client in the figlock-prod Google Cloud project (package + release SHA-1, custom URI
         // scheme on). A client ID is public and has no secret. A build signed with another key is not recognised.
@@ -181,9 +182,9 @@ android {
     testOptions {
         managedDevices {
             localDevices {
-                create("pixel6Api34") {
+                create("pixel6Api33") {
                     device = "Pixel 6"
-                    apiLevel = 34
+                    apiLevel = 33
                     // aosp-atd ships arm64 images (Apple Silicon runners); the tests need no Google Play services.
                     systemImageSource = "aosp-atd"
                 }

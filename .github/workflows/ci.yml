@@ -253,7 +253,7 @@ jobs:
       - name: Instrumented tests on a managed emulator (debug build)
         run: just android-uitest-managed
       - name: Smoke test of the R8 release build on a managed emulator
-        run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api34ReleaseAndroidTest
+        run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api33ReleaseAndroidTest
       - name: Keep the reports of a failure
         if: failure()
         uses: actions/upload-artifact@v7

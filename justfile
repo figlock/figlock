@@ -141,4 +141,4 @@ android-release:
 
 # Android: instrumented tests on a Gradle managed emulator (what CI runs; needs KVM on Linux).
 android-uitest-managed:
-    cd apps/android && ./gradlew --no-daemon :app:pixel6Api34DebugAndroidTest -Pfiglock.testBuildType=debug
+    cd apps/android && ./gradlew --no-daemon :app:pixel6Api33DebugAndroidTest -Pfiglock.testBuildType=debug

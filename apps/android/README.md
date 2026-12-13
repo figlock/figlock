@@ -1,6 +1,6 @@
 # FigLock for Android
 
-Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, minSdk 34, application id
+Kotlin and Jetpack Compose (Material 3) app over the Rust core, one activity, minSdk 33 (Android 13), application id
 `com.figlock.android` (ADR-0055). Phones only in v1, `arm64-v8a` and `x86_64`, no 32 bit builds.
 
 ```
@@ -50,7 +50,7 @@ with `app/proguard-rules.pro`.
 | `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
 
 On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
-(`sdkmanager "system-images;android-34;google_apis;arm64-v8a"`).
+(`sdkmanager "system-images;android-33;google_apis;arm64-v8a"`).
 
 ## Release signing
 
