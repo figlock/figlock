@@ -51,6 +51,31 @@ enum class SyncProblem {
     Failed,
 }
 
+/** Why deleting the Drive copy did not happen. Nothing is deleted in any of these cases except [Incomplete]. */
+enum class DeleteProblem {
+    SignIn,
+    Offline,
+
+    /** Drive holds a different vault than this phone: it is never touched. */
+    ForeignVault,
+    Damaged,
+
+    /** Some files are still in Drive, or another sync was running. Nothing of the person's is lost: try again. */
+    Incomplete,
+    Failed,
+}
+
+sealed interface DeleteResult {
+    /** [files] is how many files went from Drive. Sync is off on this phone afterwards. */
+    data class Deleted(
+        val files: Int,
+    ) : DeleteResult
+
+    data class Problem(
+        val problem: DeleteProblem,
+    ) : DeleteResult
+}
+
 sealed interface SyncResult {
     data class Done(
         val pulled: Int,
@@ -95,6 +120,40 @@ class VaultSync(
 
     /** [confirmReupload] is the person's yes to uploading everything again after Drive lost the vault. */
     fun run(confirmReupload: Boolean = false): SyncResult = synchronized(RUNNING) { runNow(confirmReupload) }
+
+    /**
+     * Delete this vault's copy in Google Drive (ADR-0035), after the person typed the phrase of
+     * [uniffi.figlock_ffi.deleteRemotePhrase]. The engine checks the phrase again, refuses when Drive holds another
+     * vault, and forgets the sync state. Sync is turned off here afterwards, so this phone does not offer to upload
+     * the vault again. The vault on this phone, its keys and the Google sign-in stay. Works with sync on or off, but
+     * needs a sign-in. Waits on the network: call it from a background thread.
+     */
+    fun deleteDriveCopy(typed: String): DeleteResult =
+        synchronized(RUNNING) {
+            val access = drive()
+            if (!access.signedIn) return DeleteResult.Problem(DeleteProblem.SignIn)
+            try {
+                val engine = SyncEngine(repository.openStore(), access.remote(), access.syncState(), WallClock, null)
+                val files = engine.deleteRemote(typed)
+                enabled = false
+                DeleteResult.Deleted(files.toInt())
+            } catch (failure: SyncFailure) {
+                DeleteResult.Problem(
+                    when (failure) {
+                        is SyncFailure.SignIn -> DeleteProblem.SignIn
+                        is SyncFailure.Offline, is SyncFailure.NotDownloaded -> DeleteProblem.Offline
+                        is SyncFailure.ForeignVault -> DeleteProblem.ForeignVault
+                        is SyncFailure.Damaged -> DeleteProblem.Damaged
+                        is SyncFailure.Other, is SyncFailure.Busy -> DeleteProblem.Incomplete
+                        else -> DeleteProblem.Failed
+                    },
+                )
+            } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                throw cancelled
+            } catch (unexpected: Exception) {
+                DeleteResult.Problem(DeleteProblem.Failed)
+            }
+        }
 
     private fun runNow(confirmReupload: Boolean): SyncResult {
         if (!settings.driveEnabled) return SyncResult.Problem(SyncProblem.Failed)

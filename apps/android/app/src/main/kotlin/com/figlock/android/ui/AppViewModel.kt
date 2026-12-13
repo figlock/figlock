@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.SignInFailure
 import com.figlock.android.vault.ClipboardCopier
+import com.figlock.android.vault.DeleteProblem
+import com.figlock.android.vault.DeleteResult
 import com.figlock.android.vault.EditException
 import com.figlock.android.vault.EditFailure
 import com.figlock.android.vault.ItemDraft
@@ -37,6 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.VaultSession
+import uniffi.figlock_ffi.deleteRemoteConfirmed
 import uniffi.figlock_ffi.inviteCodeIsValid
 import uniffi.figlock_ffi.syncBackoffSecs
 import uniffi.figlock_ffi.syncIntervalSecs
@@ -46,6 +49,12 @@ enum class SyncLine { None, Syncing, Synced, Offline, Attention }
 
 /** The screens of onboarding and unlock (ADR-0055 decision 8). */
 enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, PairCode, PairWait, Unlock, Home }
+
+/** The pages of Settings. [Main] is the Settings tab; the others open from it. No page means the Vault tab. */
+enum class SettingsPage { Main, Security, Sync }
+
+/** A short confirmation shown at the top of a Settings page. */
+enum class SettingsNotice { SyncStopped, DriveCopyDeleted, KitSaved, KitFailed }
 
 /** What went wrong, for the screen to say in words. */
 enum class Problem {
@@ -150,10 +159,33 @@ class AppViewModel(
         private set
 
     /** True when the vault is kept in Google Drive. */
-    val syncEnabled: Boolean get() = sync.enabled
+    var syncEnabled by mutableStateOf(sync.enabled)
+        private set
 
     /** The person chose "create a new vault and keep it in this Google Drive". */
     var keepInDrive by mutableStateOf(false)
+        private set
+
+    /** When this phone last finished a sync with Drive, milliseconds since the epoch; null when it never did. */
+    var lastSyncMs by mutableStateOf<Long?>(null)
+        private set
+
+    /** Which Settings page is up, or null on the Vault tab. */
+    var settingsPage by mutableStateOf<SettingsPage?>(null)
+        private set
+    var settingsNotice by mutableStateOf<SettingsNotice?>(null)
+        private set
+
+    /** True while this phone keeps the Secret Key, so Settings can make a PDF of it. Read when Security opens. */
+    var keepsSecretKey by mutableStateOf(false)
+        private set
+
+    /** The typed confirmation for deleting the Drive copy; null while that question is not up. */
+    var deleteDriveTyped by mutableStateOf<String?>(null)
+        private set
+    var deleteDriveBusy by mutableStateOf(false)
+        private set
+    var deleteDriveProblem by mutableStateOf<DeleteProblem?>(null)
         private set
     private var syncRunning = false
     private var syncAgain = false
@@ -286,6 +318,7 @@ class AppViewModel(
         drive.complete(result) { failure ->
             if (failure == null) {
                 sync.enabled = true
+                syncEnabled = true
                 syncProblem = null
                 startAutoSync()
                 requestSync()
@@ -332,6 +365,7 @@ class AppViewModel(
             is SyncResult.Done -> {
                 failures = 0
                 syncProblem = null
+                lastSyncMs = clock()
                 if (result.pulled > 0) browser?.reload()
                 syncLine = SyncLine.Synced
                 viewModelScope.launch {
@@ -359,6 +393,115 @@ class AppViewModel(
                     requestSync()
                 }
             }
+    }
+
+    /** Turn Drive sync back on without asking Google again, when this phone is still signed in. False when it is not. */
+    fun resumeDriveSync(): Boolean {
+        if (!sync.signedIn) return false
+        sync.enabled = true
+        syncEnabled = true
+        syncProblem = null
+        settingsNotice = null
+        startAutoSync()
+        requestSync()
+        return true
+    }
+
+    /** Stop syncing with Drive on this phone. The copy in Drive stays, and so does the Google sign-in. */
+    fun stopSync() {
+        sync.enabled = false
+        syncEnabled = false
+        autoSyncJob?.cancel()
+        syncJob?.cancel()
+        syncRunning = false
+        syncLine = SyncLine.None
+        syncProblem = null
+        failures = 0
+        settingsNotice = SettingsNotice.SyncStopped
+    }
+
+    /** Open a Settings page, or go back to the Vault tab with null. */
+    fun showSettings(page: SettingsPage?) {
+        settingsPage = page
+        settingsNotice = null
+        deleteDriveTyped = null
+        deleteDriveProblem = null
+        if (page == SettingsPage.Security) {
+            viewModelScope.launch { keepsSecretKey = withContext(worker) { vault.keepsSecretKey() } }
+        }
+    }
+
+    /** Back from a Settings page: a sub page returns to Settings, Settings returns to the Vault tab. */
+    fun settingsBack() {
+        showSettings(if (settingsPage == SettingsPage.Main) null else SettingsPage.Main)
+    }
+
+    /** Ask for the typed confirmation before the Drive copy is deleted, or cancel it. */
+    fun askDeleteDrive(asking: Boolean) {
+        if (deleteDriveBusy) return
+        deleteDriveTyped = if (asking) "" else null
+        deleteDriveProblem = null
+    }
+
+    fun typeDeleteDrive(text: String) {
+        if (deleteDriveBusy) return
+        deleteDriveTyped = text
+        deleteDriveProblem = null
+    }
+
+    /** Whether what was typed is the phrase that allows deleting the Drive copy. */
+    val deleteDriveConfirmed: Boolean get() = deleteRemoteConfirmed(deleteDriveTyped.orEmpty())
+
+    /** Delete this vault's copy in Google Drive, then stop syncing here. Never the copy on this phone. */
+    fun deleteDriveCopy() {
+        val typed = deleteDriveTyped ?: return
+        if (deleteDriveBusy || !deleteRemoteConfirmed(typed)) return
+        deleteDriveBusy = true
+        deleteDriveProblem = null
+        viewModelScope.launch {
+            try {
+                when (val result = withContext(worker) { sync.deleteDriveCopy(typed) }) {
+                    is DeleteResult.Deleted -> {
+                        syncEnabled = false
+                        autoSyncJob?.cancel()
+                        syncJob?.cancel()
+                        syncRunning = false
+                        syncLine = SyncLine.None
+                        syncProblem = null
+                        failures = 0
+                        lastSyncMs = null
+                        deleteDriveTyped = null
+                        settingsNotice = SettingsNotice.DriveCopyDeleted
+                    }
+
+                    is DeleteResult.Problem -> {
+                        deleteDriveProblem = result.problem
+                    }
+                }
+            } finally {
+                deleteDriveBusy = false
+            }
+        }
+    }
+
+    /**
+     * The Secret Key as a PDF to save or print, or null when this phone does not keep the Secret Key. The bytes hold
+     * the Secret Key: write them only where the person chose.
+     */
+    suspend fun secretKeyPdf(): ByteArray? {
+        val created =
+            java.time.Instant
+                .ofEpochMilli(clock())
+                .atZone(java.time.ZoneOffset.UTC)
+                .toLocalDate()
+                .toString()
+        val storage = if (sync.enabled) "Google Drive" else "This phone"
+        return withContext(worker) { vault.secretKeyKit(storage, created) }
+    }
+
+    /** The screen tells the model how saving or printing the PDF went. */
+    fun kitDone(saved: Boolean) {
+        settingsNotice = if (saved) SettingsNotice.KitSaved else SettingsNotice.KitFailed
     }
 
     /** From the found vault to joining it with a code shown on a trusted device. */
@@ -757,6 +900,12 @@ class AppViewModel(
         pickingKind = false
         confirmingDelete = false
         showingDeleted = false
+        settingsPage = null
+        settingsNotice = null
+        deleteDriveTyped = null
+        deleteDriveProblem = null
+        deleteDriveBusy = false
+        keepsSecretKey = false
         editor = null
         closeItem()
         copier.clearNow()

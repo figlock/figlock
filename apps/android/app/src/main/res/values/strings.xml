@@ -234,4 +234,58 @@
     <string name="problem_drive_damaged">The vault file in Google Drive is damaged.</string>
     <string name="problem_could_not_open">FigLock could not open that vault. Try again.</string>
     <string name="problem_paused">Entry is paused. Wait a moment and try again.</string>
+
+    <!-- Tabs and Settings -->
+    <string name="tab_vault">Vault</string>
+    <string name="tab_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_vault">This vault</string>
+    <string name="settings_section_more">More</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_security_note">Secret Key</string>
+    <string name="settings_sync">Sync</string>
+    <string name="settings_sync_drive">Google Drive</string>
+    <string name="settings_sync_phone_only">This phone only</string>
+    <string name="settings_back">Back to Settings</string>
+
+    <!-- Settings: Security -->
+    <string name="security_title">Security</string>
+    <string name="security_secret_key">Secret Key</string>
+    <string name="security_secret_key_note">Needed, with your password, to add a device.</string>
+    <string name="security_save_pdf">Download a new copy</string>
+    <string name="security_save_pdf_note">Save the PDF with the Android file picker.</string>
+    <string name="security_print">Print</string>
+    <string name="security_print_note">Keep a paper copy somewhere safe.</string>
+    <string name="security_not_kept">This phone does not keep your Secret Key. Use the copy you saved when you made the vault.</string>
+    <string name="security_pdf_warning">The PDF holds your Secret Key. FigLock never copies it to the clipboard. Keep it printed or offline, away from this phone.</string>
+    <string name="security_kit_saved">Done. Keep it printed or offline, away from this phone.</string>
+    <string name="security_kit_failed">FigLock could not make or save the PDF. Try again.</string>
+    <string name="security_kit_name">FigLock Secret Key</string>
+
+    <!-- Settings: Sync -->
+    <string name="sync_title">Sync</string>
+    <string name="sync_where">Where your vault is kept</string>
+    <string name="sync_phone_only">This vault is only on this phone. Keep an encrypted copy in Google Drive to open it on your other devices.</string>
+    <string name="sync_drive_footnote">Android keeps your vault in Google Drive. Other places, like an iCloud Drive folder, are not available on this phone. Google Drive only stores the encrypted vault and cannot read your items.</string>
+    <string name="sync_not_configured">Google sign-in is not set up in this build.</string>
+    <string name="sync_status_on">On</string>
+    <string name="sync_status_last">Synced at %1$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_stop">Stop syncing here</string>
+    <string name="sync_stop_note">The copy in Google Drive is not deleted.</string>
+    <string name="sync_stopped">Stopped syncing with Google Drive. The copy there is still in your Drive.</string>
+    <string name="sync_section_delete">The copy in Google Drive</string>
+    <string name="sync_delete">Delete from Google Drive</string>
+    <string name="sync_delete_note">Removes the encrypted copy from Google Drive. The vault on this phone stays.</string>
+    <string name="sync_delete_explain">This deletes the encrypted copy of your vault from Google Drive. Your other devices keep their copies and will ask before they upload it again. The vault on this phone, your keys and your Google sign-in stay.</string>
+    <string name="sync_delete_type">Type \u201C%1$s\u201D to continue</string>
+    <string name="sync_delete_field">Confirmation</string>
+    <string name="sync_delete_working">Deleting from Google Drive</string>
+    <string name="sync_deleted">Deleted from Google Drive. Sync is off on this phone.</string>
+    <string name="sync_delete_sign_in">Google needs you to sign in again. Turn sync on, sign in, then try again.</string>
+    <string name="sync_delete_offline">FigLock could not reach Google Drive. Check your connection and try again.</string>
+    <string name="sync_delete_foreign">Google Drive holds a different vault. Nothing was deleted.</string>
+    <string name="sync_delete_damaged">The copy in Google Drive looks damaged, so FigLock cannot tell it is yours. Nothing was deleted.</string>
+    <string name="sync_delete_incomplete">FigLock could not finish deleting from Google Drive. Nothing of yours is lost. Try again.</string>
+    <string name="sync_delete_failed">FigLock could not delete the copy. Try again.</string>
 </resources>
