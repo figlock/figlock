@@ -17,6 +17,7 @@ import uniffi.figlock_ffi.defaultKdfSettings
 import uniffi.figlock_ffi.deriveUnlockKey
 import uniffi.figlock_ffi.inviteCodeIsValid
 import uniffi.figlock_ffi.invitePath
+import uniffi.figlock_ffi.renderEmergencyKit
 import uniffi.figlock_ffi.startJoin
 import uniffi.figlock_ffi.unlockVaultWithKey
 import uniffi.figlock_ffi.vaultIdentity
@@ -155,6 +156,21 @@ class VaultRepository(
     fun keepsSecretKey(): Boolean {
         val ready = status() as? VaultStatus.Ready ?: return false
         return keeper.secretKey(ready.vaultId) != null
+    }
+
+    /**
+     * The Secret Key as a one page PDF, for saving or printing again (ADR-0055 decision 7). Null when this phone no
+     * longer keeps the Secret Key (ADR-0038): there is then nothing to print. [storage] says where the vault is kept
+     * and [created] is the date of this copy, `YYYY-MM-DD`. The bytes hold the Secret Key: the caller writes them
+     * only where the person chose and never copies, logs or uploads them.
+     */
+    fun secretKeyKit(
+        storage: String,
+        created: String,
+    ): ByteArray? {
+        val ready = status() as? VaultStatus.Ready ?: return null
+        val key = keeper.secretKey(ready.vaultId) ?: return null
+        return renderEmergencyKit(key, KIT_VAULT_NAME, storage, created)
     }
 
     /**
@@ -355,5 +371,8 @@ class VaultRepository(
     private companion object {
         const val VAULT_JSON = "vault.json"
         const val DEVICES = "devices/"
+
+        /** The name printed on the Secret Key PDF; every vault is called this, as on the iPhone. */
+        const val KIT_VAULT_NAME = "My vault"
     }
 }

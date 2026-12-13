@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,7 @@ fun HomeScreen(model: AppViewModel) {
     val draft = model.draft
     when {
         draft != null -> ItemFormScreen(model, draft)
+        model.settingsPage != null -> SettingsScreen(model)
         model.showingDeleted -> DeletedScreen(model)
         selected != null -> ItemDetailScreen(model, selected)
         else -> VaultListScreen(model)
@@ -121,7 +123,9 @@ fun VaultListScreen(model: AppViewModel) {
             }
             when {
                 browser.loading -> {
-                    Box(Modifier.fillMaxSize().padding(24.dp)) { BusyRow(stringResource(R.string.vault_loading)) }
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp)) {
+                        BusyRow(stringResource(R.string.vault_loading))
+                    }
                 }
 
                 browser.visible.isEmpty() -> {
@@ -129,7 +133,7 @@ fun VaultListScreen(model: AppViewModel) {
                 }
 
                 else -> {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         items(browser.visible, key = { it.id }) { item ->
                             ItemRow(item) { model.openItem(item.id) }
                             HorizontalDivider(
@@ -140,14 +144,15 @@ fun VaultListScreen(model: AppViewModel) {
                     }
                 }
             }
+            VaultTabs(model, inSettings = false)
         }
     }
 }
 
 @Composable
-private fun EmptyList(query: String) {
+private fun ColumnScope.EmptyList(query: String) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -50,6 +50,37 @@ class AccessibilityTest : AppFlowTest() {
     }
 
     @Test
+    fun theSettingsScreensPassTheAccessibilityChecks() {
+        app.overrideDrive(
+            com.figlock.android.FolderDrive(
+                java.io.File(app.cacheDir, "a11y-drive"),
+                java.io.File(app.cacheDir, "a11y-state.properties"),
+            ),
+        )
+        try {
+            launch()
+            compose.enableAccessibilityChecks()
+            createVault("generated password a11y settings")
+            click("Settings")
+            waitForText("This vault")
+            click("Security")
+            waitForText("Download a new copy")
+            click("Back to Settings")
+            waitForText("This vault")
+            click("Sync")
+            waitForText("only on this phone")
+            click("Keep this vault in Google Drive")
+            waitForText("Stop syncing here")
+            click("Delete from Google Drive")
+            waitForText("Your other devices keep their copies")
+            click("Cancel")
+        } finally {
+            app.overrideDrive(null)
+            java.io.File(app.cacheDir, "a11y-drive").deleteRecursively()
+        }
+    }
+
+    @Test
     fun theDocumentFormPassesTheAccessibilityChecks() {
         launch()
         compose.enableAccessibilityChecks()

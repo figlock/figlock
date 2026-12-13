@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import uniffi.figlock_ffi.StoreFailure
+import uniffi.figlock_ffi.deleteRemotePhrase
 import uniffi.figlock_ffi.minimumKdfSettings
 import java.io.File
 
@@ -139,6 +140,88 @@ class VaultSyncTest {
         other.repo.commit(other.repo.startCreation(password))
         assertTrue(other.sync.run() is SyncResult.Done)
         assertEquals(SyncResult.Problem(SyncProblem.ForeignVault), a.sync.run())
+    }
+
+    private fun driveFiles() = File(temp.root, "drive").walkTopDown().filter { it.isFile }.toList()
+
+    @Test
+    fun deletingTheDriveCopyNeedsThePhraseAndKeepsThePhonesVault() {
+        val a = phone("a")
+        a.repo.commit(a.repo.startCreation(password))
+        assertTrue(a.sync.run() is SyncResult.Done)
+        val before = driveFiles().size
+        assertTrue(before > 0)
+
+        assertEquals(DeleteResult.Problem(DeleteProblem.Failed), a.sync.deleteDriveCopy("delete everything"))
+        assertEquals("nothing went without the phrase", before, driveFiles().size)
+        assertTrue("sync is still on", a.sync.enabled)
+
+        val deleted = a.sync.deleteDriveCopy(deleteRemotePhrase()) as DeleteResult.Deleted
+        assertEquals(before, deleted.files)
+        assertEquals("Drive holds nothing of the vault", emptyList<File>(), driveFiles())
+        assertFalse("sync is off afterwards", a.sync.enabled)
+        assertFalse("the sync state is forgotten", a.drive.syncState().syncedBefore())
+        assertTrue("the phone keeps its vault", a.repo.status() is VaultStatus.Ready)
+        assertTrue(a.drive.signedIn)
+        assertEquals(SyncResult.Problem(SyncProblem.Failed), a.sync.run())
+    }
+
+    @Test
+    fun theDriveCopyCanBeDeletedWithSyncAlreadyOffAndTheTypedPhraseIgnoresCaseAndSpaces() {
+        val a = phone("a")
+        a.repo.commit(a.repo.startCreation(password))
+        assertTrue(a.sync.run() is SyncResult.Done)
+        a.sync.enabled = false
+        assertTrue(a.sync.deleteDriveCopy("  " + deleteRemotePhrase().uppercase() + " ") is DeleteResult.Deleted)
+        assertEquals(emptyList<File>(), driveFiles())
+    }
+
+    @Test
+    fun anotherVaultInDriveIsNeverDeleted() {
+        val a = phone("a")
+        a.repo.commit(a.repo.startCreation(password))
+        val other = phone("other")
+        other.repo.commit(other.repo.startCreation(password))
+        assertTrue(other.sync.run() is SyncResult.Done)
+        val before = driveFiles().map { "${it.name}:${it.length()}" }.sorted()
+        assertEquals(
+            DeleteResult.Problem(DeleteProblem.ForeignVault),
+            a.sync.deleteDriveCopy(deleteRemotePhrase()),
+        )
+        assertEquals(before, driveFiles().map { "${it.name}:${it.length()}" }.sorted())
+        assertTrue("sync stays on", a.sync.enabled)
+    }
+
+    @Test
+    fun deletingFailuresAreToldApartAndDeleteNothing() {
+        val a = phone("a")
+        a.repo.commit(a.repo.startCreation(password))
+        assertTrue(a.sync.run() is SyncResult.Done)
+        val before = driveFiles().size
+        a.drive.signedIn = false
+        assertEquals(DeleteResult.Problem(DeleteProblem.SignIn), a.sync.deleteDriveCopy(deleteRemotePhrase()))
+        a.drive.signedIn = true
+        a.drive.failWith = StoreFailure.Unavailable()
+        assertEquals(DeleteResult.Problem(DeleteProblem.Offline), a.sync.deleteDriveCopy(deleteRemotePhrase()))
+        a.drive.failWith = StoreFailure.Unauthorized()
+        assertEquals(DeleteResult.Problem(DeleteProblem.SignIn), a.sync.deleteDriveCopy(deleteRemotePhrase()))
+        a.drive.failWith = null
+        assertEquals(before, driveFiles().size)
+        assertTrue(a.sync.enabled)
+    }
+
+    @Test
+    fun anotherPhoneThatStillSyncsFindsTheVaultGoneAndMustAskBeforeUploadingAgain() {
+        val a = phone("a")
+        val pending = a.repo.startCreation(password)
+        a.repo.commit(pending)
+        assertTrue(a.sync.run() is SyncResult.Done)
+        val b = phone("b")
+        b.repo.openFromRemote(b.drive.remote(), b.drive.syncState())
+        assertTrue(b.sync.run() is SyncResult.Done)
+        assertTrue(a.sync.deleteDriveCopy(deleteRemotePhrase()) is DeleteResult.Deleted)
+        assertEquals(SyncResult.Problem(SyncProblem.RemoteLost), b.sync.run())
+        assertEquals("nothing was uploaded without the yes", emptyList<File>(), driveFiles())
     }
 
     @Test

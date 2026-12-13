@@ -11,6 +11,9 @@ fun AppRoot(model: AppViewModel) {
     BackHandler(enabled = screen in BACKABLE) { model.back() }
     BackHandler(enabled = screen == Screen.Home && model.draft != null) { model.cancelEdit() }
     BackHandler(
+        enabled = screen == Screen.Home && model.draft == null && model.settingsPage != null,
+    ) { model.settingsBack() }
+    BackHandler(
         enabled = screen == Screen.Home && model.draft == null && model.showingDeleted,
     ) { model.showDeleted(false) }
     BackHandler(

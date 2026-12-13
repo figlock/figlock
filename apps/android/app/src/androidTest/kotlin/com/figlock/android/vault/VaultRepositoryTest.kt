@@ -92,6 +92,23 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun theSecretKeyPdfIsMadeFromTheKeptKeyAndIsNullOnceThePhoneForgetsIt() {
+        val keeper = keeper()
+        createAndStore(repository(keeper))
+        val repo = repository(keeper)
+        val pdf = repo.secretKeyKit("Google Drive", "2026-12-13")!!
+        assertEquals("%PDF", pdf.copyOfRange(0, 4).toString(Charsets.US_ASCII))
+        assertNull(
+            "a bad date is refused rather than printed",
+            runCatching {
+                repo.secretKeyKit("Phone", "yesterday")
+            }.getOrNull(),
+        )
+        keeper.forgetSecretKey((repo.status() as VaultStatus.Ready).vaultId)
+        assertNull(repo.secretKeyKit("Google Drive", "2026-12-13"))
+    }
+
+    @Test
     fun aSecondVaultIsRefusedAndTheFirstIsUntouched() {
         val repo = repository()
         createAndStore(repo)
