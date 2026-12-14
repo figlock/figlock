@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -269,12 +270,19 @@ fun VaultListScreen(model: AppViewModel) {
                 if (rows.isEmpty()) {
                     item { EmptyList(browser.query.trim(), hasItems = browser.visible.isNotEmpty()) }
                 } else {
-                    item {
-                        GroupCard(modifier = Modifier.padding(horizontal = FLSpace.s4)) {
-                            rows.forEachIndexed { index, item ->
-                                ItemRow(item) { model.openItem(item.id) }
-                                if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
-                            }
+                    itemsIndexed(rows, key = { _, item -> item.id }) { index, item ->
+                        val top = if (index == 0) FLRadius.lg else 0.dp
+                        val bottom = if (index == rows.lastIndex) FLRadius.lg else 0.dp
+                        Column(
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = FLSpace.s4)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+                                    .background(FigLock.colors.surface),
+                        ) {
+                            ItemRow(item) { model.openItem(item.id) }
+                            if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
                         }
                     }
                 }
