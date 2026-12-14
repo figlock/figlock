@@ -108,7 +108,7 @@ class QuickUnlock(
                 } ?: return QuickOn.NotHardware
             val (blob, cipher) = prepared
             when (val passed = gate.authenticate(cipher)) {
-                is GateResult.Passed ->
+                is GateResult.Passed -> {
                     withContext(io) {
                         val sealed = passed.cipher.iv + passed.cipher.doFinal(wrap)
                         folder.mkdirs()
@@ -118,6 +118,7 @@ class QuickUnlock(
                         declinedFile(vaultId).delete()
                         QuickOn.Done
                     }
+                }
 
                 GateResult.Cancelled -> {
                     withContext(io) { deleteKey() }
@@ -149,11 +150,21 @@ class QuickUnlock(
         val prepared = withContext(io) { prepare(vaultId) }
         if (prepared !is Prepared.Ready) return (prepared as Prepared.Stop).result
         return when (val passed = gate.authenticate(prepared.cipher)) {
-            is GateResult.Passed ->
+            is GateResult.Passed -> {
                 withContext(io) { openWith(passed.cipher, prepared.sealed, prepared.blob, vaultId, deviceId) }
-            GateResult.Cancelled -> QuickOpen.Cancelled
-            GateResult.LockedOut -> ended(vaultId, QuickEnd.TooManyFailures)
-            GateResult.Failed -> QuickOpen.Cancelled
+            }
+
+            GateResult.Cancelled -> {
+                QuickOpen.Cancelled
+            }
+
+            GateResult.LockedOut -> {
+                ended(vaultId, QuickEnd.TooManyFailures)
+            }
+
+            GateResult.Failed -> {
+                QuickOpen.Cancelled
+            }
         }
     }
 
