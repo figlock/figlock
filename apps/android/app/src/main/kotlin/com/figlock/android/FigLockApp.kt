@@ -11,6 +11,7 @@ import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.KeyKeeper
+import com.figlock.android.vault.QuickUnlock
 import com.figlock.android.vault.SyncScheduler
 import com.figlock.android.vault.SyncSettings
 import com.figlock.android.vault.ThrottleStore
@@ -56,12 +57,24 @@ class FigLockApp : Application() {
         )
     }
 
+    /** Fingerprint unlock: a Keystore key that needs the sensor for every use (ADR-0055 amendment). */
+    val quickUnlock: QuickUnlock get() = quickOverride ?: realQuickUnlock
+
+    /** Use [quick] instead of the sensor-bound one, or the real one again with null. For tests, which cannot touch a sensor. */
+    fun overrideQuickUnlock(quick: QuickUnlock?) {
+        quickOverride = quick
+    }
+
+    private var quickOverride: QuickUnlock? = null
+    private val realQuickUnlock: QuickUnlock by lazy { QuickUnlock(File(noBackupFilesDir, "quick-unlock")) }
+
     /** This phone's local vault in `filesDir/vault`; its keys are sealed in the no-backup folder. */
     val vault: VaultRepository by lazy {
         VaultRepository(
             folder = File(filesDir, "vault"),
             keeper = KeyKeeper(File(noBackupFilesDir, "keys")) { purpose -> KeystoreSealer(WRAP_ALIAS, purpose) },
             deviceName = Build.MODEL ?: "Android",
+            quick = quickUnlock,
         )
     }
 

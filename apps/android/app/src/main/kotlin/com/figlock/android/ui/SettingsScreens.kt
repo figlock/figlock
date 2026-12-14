@@ -308,6 +308,10 @@ private fun NoticeLine(model: AppViewModel) {
             SettingsNotice.DriveCopyDeleted -> R.string.sync_deleted to false
             SettingsNotice.KitSaved -> R.string.security_kit_saved to false
             SettingsNotice.KitFailed -> R.string.security_kit_failed to true
+            SettingsNotice.QuickOn -> R.string.quick_on_done to false
+            SettingsNotice.QuickOff -> R.string.quick_off_done to false
+            SettingsNotice.QuickNotHardware -> R.string.quick_not_hardware to true
+            SettingsNotice.QuickFailed -> R.string.quick_failed to true
         }
     Notice(stringResource(text), isError = failed, modifier = Modifier.padding(vertical = FLSpace.s2))
 }
@@ -326,8 +330,26 @@ private fun SecurityPage(model: AppViewModel) {
             }
         }
     val kitName = stringResource(R.string.security_kit_name)
+    if (model.quickAsking) QuickPasswordDialog(model)
     SettingsSubPage(model, stringResource(R.string.security_title)) {
         NoticeLine(model)
+        SectionHeader(stringResource(R.string.quick_section))
+        val available = model.quickAvailable()
+        SettingsRow(
+            title = stringResource(R.string.quick_row),
+            value =
+                stringResource(
+                    when {
+                        model.quickOn -> R.string.quick_row_on
+                        available -> R.string.quick_row_off
+                        else -> R.string.quick_row_unavailable
+                    },
+                ),
+            onClick = { if (model.quickOn) model.turnOffQuick() else model.askTurnOnQuick(true) },
+            enabled = model.quickOn || available,
+        )
+        Footnote(stringResource(R.string.quick_note))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(R.string.security_secret_key))
         if (model.keepsSecretKey) {
             SecretKeyBox(model)
@@ -551,3 +573,56 @@ private fun deleteProblemRes(problem: DeleteProblem): Int =
         DeleteProblem.Incomplete -> R.string.sync_delete_incomplete
         DeleteProblem.Failed -> R.string.sync_delete_failed
     }
+
+/** Turning fingerprint unlock on from Settings needs the password once, to make the unlock key. */
+@Composable
+private fun QuickPasswordDialog(model: AppViewModel) {
+    AlertDialog(
+        onDismissRequest = { model.askTurnOnQuick(false) },
+        title = { Text(stringResource(R.string.quick_ask_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.quick_ask_explain), style = MaterialTheme.typography.bodyMedium)
+                PasswordField(stringResource(R.string.field_password), model.quickPasswordInput)
+                model.quickAskProblem?.let {
+                    ErrorText(
+                        stringResource(
+                            when (it) {
+                                QuickProblem.WrongPassword -> R.string.problem_wrong_credentials
+                                QuickProblem.Paused -> R.string.problem_paused
+                            },
+                        ),
+                    )
+                }
+                if (model.quickAskBusy) BusyRow(stringResource(R.string.working_unlock))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = model::confirmTurnOnQuick,
+                enabled = !model.quickAskBusy && model.quickPasswordInput.text.isNotEmpty(),
+            ) { Text(stringResource(R.string.quick_ask_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { model.askTurnOnQuick(false) }, enabled = !model.quickAskBusy) {
+                Text(stringResource(R.string.form_cancel))
+            }
+        },
+    )
+}
+
+/** After a password unlock: offer fingerprint unlock once. "Not now" is remembered; Settings can still turn it on. */
+@Composable
+fun QuickOfferDialog(model: AppViewModel) {
+    AlertDialog(
+        onDismissRequest = { model.answerQuickOffer(false) },
+        title = { Text(stringResource(R.string.quick_offer_title)) },
+        text = { Text(stringResource(R.string.quick_offer_body), style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            Button(onClick = { model.answerQuickOffer(true) }) { Text(stringResource(R.string.quick_offer_yes)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { model.answerQuickOffer(false) }) { Text(stringResource(R.string.quick_offer_no)) }
+        },
+    )
+}

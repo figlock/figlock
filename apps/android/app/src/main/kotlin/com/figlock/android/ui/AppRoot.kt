@@ -33,6 +33,7 @@ fun AppRoot(model: AppViewModel) {
         Screen.Forgot -> ForgotScreen(model)
         Screen.Home -> HomeScreen(model)
     }
+    if (screen == Screen.Home && model.quickOffer) QuickOfferDialog(model)
 }
 
 private val BACKABLE =

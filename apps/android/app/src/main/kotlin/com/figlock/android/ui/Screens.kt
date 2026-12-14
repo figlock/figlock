@@ -48,6 +48,7 @@ import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 import com.figlock.android.vault.PasswordRule
+import com.figlock.android.vault.QuickEnd
 import kotlinx.coroutines.delay
 
 private const val CREATE_STEPS = 3
@@ -181,6 +182,8 @@ fun VerifyScreen(model: AppViewModel) {
 @Composable
 fun UnlockScreen(model: AppViewModel) {
     LaunchedEffect(model.passwordInput.text) { model.clearProblem() }
+    // The fingerprint prompt starts by itself; the button asks again after a cancel.
+    LaunchedEffect(model.quickOn) { if (model.quickOn) model.quickUnlock() }
     val now = rememberNow()
     val throttle = model.throttle
     val paused = throttle.isPaused(now)
@@ -252,6 +255,7 @@ fun UnlockScreen(model: AppViewModel) {
                     )
                 }
                 PasswordField(stringResource(R.string.field_password), model.passwordInput, filled = true)
+                model.quickEnded?.let { ErrorText(stringResource(quickEndedRes(it))) }
                 if (model.busy) BusyRow(stringResource(R.string.working_unlock))
             }
             Column(
@@ -264,11 +268,21 @@ fun UnlockScreen(model: AppViewModel) {
                     model::unlock,
                     enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
                 )
+                if (model.quickOn) {
+                    SecondaryButton(stringResource(R.string.quick_unlock_action), model::quickUnlock, enabled = !model.busy)
+                }
                 PlainButton(stringResource(R.string.unlock_forgot), model::showForgot, enabled = !model.busy)
             }
         }
     }
 }
+
+private fun quickEndedRes(why: QuickEnd): Int =
+    when (why) {
+        QuickEnd.BiometricsChanged -> R.string.quick_ended_biometrics
+        QuickEnd.TooManyFailures -> R.string.quick_ended_failures
+        QuickEnd.Damaged -> R.string.quick_ended_damaged
+    }
 
 @Composable
 fun problemText(problem: Problem): String =
