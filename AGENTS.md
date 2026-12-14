@@ -164,6 +164,10 @@ the end.
   `packages/ui` (Svelte 5 + Tailwind using the tokens); iOS and Android map the same tokens to SwiftUI and
   Compose themes.
 - Export prototypes and screenshots into `design/prototypes/` so reviews and tasks can link to them.
+- **Android UI reference:** `design/prototypes/android/index.html` is the reference for every Android screen. It keeps the
+  iPhone app's theme, copy and logo but uses native Material 3 controls where iOS uses a platform control (bottom
+  navigation bar, bottom-right FAB, top app bar with overflow menu, modal bottom sheet, Material list items). Build and
+  review Android UI against it, and update it (through OpenDesign) before changing the look of an Android screen.
 - Never put real vault data, tokens or personal details into OpenDesign; it sends some telemetry and may
   call cloud models. Use made-up sample items.
 
