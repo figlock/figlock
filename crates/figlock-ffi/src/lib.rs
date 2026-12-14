@@ -46,8 +46,8 @@ pub use join::{
     invite_code_is_valid, invite_path, start_join,
 };
 pub use quick::{
-    UnlockKey, derive_unlock_key, open_quick_unlock, quick_unlock_ephemeral_public,
-    unlock_vault_with_key,
+    UnlockKey, derive_unlock_key, new_quick_unlock_wrap_key, open_quick_unlock,
+    open_quick_unlock_wrapped, quick_unlock_ephemeral_public, unlock_vault_with_key,
 };
 pub use recovery::{
     RecoveredVault, RecoveryAttempt, RecoveryDraft, new_recovery_draft, recovery_key_is_valid,

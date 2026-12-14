@@ -285,6 +285,11 @@ Quick unlock is local to a device and is never synced.
   made with `.userPresence` (Touch ID or the device password) and the watch constraint on macOS, so a paired Apple
   Watch can approve where the Mac allows, and with `.biometryCurrentSet` on iOS (no passcode fallback, ADR-0046).
   Vectors for the software half are in `quick-unlock.json`.
+- **Android variant (ADR-0055 amendment).** Keystore cannot promise a hardware key agreement key on every phone
+  (Keymaster 4.x emulates it in software), so the blob is the software-key variant above. `QK` is replaced by a
+  random 32 byte wrap key `QW`; `qu_blob = seal(QW, AUK, aad("quick-unlock", vault_id, device_id))`. `QW` itself is
+  sealed by an Android Keystore AES-256-GCM key that needs a Class 3 biometric prompt for every use, so a quick
+  unlock is one prompt, one `Cipher` operation, one `open`. Vectors: the software-key ones in `quick-unlock.json`.
 - Quick unlock has **no idle, age or restart limit** (ADR-0054), so a restart, hours of inactivity or a week without
   the password never ask for it, and iOS AutoFill works with the app closed. A full password unlock is required only
   after 5 failed biometric attempts in a row, after the password or Secret Key changed (here or on another device,
