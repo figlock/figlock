@@ -16,18 +16,18 @@ class OnboardingFlowTest : AppFlowTest() {
     fun createsAVaultOpensItAndLocksIt() {
         launch()
         createVault("generated password one")
-        click("Lock")
-        waitForText("Unlock FigLock")
+        openMore("Lock")
+        waitForText("Enter your password")
         typeInto(0, "generated password one")
         click("Unlock")
-        waitForText("No items yet")
+        waitForText("Your vault is empty")
     }
 
     @Test
     fun aWrongSecretKeyCheckStopsBeforeAnythingIsStored() {
         launch()
-        waitForText("Create a vault")
-        click("Create a vault")
+        waitForText("Create a new vault")
+        click("Create a new vault")
         typeInto(0, "generated password two")
         typeInto(1, "generated password two")
         click("Continue")
@@ -47,8 +47,8 @@ class OnboardingFlowTest : AppFlowTest() {
     @Test
     fun passwordsThatDifferDoNotContinue() {
         launch()
-        waitForText("Create a vault")
-        click("Create a vault")
+        waitForText("Create a new vault")
+        click("Create a new vault")
         typeInto(0, "generated password three")
         typeInto(1, "something else entirely")
         waitForText("The passwords don't match.")
@@ -59,8 +59,8 @@ class OnboardingFlowTest : AppFlowTest() {
     fun threeWrongPasswordsPauseEntryAndThePauseSurvivesARestart() {
         launch()
         createVault("generated password four")
-        click("Lock")
-        waitForText("Unlock FigLock")
+        openMore("Lock")
+        waitForText("Enter your password")
         repeat(2) {
             typeInto(0, "wrong password $it")
             click("Unlock")
@@ -75,16 +75,16 @@ class OnboardingFlowTest : AppFlowTest() {
         waitForText("Too many wrong passwords. Try again in")
         assertFalse(
             "entry is paused, so no password gets through",
-            compose.onAllNodesWithText("No items yet").fetchSemanticsNodes().isNotEmpty(),
+            compose.onAllNodesWithText("Your vault is empty").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 
     @Test
     fun screensWithSecretsBlockScreenshotsAndTheWelcomeDoesNot() {
         launch()
-        waitForText("Create a vault")
+        waitForText("Create a new vault")
         assertFalse(secureFlag())
-        click("Create a vault")
+        click("Create a new vault")
         waitForText("Choose a password")
         assertTrue(secureFlag())
         typeInto(0, "generated password five")

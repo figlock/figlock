@@ -1,7 +1,11 @@
 package com.figlock.android.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,10 +19,14 @@ import org.junit.Test
 class VaultEditFlowTest : AppFlowTest() {
     private val password = "generated password edit"
 
-    private fun clickScrolling(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun clickScrolling(text: String) = clickMaybeScrolling(text)
 
     private fun shown(text: String) =
-        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        compose
+            .onAllNodes(
+                hasText(text, substring = true) or hasContentDescription(text, substring = true),
+            ).fetchSemanticsNodes()
+            .isNotEmpty()
 
     private fun addLogin(
         title: String,
@@ -26,7 +34,7 @@ class VaultEditFlowTest : AppFlowTest() {
         secret: String,
     ) {
         click("Add item")
-        waitForText("What do you want to add?")
+        waitForText("New secret")
         click("Password")
         waitForText("New Password")
         typeInto(0, title)
@@ -38,10 +46,10 @@ class VaultEditFlowTest : AppFlowTest() {
 
     private fun restart() {
         launch()
-        waitForText("Unlock FigLock")
+        waitForText("Enter your password")
         typeInto(0, password)
         click("Unlock")
-        waitForText("Lock")
+        waitForText("More")
     }
 
     @Test
@@ -54,7 +62,7 @@ class VaultEditFlowTest : AppFlowTest() {
         waitForText("Form Example")
         click("Form Example")
         waitForText("Back to the list")
-        click("Show")
+        clickCd("Show")
         waitForText("generated-form-secret")
     }
 
@@ -63,11 +71,11 @@ class VaultEditFlowTest : AppFlowTest() {
         launch()
         createVault(password)
         click("Add item")
-        waitForText("What do you want to add?")
+        waitForText("New secret")
         click("Note")
         waitForText("New Note")
         typeInto(1, "text without a name")
-        compose.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test
@@ -77,7 +85,7 @@ class VaultEditFlowTest : AppFlowTest() {
         addLogin("Before Rename", "ada", "generated-keep-secret")
         click("Before Rename")
         waitForText("Back to the list")
-        click("Edit")
+        openItemActions("Edit")
         waitForText("Edit Password")
         waitForText("Unchanged. Type to replace it.")
         compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("After Rename")
@@ -87,7 +95,7 @@ class VaultEditFlowTest : AppFlowTest() {
         waitForText("After Rename")
         click("After Rename")
         waitForText("Back to the list")
-        click("Show")
+        clickCd("Show")
         waitForText("generated-keep-secret")
     }
 
@@ -98,17 +106,17 @@ class VaultEditFlowTest : AppFlowTest() {
         addLogin("Soon Deleted", "ada", "generated-delete-secret")
         click("Soon Deleted")
         waitForText("Back to the list")
-        click("Delete")
+        openItemActions("Delete")
         waitForText("Delete this item?")
-        compose.onAllNodesWithText("Delete")[1].performClick()
-        waitForText("No items yet")
-        click("Recently deleted")
+        compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        waitForText("Your vault is empty")
+        openMore("Recently deleted")
         waitForText("Soon Deleted")
         click("Restore")
         compose.waitUntil(15_000) { !shown("Restore") }
         click("Back to the list")
         waitForText("Soon Deleted")
-        assertFalse(shown("No items yet"))
+        assertFalse(shown("Your vault is empty"))
     }
 
     @Test
@@ -126,9 +134,9 @@ class VaultEditFlowTest : AppFlowTest() {
                 .toList()
         try {
             folders.forEach { it.setWritable(false) }
-            click("Delete")
+            openItemActions("Delete")
             waitForText("Delete this item?")
-            compose.onAllNodesWithText("Delete")[1].performClick()
+            compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
             waitForText("could not write to its storage")
             assertTrue(shown("Back to the list"))
         } finally {
@@ -143,7 +151,7 @@ class VaultEditFlowTest : AppFlowTest() {
         launch()
         createVault(password)
         click("Add item")
-        waitForText("What do you want to add?")
+        waitForText("New secret")
         click("Password")
         waitForText("New Password")
         typeInto(0, "Generated Login")
@@ -157,7 +165,7 @@ class VaultEditFlowTest : AppFlowTest() {
         waitForText("Generated Login")
         click("Generated Login")
         waitForText("Back to the list")
-        click("Show")
+        clickCd("Show")
         compose.waitUntil(15_000) { !shown("hidden") }
         assertFalse(shown("could not read"))
     }
@@ -166,7 +174,7 @@ class VaultEditFlowTest : AppFlowTest() {
     fun theListOffersTheGeneratorToCopyOnly() {
         launch()
         createVault(password)
-        click("Generator")
+        openMore("Password generator")
         waitForText("Regenerate")
         assertFalse(shown("Use this"))
         click("Copy")

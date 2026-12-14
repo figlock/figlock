@@ -13,17 +13,17 @@ import org.junit.Test
  * check's own message.
  */
 class AccessibilityTest : AppFlowTest() {
-    private fun clickScrolling(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun clickScrolling(text: String) = clickMaybeScrolling(text)
 
     @Test
     fun everyScreenPassesTheAccessibilityChecks() {
         launch()
         compose.enableAccessibilityChecks()
-        waitForText("Create a vault")
+        waitForText("Create a new vault")
         createVault("generated password a11y")
         // The editor, with the generator.
         click("Add item")
-        waitForText("What do you want to add?")
+        waitForText("New secret")
         click("Password")
         waitForText("New Password")
         typeInto(0, "Accessible Login")
@@ -40,10 +40,10 @@ class AccessibilityTest : AppFlowTest() {
         // The detail and the deleted list.
         click("Accessible Login")
         waitForText("Back to the list")
-        click("Show")
+        clickCd("Show")
         click("Back to the list")
         waitForText("Accessible Login")
-        click("Recently deleted")
+        openMore("Recently deleted")
         waitForText("Nothing was deleted")
         click("Back to the list")
         waitForText("Accessible Login")
@@ -86,11 +86,11 @@ class AccessibilityTest : AppFlowTest() {
         compose.enableAccessibilityChecks()
         createVault("generated password a11y doc")
         click("Add item")
-        waitForText("What do you want to add?")
+        waitForText("New secret")
         click("Document")
         waitForText("Attach a file")
         typeInto(0, "Scanned Passport")
         clickScrolling("Cancel")
-        waitForText("No items yet")
+        waitForText("Your vault is empty")
     }
 }

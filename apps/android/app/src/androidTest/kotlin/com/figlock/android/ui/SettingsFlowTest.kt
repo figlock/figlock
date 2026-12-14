@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -50,7 +51,11 @@ class SettingsFlowTest : AppFlowTest() {
     }
 
     private fun shown(text: String) =
-        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        compose
+            .onAllNodes(
+                hasText(text, substring = true) or hasContentDescription(text, substring = true),
+            ).fetchSemanticsNodes()
+            .isNotEmpty()
 
     private fun driveFiles() = driveFolder.walkTopDown().filter { it.isFile }.toList()
 
@@ -69,7 +74,7 @@ class SettingsFlowTest : AppFlowTest() {
         openSettings()
         assertEquals(SettingsPage.Main, model().settingsPage)
         click("Vault")
-        waitForText("No items yet")
+        waitForText("Your vault is empty")
         assertNull(model().settingsPage)
         openSettings()
         click("Security")
@@ -77,7 +82,7 @@ class SettingsFlowTest : AppFlowTest() {
         back()
         waitForText("This vault")
         back()
-        waitForText("No items yet")
+        waitForText("Your vault is empty")
         assertNull(model().settingsPage)
     }
 
@@ -86,7 +91,7 @@ class SettingsFlowTest : AppFlowTest() {
         launch()
         createVault(password)
         openSettings()
-        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.onNode(hasText("Lock FigLock now") and hasClickAction()).performClick()
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         assertNull(model().settingsPage)
         assertNull(model().openSession)
@@ -215,19 +220,19 @@ class SettingsFlowTest : AppFlowTest() {
                 .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)!!
                 .joinToString("")
         assertFalse("masked at first", keyText("Secret Key, hidden").contains(key.takeLast(4)))
-        click("Show")
+        clickCd("Show")
         waitForText("Hide")
         assertEquals("the key as drawn when it was created", key, keyText("Secret Key"))
-        click("Hide")
+        clickCd("Hide")
         compose.waitUntil(10_000) { !model().keyReveal.isShown(SECRET_KEY_FIELD) }
-        click("Show")
+        clickCd("Show")
         waitForText("Hide")
         back()
         waitForText("This vault")
         click("Security")
         waitForText("Download a new copy")
         assertFalse("leaving the page masks it", model().keyReveal.isShown(SECRET_KEY_FIELD))
-        click("Show")
+        clickCd("Show")
         compose.waitUntil(20_000) { !model().keyReveal.isShown(SECRET_KEY_FIELD) }
     }
 

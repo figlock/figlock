@@ -2,7 +2,9 @@ package com.figlock.android.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +19,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,13 +38,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
+import com.figlock.android.theme.FLSize
+import com.figlock.android.theme.FLSpace
+import com.figlock.android.theme.FLText
+import com.figlock.android.theme.FLWeight
+import com.figlock.android.theme.FigLock
 import com.figlock.android.vault.AttachFailure
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.DraftEntry
@@ -68,7 +84,7 @@ private fun FilesSection(
             failure = current.attach(file).second
             model.changeDraft { it.attach(file).first }
         }
-    Text(stringResource(R.string.form_files), style = MaterialTheme.typography.titleSmall)
+    FormSectionTitle(stringResource(R.string.form_files))
     draft.files.forEach { file ->
         key(file.id) {
             Row(
@@ -77,11 +93,10 @@ private fun FilesSection(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(file.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(file.name, style = flText(FLText.md))
                     Text(
                         stringResource(if (file.data == null) R.string.form_file_stored else R.string.form_file_new),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = flText(FLText.sm, color = FigLock.colors.textSecondary),
                     )
                 }
                 TextButton(
@@ -106,7 +121,7 @@ private fun FilesSection(
 
         null -> {}
     }
-    TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.form_attach_file)) }
+    LinkButton(stringResource(R.string.form_attach_file)) { picker.launch(arrayOf("*/*")) }
 }
 
 /** Add or edit one item. */
@@ -121,183 +136,199 @@ fun ItemFormScreen(
             draft.kind.displayName,
         )
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier =
-                Modifier
-                    .systemBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            TextInput(
-                stringResource(R.string.form_name),
-                draft.title,
-                { v -> model.changeDraft { it.copy(title = v) } },
-            )
-            for (spec in draft.specs) {
-                if (spec.isSecret) {
-                    val stored = draft.hasStoredSecret(spec.name)
-                    val removing = spec.name in draft.removedSecrets
-                    SecretInput(
-                        label = spec.label,
-                        generatorCopier = if (spec.offersGenerator) model.copier else null,
-                        onChange = { v -> model.changeDraft { it.withValue(spec.name, v) } },
-                        supporting =
-                            when {
-                                removing -> stringResource(R.string.form_will_remove)
-                                stored -> stringResource(R.string.form_unchanged)
-                                else -> null
-                            },
-                    )
-                    if (stored) {
-                        TextButton(
-                            onClick = {
-                                model.changeDraft {
-                                    it.copy(
-                                        removedSecrets =
-                                            if (removing) {
-                                                it.removedSecrets - spec.name
-                                            } else {
-                                                it.removedSecrets +
-                                                    spec.name
-                                            },
-                                    )
-                                }
-                            },
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (removing) R.string.form_keep_secret else R.string.form_remove_secret,
-                                ),
+        Column(modifier = Modifier.systemBarsPadding().imePadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LinkText(stringResource(R.string.form_cancel), enabled = !model.saving, onClick = model::cancelEdit)
+                Text(
+                    title,
+                    style = flText(FLText.md, FLWeight.semibold),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                LinkText(
+                    stringResource(R.string.form_save),
+                    enabled = draft.problem == null && !model.saving,
+                    onClick = model::save,
+                )
+            }
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(FLSpace.s4),
+                verticalArrangement = Arrangement.spacedBy(FLSpace.s4),
+            ) {
+                TextInput(
+                    stringResource(R.string.form_name),
+                    draft.title,
+                    { v -> model.changeDraft { it.copy(title = v) } },
+                )
+                for (spec in draft.specs) {
+                    if (spec.isSecret) {
+                        val stored = draft.hasStoredSecret(spec.name)
+                        val removing = spec.name in draft.removedSecrets
+                        SecretInput(
+                            label = spec.label,
+                            generatorCopier = if (spec.offersGenerator) model.copier else null,
+                            onChange = { v -> model.changeDraft { it.withValue(spec.name, v) } },
+                            supporting =
+                                when {
+                                    removing -> stringResource(R.string.form_will_remove)
+                                    stored -> stringResource(R.string.form_unchanged)
+                                    else -> null
+                                },
+                        )
+                        if (stored) {
+                            LinkButton(
+                                text =
+                                    stringResource(
+                                        if (removing) R.string.form_keep_secret else R.string.form_remove_secret,
+                                    ),
+                                onClick = {
+                                    model.changeDraft {
+                                        it.copy(
+                                            removedSecrets =
+                                                if (removing) {
+                                                    it.removedSecrets - spec.name
+                                                } else {
+                                                    it.removedSecrets +
+                                                        spec.name
+                                                },
+                                        )
+                                    }
+                                },
                             )
                         }
+                    } else {
+                        TextInput(
+                            spec.label,
+                            draft.values[spec.name].orEmpty(),
+                            { v -> model.changeDraft { it.withValue(spec.name, v) } },
+                            multiline = spec.isMultiline,
+                            placeholder = spec.placeholder,
+                        )
                     }
-                } else {
-                    TextInput(
-                        spec.label,
-                        draft.values[spec.name].orEmpty(),
-                        { v -> model.changeDraft { it.withValue(spec.name, v) } },
-                        multiline = spec.isMultiline,
-                        placeholder = spec.placeholder,
+                }
+                if (draft.usesWebsites) {
+                    EntryList(
+                        heading = stringResource(R.string.form_websites),
+                        entries = draft.urls,
+                        label = stringResource(R.string.form_website),
+                        addLabel = stringResource(R.string.form_add_website),
+                        onAdd = { model.changeDraft { it.addUrl() } },
+                        onEdit = {
+                            id,
+                            v,
+                            ->
+                            model.changeDraft { d -> d.copy(urls = d.urls.edit(id) { it.copy(value = v) }) }
+                        },
+                        onRemove = { id -> model.changeDraft { d -> d.copy(urls = d.urls.filterNot { it.id == id }) } },
                     )
                 }
-            }
-            if (draft.usesWebsites) {
-                EntryList(
-                    heading = stringResource(R.string.form_websites),
-                    entries = draft.urls,
-                    label = stringResource(R.string.form_website),
-                    addLabel = stringResource(R.string.form_add_website),
-                    onAdd = { model.changeDraft { it.addUrl() } },
-                    onEdit = {
-                        id,
-                        v,
-                        ->
-                        model.changeDraft { d -> d.copy(urls = d.urls.edit(id) { it.copy(value = v) }) }
-                    },
-                    onRemove = { id -> model.changeDraft { d -> d.copy(urls = d.urls.filterNot { it.id == id }) } },
-                )
-            }
-            if (draft.usesFiles) FilesSection(model, draft)
-            if (draft.usesAllowedHosts) {
-                EntryList(
-                    heading = stringResource(R.string.form_allowed_hosts),
-                    entries = draft.allowedHosts,
-                    label = stringResource(R.string.form_host),
-                    addLabel = stringResource(R.string.form_add_allowed_host),
-                    onAdd = { model.changeDraft { it.addAllowedHost() } },
-                    onEdit = {
-                        id,
-                        v,
-                        ->
-                        model.changeDraft { d ->
-                            d.copy(allowedHosts = d.allowedHosts.edit(id) { it.copy(value = v) })
-                        }
-                    },
-                    onRemove = { id ->
-                        model.changeDraft { d ->
-                            d.copy(
-                                allowedHosts =
-                                    d.allowedHosts.filterNot {
-                                        it.id ==
-                                            id
-                                    },
-                            )
-                        }
-                    },
-                )
-            }
-            if (draft.usesEnv) {
+                if (draft.usesFiles) FilesSection(model, draft)
+                if (draft.usesAllowedHosts) {
+                    EntryList(
+                        heading = stringResource(R.string.form_allowed_hosts),
+                        entries = draft.allowedHosts,
+                        label = stringResource(R.string.form_host),
+                        addLabel = stringResource(R.string.form_add_allowed_host),
+                        onAdd = { model.changeDraft { it.addAllowedHost() } },
+                        onEdit = {
+                            id,
+                            v,
+                            ->
+                            model.changeDraft { d ->
+                                d.copy(allowedHosts = d.allowedHosts.edit(id) { it.copy(value = v) })
+                            }
+                        },
+                        onRemove = { id ->
+                            model.changeDraft { d ->
+                                d.copy(
+                                    allowedHosts =
+                                        d.allowedHosts.filterNot {
+                                            it.id ==
+                                                id
+                                        },
+                                )
+                            }
+                        },
+                    )
+                }
+                if (draft.usesEnv) {
+                    SecretEntryList(
+                        heading = stringResource(R.string.form_variables),
+                        entries = draft.env,
+                        nameLabel = stringResource(R.string.form_variable_name),
+                        valueLabel = stringResource(R.string.form_variable_value),
+                        addLabel = stringResource(R.string.form_add_variable),
+                        nameEditable = { it.isNew },
+                        onAdd = { model.changeDraft { it.addEnv() } },
+                        onName = {
+                            id,
+                            v,
+                            ->
+                            model.changeDraft { d ->
+                                d.copy(env = d.env.edit(id) { it.copy(name = v.uppercase()) })
+                            }
+                        },
+                        onValue = {
+                            id,
+                            v,
+                            ->
+                            model.changeDraft { d -> d.copy(env = d.env.edit(id) { it.copy(value = v) }) }
+                        },
+                        onRemove = { id -> model.changeDraft { d -> d.copy(env = d.env.filterNot { it.id == id }) } },
+                    )
+                }
                 SecretEntryList(
-                    heading = stringResource(R.string.form_variables),
-                    entries = draft.env,
-                    nameLabel = stringResource(R.string.form_variable_name),
-                    valueLabel = stringResource(R.string.form_variable_value),
-                    addLabel = stringResource(R.string.form_add_variable),
-                    nameEditable = { it.isNew },
-                    onAdd = { model.changeDraft { it.addEnv() } },
+                    heading = stringResource(R.string.form_custom_fields),
+                    entries = draft.custom,
+                    nameLabel = stringResource(R.string.form_custom_name),
+                    valueLabel = stringResource(R.string.form_custom_value),
+                    addLabel = stringResource(R.string.form_add_custom),
+                    nameEditable = { true },
+                    onAdd = { model.changeDraft { it.addCustom() } },
                     onName = {
                         id,
                         v,
                         ->
-                        model.changeDraft { d ->
-                            d.copy(env = d.env.edit(id) { it.copy(name = v.uppercase()) })
-                        }
+                        model.changeDraft { d -> d.copy(custom = d.custom.edit(id) { it.copy(name = v) }) }
                     },
                     onValue = {
                         id,
                         v,
                         ->
-                        model.changeDraft { d -> d.copy(env = d.env.edit(id) { it.copy(value = v) }) }
+                        model.changeDraft { d -> d.copy(custom = d.custom.edit(id) { it.copy(value = v) }) }
                     },
-                    onRemove = { id -> model.changeDraft { d -> d.copy(env = d.env.filterNot { it.id == id }) } },
+                    onRemove = { id -> model.changeDraft { d -> d.copy(custom = d.custom.filterNot { it.id == id }) } },
                 )
+                TextInput(stringResource(R.string.form_notes), draft.notes, { v ->
+                    model.changeDraft {
+                        it.copy(notes = v)
+                    }
+                }, multiline = true)
+                TextInput(
+                    stringResource(R.string.form_tags),
+                    draft.tagsText,
+                    { v -> model.changeDraft { it.copy(tagsText = v) } },
+                    supporting = stringResource(R.string.form_tags_help),
+                )
+                draft.problem
+                    ?.takeIf {
+                        shouldShowProblem(
+                            draft,
+                            it,
+                        )
+                    }?.let { ErrorText(stringResource(problemRes(it))) }
+                model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
+                if (model.saving) BusyRow(stringResource(R.string.form_saving))
             }
-            SecretEntryList(
-                heading = stringResource(R.string.form_custom_fields),
-                entries = draft.custom,
-                nameLabel = stringResource(R.string.form_custom_name),
-                valueLabel = stringResource(R.string.form_custom_value),
-                addLabel = stringResource(R.string.form_add_custom),
-                nameEditable = { true },
-                onAdd = { model.changeDraft { it.addCustom() } },
-                onName = {
-                    id,
-                    v,
-                    ->
-                    model.changeDraft { d -> d.copy(custom = d.custom.edit(id) { it.copy(name = v) }) }
-                },
-                onValue = {
-                    id,
-                    v,
-                    ->
-                    model.changeDraft { d -> d.copy(custom = d.custom.edit(id) { it.copy(value = v) }) }
-                },
-                onRemove = { id -> model.changeDraft { d -> d.copy(custom = d.custom.filterNot { it.id == id }) } },
-            )
-            TextInput(stringResource(R.string.form_notes), draft.notes, { v ->
-                model.changeDraft {
-                    it.copy(notes = v)
-                }
-            }, multiline = true)
-            TextInput(
-                stringResource(R.string.form_tags),
-                draft.tagsText,
-                { v -> model.changeDraft { it.copy(tagsText = v) } },
-                supporting = stringResource(R.string.form_tags_help),
-            )
-            draft.problem?.takeIf { shouldShowProblem(draft, it) }?.let { ErrorText(stringResource(problemRes(it))) }
-            model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
-            if (model.saving) BusyRow(stringResource(R.string.form_saving))
-            PrimaryButton(
-                stringResource(R.string.form_save),
-                model::save,
-                enabled =
-                    draft.problem == null && !model.saving,
-            )
-            SecondaryButton(stringResource(R.string.form_cancel), model::cancelEdit, enabled = !model.saving)
         }
     }
 }
@@ -337,20 +368,24 @@ private fun TextInput(
     label: String,
     value: String,
     onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     multiline: Boolean = false,
     placeholder: String = "",
     supporting: String? = null,
+    enabled: Boolean = true,
+    mono: Boolean = false,
 ) {
-    OutlinedTextField(
+    LabeledField(
+        label = label,
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder) }),
-        supportingText = supporting?.let { { Text(it) } },
+        modifier = modifier,
+        hint = supporting,
+        placeholder = placeholder.ifEmpty { null },
         singleLine = !multiline,
-        minLines = if (multiline) 3 else 1,
+        enabled = enabled,
+        mono = mono,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -373,7 +408,7 @@ private fun SecretInput(
         val text = state.text.toString()
         val rating = remember(text) { GeneratorSettings.rating(text) }
         if (rating != null) StrengthLabel(rating)
-        TextButton(onClick = { generating = true }) { Text(stringResource(R.string.generator_open)) }
+        LinkButton(stringResource(R.string.generator_open)) { generating = true }
         if (generating) {
             GeneratorSheet(
                 copier = generatorCopier,
@@ -394,27 +429,16 @@ private fun EntryList(
     onEdit: (String, String) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    Text(heading, style = MaterialTheme.typography.titleSmall)
+    FormSectionTitle(heading)
     entries.forEach { entry ->
         key(entry.id) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = entry.value,
-                    onValueChange = { onEdit(entry.id, it) },
-                    label = { Text(label) },
-                    singleLine = true,
-                    keyboardOptions =
-                        KeyboardOptions(
-                            autoCorrectEnabled = false,
-                            capitalization = KeyboardCapitalization.None,
-                        ),
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { onRemove(entry.id) }) { Text(stringResource(R.string.form_remove_secret)) }
+                TextInput(label, entry.value, { onEdit(entry.id, it) }, modifier = Modifier.weight(1f))
+                LinkButton(stringResource(R.string.form_remove_secret)) { onRemove(entry.id) }
             }
         }
     }
-    TextButton(onClick = onAdd) { Text(addLabel) }
+    LinkButton(addLabel, onAdd)
 }
 
 @Composable
@@ -430,62 +454,82 @@ private fun SecretEntryList(
     onValue: (String, String) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    Text(heading, style = MaterialTheme.typography.titleSmall)
+    FormSectionTitle(heading)
     entries.forEach { entry ->
         key(entry.id) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = entry.name,
-                    onValueChange = { onName(entry.id, it) },
-                    label = { Text(nameLabel) },
-                    singleLine = true,
-                    enabled = nameEditable(entry),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-                    keyboardOptions =
-                        KeyboardOptions(
-                            autoCorrectEnabled = false,
-                            capitalization = KeyboardCapitalization.None,
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                TextInput(nameLabel, entry.name, { onName(entry.id, it) }, enabled = nameEditable(entry), mono = true)
                 SecretInput(
                     label = valueLabel,
                     onChange = { onValue(entry.id, it) },
                     supporting = if (entry.isNew) null else stringResource(R.string.form_unchanged),
                 )
-                TextButton(onClick = { onRemove(entry.id) }) { Text(stringResource(R.string.form_remove_secret)) }
+                LinkButton(stringResource(R.string.form_remove_secret)) { onRemove(entry.id) }
             }
         }
     }
-    TextButton(onClick = onAdd) { Text(addLabel) }
+    LinkButton(addLabel, onAdd)
 }
 
-/** What to add: one row per kind the phone can make. Documents come with file support. */
+/** What to add: a sheet with one row per kind the phone can make, as the iPhone's "New secret" menu. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KindPicker(model: AppViewModel) {
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = { model.pickKind(false) },
-        title = { Text(stringResource(R.string.kind_picker_title)) },
-        text = {
-            Column {
-                ADDABLE_KINDS.forEach { kind ->
-                    TextButton(
-                        onClick = { model.startNew(kind) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = FLSpace.s4)
+                    .padding(bottom = FLSpace.s6),
+        ) {
+            Text(
+                stringResource(R.string.kind_picker_title),
+                style = flText(FLText.lg, FLWeight.semibold),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = FLSpace.s3),
+            )
+            GroupCard {
+                ADDABLE_KINDS.forEachIndexed { index, kind ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 72.dp)
+                                .clickable { model.startNew(kind) }
+                                .padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
                     ) {
-                        Text(kind.displayName, modifier = Modifier.fillMaxWidth())
+                        IconTile(kind.icon(), size = 44.dp)
+                        Column {
+                            Text(kind.displayName, style = flText(FLText.lg, FLWeight.semibold))
+                            Text(
+                                stringResource(kind.descriptionRes()),
+                                style = flText(FLText.md, color = FigLock.colors.textSecondary),
+                            )
+                        }
                     }
+                    if (index != ADDABLE_KINDS.lastIndex) RowDivider(FLSpace.s4 + 44.dp + FLSpace.s3)
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(
-                onClick = { model.pickKind(false) },
-            ) { Text(stringResource(R.string.form_cancel)) }
-        },
-    )
+        }
+    }
 }
+
+private fun ItemKind.descriptionRes(): Int =
+    when (this) {
+        ItemKind.Login -> R.string.kind_login_description
+        ItemKind.Note -> R.string.kind_note_description
+        ItemKind.Document -> R.string.kind_document_description
+        ItemKind.Token -> R.string.kind_token_description
+        ItemKind.Env -> R.string.kind_env_description
+        ItemKind.Ssh -> R.string.kind_ssh_description
+    }
 
 private val ADDABLE_KINDS =
     listOf(ItemKind.Login, ItemKind.Token, ItemKind.Note, ItemKind.Env, ItemKind.Ssh, ItemKind.Document)
@@ -509,49 +553,109 @@ fun DeleteDialog(model: AppViewModel) {
 @Composable
 fun DeletedScreen(model: AppViewModel) {
     val browser = model.browser ?: return
+    val c = FigLock.colors
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            TextButton(onClick = { model.showDeleted(false) }, modifier = Modifier.padding(start = 8.dp)) {
-                Text(stringResource(R.string.deleted_back))
+        Column(modifier = Modifier.systemBarsPadding()) {
+            Box(modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2)) {
+                BackButton({ model.showDeleted(false) }, stringResource(R.string.deleted_back))
             }
-            Text(
-                stringResource(R.string.deleted_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            if (browser.deleted.isEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = FLSpace.s4)
+                        .padding(bottom = FLSpace.s6),
+                verticalArrangement = Arrangement.spacedBy(FLSpace.s3),
+            ) {
                 Text(
-                    stringResource(R.string.deleted_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    stringResource(R.string.deleted_title),
+                    style = flText(FLText.xl4, FLWeight.bold),
+                    modifier = Modifier.padding(top = FLSpace.s4, start = FLSpace.s1).semantics { heading() },
                 )
-            }
-            model.saveFailure?.let {
-                Column(
-                    Modifier.padding(horizontal = 24.dp),
-                ) { ErrorText(stringResource(failureRes(it))) }
-            }
-            browser.deleted.forEach { item ->
-                key(item.id) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.title, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                item.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                if (browser.deleted.isEmpty()) {
+                    Text(
+                        stringResource(R.string.deleted_empty),
+                        style = flText(FLText.md, color = c.textSecondary),
+                        modifier = Modifier.padding(horizontal = FLSpace.s1),
+                    )
+                }
+                model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
+                if (browser.deleted.isNotEmpty()) {
+                    GroupCard {
+                        browser.deleted.forEachIndexed { index, item ->
+                            key(item.id) {
+                                Row(
+                                    modifier =
+                                        Modifier.fillMaxWidth().padding(
+                                            start = FLSpace.s4,
+                                            end = FLSpace.s2,
+                                            top = FLSpace.s2,
+                                            bottom = FLSpace.s2,
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
+                                ) {
+                                    IconTile(item.kind.icon())
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.title, style = flText(FLText.md, FLWeight.semibold))
+                                        Text(item.subtitle, style = flText(FLText.base, color = c.textSecondary))
+                                    }
+                                    LinkText(stringResource(R.string.deleted_restore)) { model.restore(item.id) }
+                                }
+                            }
+                            if (index != browser.deleted.lastIndex) RowDivider(68.dp)
                         }
-                        TextButton(
-                            onClick = { model.restore(item.id) },
-                        ) { Text(stringResource(R.string.deleted_restore)) }
                     }
                 }
             }
         }
+    }
+}
+
+/** A heading above a group of fields in a form. */
+@Composable
+private fun FormSectionTitle(text: String) {
+    Text(
+        text,
+        style = flText(FLText.lg, FLWeight.semibold),
+        modifier = Modifier.padding(top = FLSpace.s2).semantics { heading() },
+    )
+}
+
+/** A link coloured action on its own line (add, remove, attach). */
+@Composable
+private fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Text(
+        text,
+        style = flText(FLText.md, FLWeight.semibold, FigLock.colors.textLink),
+        modifier =
+            Modifier
+                .heightIn(min = FLSize.touchTarget)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = FLSpace.s3, horizontal = FLSpace.s1),
+    )
+}
+
+/** A link coloured word in a bar: Cancel, Save, Restore. */
+@Composable
+fun LinkText(
+    text: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .heightIn(min = FLSize.touchTarget)
+                .alpha(if (enabled) 1f else 0.4f)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = FLSpace.s3),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = flText(FLText.md, FLWeight.semibold, FigLock.colors.textLink))
     }
 }

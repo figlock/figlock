@@ -1,7 +1,9 @@
 package com.figlock.android.ui
 
 import android.content.ClipboardManager
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -57,7 +59,11 @@ class VaultBrowseTest : AppFlowTest() {
     }
 
     private fun shown(text: String) =
-        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        compose
+            .onAllNodes(
+                hasText(text, substring = true) or hasContentDescription(text, substring = true),
+            ).fetchSemanticsNodes()
+            .isNotEmpty()
 
     @Test
     fun listsEveryItemMostRecentFirstAndSearchNarrowsItTolerantlyOfTypos() {
@@ -80,7 +86,7 @@ class VaultBrowseTest : AppFlowTest() {
         waitForText("Back to the list")
         assertTrue(shown("ada") && shown("mail.example.test"))
         assertFalse("the secret is masked at first", shown("generated-secret-one"))
-        click("Show")
+        clickCd("Show")
         waitForText("generated-secret-one")
         compose.waitUntil(20_000) { !shown("generated-secret-one") }
     }
@@ -97,7 +103,7 @@ class VaultBrowseTest : AppFlowTest() {
                     .hasContentDescription("Copy Password"),
             )[0]
             .performClick()
-        waitForText("Copied. The clipboard clears in 30 s.")
+        waitForText("Copied")
         var copied: String? = null
         scenario!!.onActivity {
             val clip = it.getSystemService(ClipboardManager::class.java).primaryClip
@@ -109,8 +115,8 @@ class VaultBrowseTest : AppFlowTest() {
         // Back to the list, then lock: the copy is cleared at once and the vault is closed.
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitForText("Wifi Notes")
-        click("Lock")
-        waitForText("Unlock FigLock")
+        openMore("Lock")
+        waitForText("Enter your password")
         assertNull(model.copier.copiedKey)
         assertNull(model.browser)
         assertFalse(shown("Example Mail"))
