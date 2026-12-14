@@ -327,6 +327,36 @@ class SettingsFlowTest : AppFlowTest() {
     }
 
     @Test
+    fun anUnreadableVaultDuringFingerprintUnlockKeepsItOnSoTheNextTryCanWork() {
+        val gate = standInForSensor()
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        openSettings()
+        click("Security")
+        click("Unlock with fingerprint")
+        typePassword(password)
+        compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+        waitForText("Fingerprint unlock is on.")
+        back()
+        waitForText("This vault")
+        val vaultJson = File(app.filesDir, "vault/vault.json")
+        val aside = File(temp.root, "vault.json.aside")
+        gate.next = {
+            vaultJson.renameTo(aside)
+            gate.next = { null }
+            null
+        }
+        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.waitUntil(30_000) { model().problem == Problem.Unreadable }
+        assertTrue(model().quickOn)
+        assertNull(model().quickEnded)
+        aside.renameTo(vaultJson)
+        scenario!!.onActivity { it.model.quickUnlock() }
+        compose.waitUntil(30_000) { model().screen == Screen.Home }
+    }
+
+    @Test
     fun theOfferAfterAPasswordUnlockIsAnsweredOnceAndNotNaggedAgain() {
         val gate = standInForSensor()
         launch()

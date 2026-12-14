@@ -1035,11 +1035,13 @@ class AppViewModel(
                     if (session != null) {
                         clearSecrets()
                         openVault(session)
-                    } else {
+                    } else if (opened.wrongCredentials()) {
                         // The key no longer opens the vault: the password or Secret Key changed somewhere else.
                         withContext(worker) { quick.turnOff(ids.first) }
                         quickOn = false
                         quickEnded = QuickEnd.Damaged
+                    } else {
+                        problem = Problem.Unreadable
                     }
                 }
 
@@ -1055,6 +1057,9 @@ class AppViewModel(
             }
         }
     }
+
+    private fun Result<VaultSession>.wrongCredentials() =
+        (exceptionOrNull() as? UnlockException)?.failure == UnlockFailure.WrongCredentials
 
     fun clearQuickEnded() {
         quickEnded = null

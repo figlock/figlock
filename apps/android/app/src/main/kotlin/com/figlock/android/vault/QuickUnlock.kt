@@ -5,6 +5,9 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.FigLockException
 import uniffi.figlock_ffi.UnlockKey
 import uniffi.figlock_ffi.newQuickUnlockWrapKey
@@ -72,6 +75,7 @@ class QuickUnlock(
     private val folder: File,
     private val alias: String = ALIAS,
     private val authRequired: Boolean = true,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     fun isOn(vaultId: String): Boolean = blobFile(vaultId).isFile && wrapFile(vaultId).isFile
 
@@ -96,35 +100,40 @@ class QuickUnlock(
         if (!gate.available()) return QuickOn.Failed
         val wrap = newQuickUnlockWrapKey()
         return try {
-            val blob = key.sealForQuickUnlockWrapped(wrap, vaultId, deviceId)
-            val secretKey = freshKey() ?: return QuickOn.NotHardware
-            val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, secretKey) }
+            val prepared =
+                withContext(io) {
+                    val blob = key.sealForQuickUnlockWrapped(wrap, vaultId, deviceId)
+                    val secretKey = freshKey() ?: return@withContext null
+                    blob to Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, secretKey) }
+                } ?: return QuickOn.NotHardware
+            val (blob, cipher) = prepared
             when (val passed = gate.authenticate(cipher)) {
-                is GateResult.Passed -> {
-                    val sealed = passed.cipher.iv + passed.cipher.doFinal(wrap)
-                    folder.mkdirs()
-                    // The wrap first: a blob with no wrap is "off", never a half state that opens.
-                    write(wrapFile(vaultId), sealed)
-                    write(blobFile(vaultId), blob)
-                    declinedFile(vaultId).delete()
-                    QuickOn.Done
-                }
+                is GateResult.Passed ->
+                    withContext(io) {
+                        val sealed = passed.cipher.iv + passed.cipher.doFinal(wrap)
+                        folder.mkdirs()
+                        // The wrap first: a blob with no wrap is "off", never a half state that opens.
+                        write(wrapFile(vaultId), sealed)
+                        write(blobFile(vaultId), blob)
+                        declinedFile(vaultId).delete()
+                        QuickOn.Done
+                    }
 
                 GateResult.Cancelled -> {
-                    deleteKey()
+                    withContext(io) { deleteKey() }
                     QuickOn.Cancelled
                 }
 
                 else -> {
-                    deleteKey()
+                    withContext(io) { deleteKey() }
                     QuickOn.Failed
                 }
             }
         } catch (_: GeneralSecurityException) {
-            deleteKey()
+            withContext(io) { deleteKey() }
             QuickOn.Failed
         } catch (_: FigLockException) {
-            deleteKey()
+            withContext(io) { deleteKey() }
             QuickOn.Failed
         } finally {
             wrap.fill(0)
@@ -137,26 +146,47 @@ class QuickUnlock(
         vaultId: String,
         deviceId: String,
     ): QuickOpen {
-        if (!isOn(vaultId)) return QuickOpen.NotOn
-        val sealed = runCatching { wrapFile(vaultId).readBytes() }.getOrNull()
-        val blob = runCatching { blobFile(vaultId).readBytes() }.getOrNull()
-        if (sealed == null || blob == null || sealed.size <= NONCE_BYTES) return ended(vaultId, QuickEnd.Damaged)
-        val cipher =
-            try {
-                val secretKey = existingKey() ?: return ended(vaultId, QuickEnd.BiometricsChanged)
-                Cipher.getInstance(TRANSFORM).apply {
-                    init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(TAG_BITS, sealed, 0, NONCE_BYTES))
-                }
-            } catch (_: KeyPermanentlyInvalidatedException) {
-                return ended(vaultId, QuickEnd.BiometricsChanged)
-            } catch (_: GeneralSecurityException) {
-                return ended(vaultId, QuickEnd.Damaged)
-            }
-        return when (val passed = gate.authenticate(cipher)) {
-            is GateResult.Passed -> openWith(passed.cipher, sealed, blob, vaultId, deviceId)
+        val prepared = withContext(io) { prepare(vaultId) }
+        if (prepared !is Prepared.Ready) return (prepared as Prepared.Stop).result
+        return when (val passed = gate.authenticate(prepared.cipher)) {
+            is GateResult.Passed ->
+                withContext(io) { openWith(passed.cipher, prepared.sealed, prepared.blob, vaultId, deviceId) }
             GateResult.Cancelled -> QuickOpen.Cancelled
             GateResult.LockedOut -> ended(vaultId, QuickEnd.TooManyFailures)
             GateResult.Failed -> QuickOpen.Cancelled
+        }
+    }
+
+    private sealed interface Prepared {
+        class Ready(
+            val sealed: ByteArray,
+            val blob: ByteArray,
+            val cipher: Cipher,
+        ) : Prepared
+
+        class Stop(
+            val result: QuickOpen,
+        ) : Prepared
+    }
+
+    private fun prepare(vaultId: String): Prepared {
+        if (!isOn(vaultId)) return Prepared.Stop(QuickOpen.NotOn)
+        val sealed = runCatching { wrapFile(vaultId).readBytes() }.getOrNull()
+        val blob = runCatching { blobFile(vaultId).readBytes() }.getOrNull()
+        if (sealed == null || blob == null || sealed.size <= NONCE_BYTES) {
+            return Prepared.Stop(ended(vaultId, QuickEnd.Damaged))
+        }
+        return try {
+            val secretKey = existingKey() ?: return Prepared.Stop(ended(vaultId, QuickEnd.BiometricsChanged))
+            val cipher =
+                Cipher.getInstance(TRANSFORM).apply {
+                    init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(TAG_BITS, sealed, 0, NONCE_BYTES))
+                }
+            Prepared.Ready(sealed, blob, cipher)
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            Prepared.Stop(ended(vaultId, QuickEnd.BiometricsChanged))
+        } catch (_: GeneralSecurityException) {
+            Prepared.Stop(ended(vaultId, QuickEnd.Damaged))
         }
     }
 
