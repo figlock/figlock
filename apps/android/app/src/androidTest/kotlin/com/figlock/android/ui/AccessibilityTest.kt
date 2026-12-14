@@ -22,8 +22,8 @@ class AccessibilityTest : AppFlowTest() {
         waitForText("Create a new vault")
         createVault("generated password a11y")
         // The editor, with the generator.
-        click("Add item")
-        waitForText("New secret")
+        click("New secret")
+        waitForText("A login for a site or app")
         click("Password")
         waitForText("New Password")
         typeInto(0, "Accessible Login")
@@ -85,12 +85,12 @@ class AccessibilityTest : AppFlowTest() {
         launch()
         compose.enableAccessibilityChecks()
         createVault("generated password a11y doc")
-        click("Add item")
-        waitForText("New secret")
+        click("New secret")
+        waitForText("A login for a site or app")
         click("Document")
         waitForText("Attach a file")
         typeInto(0, "Scanned Passport")
-        clickScrolling("Cancel")
+        click("Cancel")
         waitForText("Your vault is empty")
     }
 }

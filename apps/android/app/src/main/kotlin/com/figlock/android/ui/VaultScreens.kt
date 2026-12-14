@@ -8,7 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,14 +30,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -45,12 +48,23 @@ import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,8 +74,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -123,83 +139,98 @@ private fun inFilter(
         else -> true
     }
 
-/** The vault and Settings, the two tabs of the app, as the floating pill at the foot of the screen. */
+/**
+ * The vault and Settings, the two destinations of the app: a Material 3 large top app bar that collapses on scroll,
+ * the bottom navigation bar, and an optional extended FAB.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabbedPage(
     model: AppViewModel,
     inSettings: Boolean,
+    title: String,
+    actions: @Composable RowScope.() -> Unit = {},
+    fab: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-            Box(modifier = Modifier.fillMaxSize().padding(bottom = TAB_BAR_SPACE)) { content() }
-            VaultTabs(model, inSettings, Modifier.align(Alignment.BottomCenter).padding(bottom = FLSpace.s2))
-        }
+    val c = FigLock.colors
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            LargeTopAppBar(
+                title = {
+                    Text(
+                        title,
+                        style = flText(FLText.xl3, FLWeight.bold),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                actions = actions,
+                scrollBehavior = scroll,
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = c.bg,
+                        scrolledContainerColor = c.bg,
+                        titleContentColor = c.text,
+                        actionIconContentColor = c.text,
+                    ),
+            )
+        },
+        bottomBar = { VaultTabs(model, inSettings) },
+        floatingActionButton = { fab?.invoke() },
+    ) { inner ->
+        Box(modifier = Modifier.fillMaxSize().padding(inner)) { content() }
     }
 }
-
-private val TAB_BAR_SPACE = 84.dp
 
 @Composable
 fun VaultTabs(
     model: AppViewModel,
     inSettings: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val c = FigLock.colors
-    Row(
-        modifier =
-            modifier
-                .clip(CircleShape)
-                .background(c.surface)
-                .border(1.dp, c.border, CircleShape)
-                .padding(FLSpace.s1),
-    ) {
-        TabItem(
-            icon = Icons.Filled.Lock,
-            label = stringResource(R.string.tab_vault),
+    val colors =
+        NavigationBarItemDefaults.colors(
+            selectedIconColor = c.primary,
+            selectedTextColor = c.text,
+            unselectedIconColor = c.textSecondary,
+            unselectedTextColor = c.textSecondary,
+            indicatorColor = c.primarySubtle,
+        )
+    NavigationBar(containerColor = c.bg, tonalElevation = 0.dp) {
+        NavigationBarItem(
             selected = !inSettings,
             onClick = { model.showSettings(null) },
+            icon = { Icon(if (inSettings) Icons.Outlined.Lock else Icons.Filled.Lock, contentDescription = null) },
+            label = {
+                Text(
+                    stringResource(R.string.tab_vault),
+                    style = flText(FLText.sm, FLWeight.medium, Color.Unspecified),
+                )
+            },
+            colors = colors,
         )
-        TabItem(
-            icon = Icons.Filled.Settings,
-            label = stringResource(R.string.tab_settings),
+        NavigationBarItem(
             selected = inSettings,
             onClick = { model.showSettings(SettingsPage.Main) },
+            icon = {
+                Icon(
+                    if (inSettings) Icons.Filled.Settings else Icons.Outlined.Settings,
+                    contentDescription = null,
+                )
+            },
+            label = {
+                Text(
+                    stringResource(R.string.tab_settings),
+                    style = flText(FLText.sm, FLWeight.medium, Color.Unspecified),
+                )
+            },
+            colors = colors,
         )
     }
 }
-
-@Composable
-private fun TabItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val c = FigLock.colors
-    Column(
-        modifier =
-            Modifier
-                .width(TAB_WIDTH)
-                .height(60.dp)
-                .clip(CircleShape)
-                .background(if (selected) c.bg else androidx.compose.ui.graphics.Color.Transparent)
-                .clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (selected) c.primary else c.textSecondary,
-            modifier = Modifier.size(24.dp),
-        )
-        Text(label, style = flText(FLText.sm, FLWeight.semibold, if (selected) c.primary else c.textSecondary))
-    }
-}
-
-private val TAB_WIDTH = 118.dp
 
 @Composable
 fun VaultListScreen(model: AppViewModel) {
@@ -208,34 +239,40 @@ fun VaultListScreen(model: AppViewModel) {
     var filter by remember { mutableIntStateOf(0) }
     if (generating) GeneratorSheet(copier = model.copier, onDismiss = { generating = false })
     val rows = browser.visible.filter { inFilter(filter, it) }
-    TabbedPage(model, inSettings = false) {
-        LazyColumn(modifier = Modifier.fillMaxSize().imePadding()) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    ToolbarPill(
-                        onMore = { /* the menu opens inside */ },
-                        model = model,
-                        onGenerator = { generating = true },
+    val vaultIsEmpty = !browser.loading && browser.visible.isEmpty() && browser.query.isBlank()
+    TabbedPage(
+        model,
+        inSettings = false,
+        title = stringResource(R.string.vault_heading),
+        actions = { VaultOverflow(model, onGenerator = { generating = true }) },
+        fab =
+            if (!vaultIsEmpty) {
+                {
+                    ExtendedFloatingActionButton(
+                        onClick = { model.pickKind(true) },
+                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                        text = {
+                            Text(
+                                stringResource(R.string.vault_add),
+                                style = flText(FLText.md, FLWeight.semibold, Color.Unspecified),
+                            )
+                        },
+                        containerColor = FigLock.colors.primary,
+                        contentColor = FigLock.colors.textOnPrimary,
                     )
                 }
-            }
+            } else {
+                null
+            },
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = FAB_SPACE)) {
             item {
                 Column(
-                    modifier = Modifier.padding(horizontal = FLSpace.s4).padding(top = FLSpace.s1, bottom = FLSpace.s2),
+                    modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s2),
                     verticalArrangement = Arrangement.spacedBy(FLSpace.s3),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(FLSpace.s1)) {
-                        Text(
-                            stringResource(R.string.vault_heading),
-                            style = flText(FLText.xl4, FLWeight.bold),
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        SyncStatusLine(model)
-                    }
-                    SearchPill(browser.query, model::search)
+                    SyncStatusLine(model)
+                    if (!vaultIsEmpty) SearchPill(browser.query, model::search)
                 }
             }
             item {
@@ -252,43 +289,38 @@ fun VaultListScreen(model: AppViewModel) {
             if (browser.loading) {
                 item { Pad { BusyRow(stringResource(R.string.vault_loading)) } }
             } else {
-                item {
-                    FilterRail(
-                        chips = FILTERS.mapIndexed { i, res -> stringResource(res) to (i == filter) },
-                        onSelect = { filter = it },
-                    )
+                if (!vaultIsEmpty) {
+                    item {
+                        FilterRail(
+                            chips = FILTERS.mapIndexed { i, res -> stringResource(res) to (i == filter) },
+                            onSelect = { filter = it },
+                        )
+                    }
                 }
                 item {
                     if (rows.isNotEmpty() || browser.query.isNotBlank()) {
                         Text(
                             pluralStringResource(R.plurals.vault_items, rows.size, rows.size),
                             style = flText(FLText.base, color = FigLock.colors.textSecondary),
-                            modifier = Modifier.padding(start = FLSpace.s5, top = FLSpace.s4, bottom = FLSpace.s2),
+                            modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2, bottom = FLSpace.s2),
                         )
                     }
                 }
                 if (rows.isEmpty()) {
-                    item { EmptyList(browser.query.trim(), hasItems = browser.visible.isNotEmpty()) }
+                    item {
+                        EmptyList(
+                            browser.query.trim(),
+                            hasItems = browser.visible.isNotEmpty(),
+                            onAdd = { model.pickKind(true) },
+                        )
+                    }
                 } else {
-                    itemsIndexed(rows, key = { _, item -> item.id }) { index, item ->
-                        val top = if (index == 0) FLRadius.lg else 0.dp
-                        val bottom = if (index == rows.lastIndex) FLRadius.lg else 0.dp
-                        Column(
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = FLSpace.s4)
-                                    .fillMaxWidth()
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = top,
-                                            topEnd = top,
-                                            bottomStart = bottom,
-                                            bottomEnd = bottom,
-                                        ),
-                                    ).background(FigLock.colors.surface),
-                        ) {
-                            ItemRow(item) { model.openItem(item.id) }
-                            if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
+                    item {
+                        GroupCard(modifier = Modifier.padding(horizontal = FLSpace.s4)) {
+                            rows.forEachIndexed { index, item ->
+                                ItemRow(item) { model.openItem(item.id) }
+                                if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
+                            }
                         }
                     }
                 }
@@ -302,46 +334,40 @@ private fun Pad(content: @Composable () -> Unit) {
     Box(modifier = Modifier.padding(horizontal = FLSpace.s4, vertical = FLSpace.s1)) { content() }
 }
 
-/** The "..." and "+" of the iPhone's toolbar, in one capsule. "..." opens the menu, "+" the types of item. */
+private val FAB_SPACE = 96.dp
+
+/** The top app bar's overflow menu: only the password generator and Recently deleted, icons at the start. */
 @Composable
-private fun ToolbarPill(
-    onMore: () -> Unit,
+private fun VaultOverflow(
     model: AppViewModel,
     onGenerator: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    val c = FigLock.colors
-    Row(
-        modifier = Modifier.clip(CircleShape).background(c.surface).border(1.dp, c.border, CircleShape),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box {
-            RoundIconButton(Icons.Filled.MoreHoriz, stringResource(R.string.vault_more), { menu = true })
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_generator)) },
-                    onClick = {
-                        menu = false
-                        onGenerator()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.vault_recently_deleted)) },
-                    onClick = {
-                        menu = false
-                        model.showDeleted(true)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.vault_lock)) },
-                    onClick = {
-                        menu = false
-                        model.lock()
-                    },
-                )
-            }
+    Box {
+        RoundIconButton(
+            Icons.Filled.MoreVert,
+            stringResource(R.string.vault_more),
+            { menu = true },
+            tint = FigLock.colors.text,
+        )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_generator)) },
+                leadingIcon = { Icon(Icons.Filled.AutoFixHigh, contentDescription = null) },
+                onClick = {
+                    menu = false
+                    onGenerator()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.vault_recently_deleted)) },
+                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                onClick = {
+                    menu = false
+                    model.showDeleted(true)
+                },
+            )
         }
-        RoundIconButton(Icons.Filled.Add, stringResource(R.string.vault_add), { model.pickKind(true) })
     }
 }
 
@@ -358,11 +384,12 @@ private fun SearchPill(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = FLSize.touchTarget)
-                .clip(RoundedCornerShape(FLRadius.lg))
+                .clip(CircleShape)
                 .background(c.surface)
-                .padding(horizontal = FLSpace.s3),
+                .border(1.dp, c.border, CircleShape)
+                .padding(horizontal = FLSpace.s4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FLSpace.s2),
+        horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = c.textSecondary)
         Box(modifier = Modifier.weight(1f)) {
@@ -391,6 +418,7 @@ private fun SearchPill(
 private fun EmptyList(
     query: String,
     hasItems: Boolean,
+    onAdd: () -> Unit,
 ) {
     val c = FigLock.colors
     Column(
@@ -413,6 +441,8 @@ private fun EmptyList(
                 style = flText(FLText.base, color = c.textSecondary),
                 textAlign = TextAlign.Center,
             )
+            Spacer(Modifier.height(FLSpace.s2))
+            PrimaryButton(stringResource(R.string.vault_add), onAdd, icon = Icons.Filled.Add, fillWidth = false)
         } else {
             Text(stringResource(R.string.vault_empty_filter), style = flText(FLText.lg, FLWeight.semibold))
         }
@@ -438,7 +468,7 @@ fun ItemRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 item.title,
-                style = flText(FLText.md, FLWeight.semibold),
+                style = flText(FLText.md),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -465,36 +495,24 @@ fun ItemDetailScreen(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.systemBarsPadding()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
+                modifier = Modifier.fillMaxWidth().padding(start = FLSpace.s1, end = FLSpace.s1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackButton(model::closeItem, stringResource(R.string.detail_back))
                 Text(
                     item.title,
-                    style = flText(FLText.md, FLWeight.semibold),
-                    textAlign = TextAlign.Center,
+                    style = flText(FLText.xl, FLWeight.medium),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = FLSpace.s2),
+                    modifier = Modifier.weight(1f).padding(horizontal = FLSpace.s2).semantics { heading() },
                 )
                 Box {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(FLSize.touchTarget)
-                                .clip(CircleShape)
-                                .background(c.surface)
-                                .border(1.dp, c.border, CircleShape)
-                                .clickable { menu = true }
-                                .semantics { contentDescription = "" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Filled.MoreHoriz,
-                            contentDescription = stringResource(R.string.detail_actions),
-                            tint = c.text,
-                        )
-                    }
+                    RoundIconButton(
+                        Icons.Filled.MoreVert,
+                        stringResource(R.string.detail_actions),
+                        { menu = true },
+                        tint = c.text,
+                    )
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.detail_edit)) },
@@ -524,21 +542,7 @@ fun ItemDetailScreen(
                         .padding(bottom = FLSpace.s6),
                 verticalArrangement = Arrangement.spacedBy(FLSpace.s4),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
-                    modifier = Modifier.padding(top = FLSpace.s2),
-                ) {
-                    IconTile(item.kind.icon(), size = 56.dp, corner = FLRadius.md)
-                    Column {
-                        Text(
-                            item.title,
-                            style = flText(FLText.xl2, FLWeight.bold),
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(item.kind.displayName, style = flText(FLText.base, color = c.textSecondary))
-                    }
-                }
+                Spacer(Modifier.height(FLSpace.s1))
                 if (item.detailRows.isNotEmpty() || item.textSecretFields.isNotEmpty()) {
                     GroupCard {
                         val total = item.detailRows.size + item.textSecretFields.size
@@ -567,7 +571,15 @@ fun ItemDetailScreen(
                 model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
                 if (item.tags.isNotEmpty()) {
                     SectionTitleSmall(stringResource(R.string.detail_tags))
-                    Text(item.tags.joinToString("  "), style = flText(FLText.md, color = c.textSecondary))
+                    Row(horizontalArrangement = Arrangement.spacedBy(FLSpace.s2)) {
+                        item.tags.forEach { tag ->
+                            SuggestionChip(
+                                onClick = {},
+                                label = { Text(tag, style = flText(FLText.base, color = c.text)) },
+                                shape = RoundedCornerShape(FLRadius.sm),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -576,7 +588,7 @@ fun ItemDetailScreen(
 
 @Composable
 private fun SectionTitleSmall(text: String) {
-    Text(text, style = flText(FLText.xl, FLWeight.semibold), modifier = Modifier.semantics { heading() })
+    SectionTitle(text)
 }
 
 @Composable
@@ -592,17 +604,19 @@ private fun DetailRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = FLSize.touchTarget)
-                .clickable(onClick = onCopy)
-                .semantics { contentDescription = copyLabel }
-                .padding(horizontal = FLSpace.s4, vertical = FLSpace.s3),
+                .heightIn(min = 72.dp)
+                .padding(start = FLSpace.s4, end = FLSpace.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).padding(vertical = FLSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(label, style = flText(FLText.sm, color = c.textSecondary))
             Text(value, style = flText(FLText.md))
         }
         if (copiedHere) CopiedMark()
+        RoundIconButton(Icons.Filled.ContentCopy, copyLabel, onCopy, tint = c.textSecondary)
     }
 }
 
@@ -621,16 +635,11 @@ private fun SecretRow(
     val toggleLabel =
         stringResource(if (value == null) R.string.detail_show_secret else R.string.detail_hide_secret, label)
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = FLSize.touchTarget).padding(start = FLSpace.s4),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = FLSpace.s4, end = FLSpace.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .clickable(onClick = onCopy)
-                    .semantics { contentDescription = copyLabel }
-                    .padding(vertical = FLSpace.s3),
+            modifier = Modifier.weight(1f).padding(vertical = FLSpace.s3),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(label, style = flText(FLText.sm, color = c.textSecondary))
@@ -647,6 +656,7 @@ private fun SecretRow(
             label = toggleLabel,
             onClick = onToggle,
         )
+        RoundIconButton(Icons.Filled.ContentCopy, copyLabel, onCopy, tint = c.textSecondary)
     }
 }
 

@@ -30,10 +30,18 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,9 +79,10 @@ import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 
 /*
- * The building blocks that make the Android screens look like the iPhone app (apps/ios/App): the same layout, spacing,
- * capsule buttons, filled fields, tiles and grouped cards, all from the shared design tokens. Only the system parts
- * (status bar, keyboard, back gesture, dialogs, menus) stay Android's own.
+ * The building blocks of the Android screens, built to the Material 3 reference design in
+ * design/prototypes/android (FIG-360): the iPhone app's theme, copy and logo on native Material 3 controls (pill
+ * buttons, outlined fields with floating labels, filter chips, list cards, top app bars, navigation bar, FAB), all
+ * from the shared design tokens. Dynamic color stays off.
  */
 
 /** The FigLock app icon from `design/logo`, clipped to the icon's own corner radius. Never redraw it. */
@@ -86,7 +95,7 @@ fun FigLockLogo(size: Dp = 72.dp) {
     )
 }
 
-/** The type of text the iPhone screens use: a size, a weight and the color, nothing from Material's own scale. */
+/** The type of text the screens use: a size, a weight and the color from the FigLock tokens. */
 @Composable
 fun flText(
     size: androidx.compose.ui.unit.TextUnit = FLText.md,
@@ -96,16 +105,17 @@ fun flText(
 
 private enum class ActionKind { Primary, Secondary, Plain, Destructive }
 
-/** A full width capsule, 48 dp tall: the iPhone's `PrimaryActionStyle`. */
+/** A filled Material 3 button, a full width pill 52 dp tall. */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon)
+    fillWidth: Boolean = true,
+) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon, fillWidth)
 
-/** The iPhone's `SecondaryActionStyle`: a capsule filled with the quiet fill. */
+/** A tonal Material 3 button: a pill filled with the quiet fill. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -114,7 +124,7 @@ fun SecondaryButton(
     icon: ImageVector? = null,
 ) = ActionButton(text, onClick, enabled, ActionKind.Secondary, icon)
 
-/** The iPhone's `PlainActionStyle`: link coloured text, no fill. */
+/** A Material 3 text button: link coloured text, no fill. */
 @Composable
 fun PlainButton(
     text: String,
@@ -136,10 +146,9 @@ private fun ActionButton(
     enabled: Boolean,
     kind: ActionKind,
     icon: ImageVector?,
+    fillWidth: Boolean = true,
 ) {
     val c = FigLock.colors
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
     val (fill, content) =
         when (kind) {
             ActionKind.Primary -> c.primary to c.textOnPrimary
@@ -147,59 +156,45 @@ private fun ActionButton(
             ActionKind.Plain -> Color.Transparent to c.textLink
             ActionKind.Destructive -> c.danger to c.textOnPrimary
         }
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = FLSize.touchTarget)
-                .scale(if (pressed && enabled) 0.97f else 1f)
-                .alpha(if (enabled) 1f else 0.4f)
-                .clip(CircleShape)
-                .background(fill)
-                .clickable(
-                    interactionSource = source,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                ).padding(horizontal = FLSpace.s4, vertical = FLSpace.s3),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    val colors =
+        ButtonDefaults.buttonColors(
+            containerColor = fill,
+            contentColor = content,
+            disabledContainerColor = if (kind == ActionKind.Plain) Color.Transparent else fill.copy(alpha = 0.4f),
+            disabledContentColor = content.copy(alpha = 0.6f),
+        )
+    // Material 3 buttons: a 52 dp tall pill, filled, tonal (secondary) or text only, with the system ripple.
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = colors,
+        elevation = null,
+        contentPadding = PaddingValues(horizontal = FLSpace.s6, vertical = FLSpace.s3),
+        modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier).heightIn(min = BUTTON_HEIGHT),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(FLSpace.s2))
         }
-        Text(
-            text,
-            style = flText(FLText.md, FLWeight.semibold, content),
-            textAlign = TextAlign.Center,
-        )
+        Text(text, style = flText(FLText.md, FLWeight.medium, Color.Unspecified), textAlign = TextAlign.Center)
     }
 }
 
-/** The round outlined back button the iPhone shows at the top left of a pushed screen. */
+private val BUTTON_HEIGHT = 52.dp
+
+/** The back arrow at the start of a Material top app bar: a plain 48 dp icon button, no circle. */
 @Composable
 fun BackButton(
     onClick: () -> Unit,
     label: String = stringResource(R.string.action_back),
 ) {
-    Box(
-        modifier =
-            Modifier
-                .size(FLSize.touchTarget)
-                .clip(CircleShape)
-                .background(FigLock.colors.surface)
-                .border(1.dp, FigLock.colors.border, CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = FigLock.colors.text)
     }
 }
 
-/** A round icon button (the circle of the iPhone's toolbar). */
+/** A 48 dp Material icon button, no circle. */
 @Composable
 fun RoundIconButton(
     icon: ImageVector,
@@ -220,9 +215,37 @@ fun RoundIconButton(
     }
 }
 
+/** Colors of an outlined Material 3 text field in the FigLock palette. */
+@Composable
+internal fun fieldColors() =
+    FigLock.colors.let { c ->
+        OutlinedTextFieldDefaults.colors(
+            focusedTextColor = c.text,
+            unfocusedTextColor = c.text,
+            disabledTextColor = c.textTertiary,
+            errorTextColor = c.text,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+            cursorColor = c.primary,
+            errorCursorColor = c.danger,
+            focusedBorderColor = c.primary,
+            unfocusedBorderColor = c.borderStrong,
+            errorBorderColor = c.danger,
+            focusedLabelColor = c.primary,
+            unfocusedLabelColor = c.textSecondary,
+            errorLabelColor = c.danger,
+            focusedSupportingTextColor = c.textSecondary,
+            unfocusedSupportingTextColor = c.textSecondary,
+            errorSupportingTextColor = c.danger,
+            focusedTrailingIconColor = c.textSecondary,
+            unfocusedTrailingIconColor = c.textSecondary,
+        )
+    }
+
 /**
- * A text box as the iPhone draws it: a [label] above, the box on the surface with a hairline border, 48 dp tall, the
- * buttons ([trailing]) inside it, and an optional hint under it.
+ * A Material 3 outlined text field: the [label] floats onto the border, [hint] is the supporting text, and the
+ * buttons ([trailing]) sit inside the field at its end.
  */
 @Composable
 fun LabeledField(
@@ -239,26 +262,26 @@ fun LabeledField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FLSpace.s1)) {
-        Text(label, style = flText(FLText.sm, FLWeight.medium, FigLock.colors.textSecondary))
-        FieldBox(
-            value,
-            onValueChange,
-            label,
-            placeholder,
-            mono,
-            singleLine,
-            enabled,
-            keyboardOptions,
-            visualTransformation,
-            filled = false,
-            trailing = trailing,
-        )
-        if (hint != null) Text(hint, style = flText(FLText.sm, color = FigLock.colors.textTertiary))
-    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        textStyle = fieldTextStyle(mono),
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = hint?.let { { Text(it, style = flText(FLText.sm, color = FigLock.colors.textSecondary)) } },
+        trailingIcon = trailing?.let { content -> { Row(content = content) } },
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        shape = RoundedCornerShape(FLRadius.xs),
+        colors = fieldColors(),
+    )
 }
 
-/** The filled field of the unlock screen: no label, the placeholder inside, 52 dp tall, the quiet fill. */
+/** The unlock screen's field: the same outlined field, the placeholder text becomes its floating label. */
 @Composable
 fun FilledField(
     value: String,
@@ -269,57 +292,16 @@ fun FilledField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable RowScope.() -> Unit)? = null,
-) {
-    Box(modifier = modifier.fillMaxWidth()) {
-        FieldBox(
-            value,
-            onValueChange,
-            placeholder,
-            placeholder,
-            mono,
-            singleLine = true,
-            enabled = true,
-            keyboardOptions = keyboardOptions,
-            visualTransformation = visualTransformation,
-            filled = true,
-            trailing = trailing,
-        )
-    }
-}
-
-@Composable
-private fun FieldBox(
-    value: String,
-    onValueChange: (String) -> Unit,
-    description: String,
-    placeholder: String?,
-    mono: Boolean,
-    singleLine: Boolean,
-    enabled: Boolean,
-    keyboardOptions: KeyboardOptions,
-    visualTransformation: VisualTransformation,
-    filled: Boolean,
-    trailing: (@Composable RowScope.() -> Unit)?,
-) {
-    val style = fieldTextStyle(mono)
-    FieldChrome(filled, trailing) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            singleLine = singleLine,
-            minLines = if (singleLine) 1 else 3,
-            textStyle = style,
-            cursorBrush = SolidColor(FigLock.colors.primary),
-            keyboardOptions = keyboardOptions,
-            visualTransformation = visualTransformation,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
-        )
-        if (value.isEmpty() && placeholder != null && filled) {
-            Text(placeholder, style = style.copy(color = FigLock.colors.textTertiary))
-        }
-    }
-}
+) = LabeledField(
+    label = placeholder,
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    mono = mono,
+    keyboardOptions = keyboardOptions,
+    visualTransformation = visualTransformation,
+    trailing = trailing,
+)
 
 @Composable
 internal fun fieldTextStyle(mono: Boolean): TextStyle =
@@ -327,36 +309,11 @@ internal fun fieldTextStyle(mono: Boolean): TextStyle =
         if (mono) it.copy(fontFamily = FontFamily.Monospace) else it
     }
 
-/** The box of a field: the surface with a hairline border, or the quiet fill; [trailing] buttons sit inside it. */
-@Composable
-internal fun FieldChrome(
-    filled: Boolean,
-    trailing: (@Composable RowScope.() -> Unit)?,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val c = FigLock.colors
-    val shape = RoundedCornerShape(if (filled) FLRadius.md else FLRadius.sm)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (filled) 52.dp else FLSize.touchTarget)
-                .clip(shape)
-                .background(if (filled) c.quietFill else c.surface)
-                .then(if (filled) Modifier else Modifier.border(BorderStroke(1.dp, c.border), shape))
-                .padding(start = FLSpace.s3, end = if (trailing != null) FLSpace.s1 else FLSpace.s3),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f).padding(vertical = FLSpace.s3), content = content)
-        if (trailing != null) trailing()
-    }
-}
-
 /** The quiet fill of secondary buttons and filled fields (the system's tertiary fill). */
 val FLColorSet.quietFill: Color
     get() = if (bg.luminance() < 0.5f) Color(0x3D767680) else Color(0x1F767680)
 
-/** A message in a tinted box: the iPhone's `Notice`. */
+/** A message in a tinted banner. */
 @Composable
 fun Notice(
     text: String,
@@ -401,7 +358,7 @@ fun IconTile(
     }
 }
 
-/** A grouped card: rows on the surface with large rounded corners, the iPhone's inset grouped section. */
+/** A list card: rows on the surface with large rounded corners and a hairline border. */
 @Composable
 fun GroupCard(
     modifier: Modifier = Modifier,
@@ -412,7 +369,8 @@ fun GroupCard(
             modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(FLRadius.lg))
-                .background(FigLock.colors.surface),
+                .background(FigLock.colors.surface)
+                .border(1.dp, FigLock.colors.border, RoundedCornerShape(FLRadius.lg)),
         content = content,
     )
 }
@@ -430,20 +388,56 @@ fun RowDivider(startIndent: Dp = 0.dp) {
     )
 }
 
-/** A section title above a card, as on the iPhone's Settings. */
+/** A list subheader above a card (Material 3 list subheader): medium weight, quiet color. */
 @Composable
 fun SectionTitle(text: String) {
     Text(
         text,
-        style = flText(FLText.xl, FLWeight.semibold),
+        style = flText(FLText.base, FLWeight.semibold, FigLock.colors.textSecondary),
         modifier =
             Modifier
-                .padding(start = FLSpace.s4, top = FLSpace.s6, bottom = FLSpace.s3)
+                .padding(start = FLSpace.s4, top = FLSpace.s5, bottom = FLSpace.s2)
                 .semantics { heading() },
     )
 }
 
-/** The large chips under the search field: the selected one is filled with the primary color. */
+/** One Material 3 filter chip in the FigLock palette: the chosen one is tonal with a check. */
+@Composable
+fun FigFilterChip(
+    title: String,
+    chosen: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = FigLock.colors
+    FilterChip(
+        selected = chosen,
+        onClick = onClick,
+        label = { Text(title, maxLines = 1, style = flText(FLText.base, FLWeight.medium, c.text)) },
+        leadingIcon =
+            if (chosen) {
+                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+            } else {
+                null
+            },
+        shape = RoundedCornerShape(FLRadius.sm),
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = Color.Transparent,
+                selectedContainerColor = c.primarySubtle,
+                selectedLabelColor = c.text,
+                selectedLeadingIconColor = c.primary,
+            ),
+        border =
+            FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = chosen,
+                borderColor = c.borderStrong,
+                selectedBorderColor = Color.Transparent,
+            ),
+    )
+}
+
+/** The filter chips under the search bar, one row that scrolls sideways. */
 @Composable
 fun FilterRail(
     chips: List<Pair<String, Boolean>>,
@@ -457,32 +451,9 @@ fun FilterRail(
                 .padding(horizontal = FLSpace.s4, vertical = FLSpace.s1),
         horizontalArrangement = Arrangement.spacedBy(FLSpace.s2),
     ) {
-        chips.forEachIndexed { index, (title, chosen) ->
-            Box(
-                modifier =
-                    Modifier
-                        .heightIn(min = FLSize.touchTarget)
-                        .clip(RoundedCornerShape(FLRadius.lg))
-                        .background(if (chosen) FigLock.colors.primary else FigLock.colors.surface)
-                        .clickable(role = Role.Tab) { onSelect(index) }
-                        .padding(horizontal = FLSpace.s4),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    style =
-                        flText(
-                            FLText.md,
-                            FLWeight.semibold,
-                            if (chosen) FigLock.colors.textOnPrimary else FigLock.colors.text,
-                        ),
-                )
-            }
-        }
+        chips.forEachIndexed { index, (title, chosen) -> FigFilterChip(title, chosen) { onSelect(index) } }
     }
 }
 
-/** The page padding of the iPhone's forms (16 dp), as the `Screen` view applies it. */
+/** The page padding of forms (16 dp). */
 val PagePadding = PaddingValues(FLSpace.s4)

@@ -7,16 +7,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -29,10 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
+import com.figlock.android.theme.FLText
+import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.GeneratorMode
@@ -63,6 +75,7 @@ fun GeneratorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
     ) {
         Column(
             modifier =
@@ -72,19 +85,26 @@ fun GeneratorSheet(
                     .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.generator_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(
+                    R.string.generator_title,
+                ),
+                style = flText(FLText.xl, FLWeight.medium),
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                    },
+            )
             Preview(settings, value, copier, onRegenerate = { update(settings) }, onUse = onUse, onDismiss = onDismiss)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = settings.mode == GeneratorMode.Password,
-                    onClick = { update(settings.copy(mode = GeneratorMode.Password)) },
-                    label = { Text(stringResource(R.string.generator_password)) },
-                )
-                FilterChip(
-                    selected = settings.mode == GeneratorMode.Passphrase,
-                    onClick = { update(settings.copy(mode = GeneratorMode.Passphrase)) },
-                    label = { Text(stringResource(R.string.generator_passphrase)) },
-                )
+                FigFilterChip(
+                    stringResource(R.string.generator_password),
+                    settings.mode == GeneratorMode.Password,
+                ) { update(settings.copy(mode = GeneratorMode.Password)) }
+                FigFilterChip(
+                    stringResource(R.string.generator_passphrase),
+                    settings.mode == GeneratorMode.Passphrase,
+                ) { update(settings.copy(mode = GeneratorMode.Passphrase)) }
             }
             when (settings.mode) {
                 GeneratorMode.Password -> PasswordOptions(settings, ::update)
@@ -148,10 +168,12 @@ private fun PasswordOptions(
     settings: GeneratorSettings,
     update: (GeneratorSettings) -> Unit,
 ) {
-    LengthSlider(
-        label = stringResource(R.string.generator_length, settings.length),
+    LengthStepper(
+        label = stringResource(R.string.generator_length_label),
         value = settings.length,
         range = GeneratorSettings.LENGTH_RANGE,
+        decreaseLabel = stringResource(R.string.generator_length_less),
+        increaseLabel = stringResource(R.string.generator_length_more),
         onChange = { update(settings.copy(length = it)) },
     )
     OptionSwitch(stringResource(R.string.generator_lower), settings.lower) { update(settings.copy(lower = it)) }
@@ -168,20 +190,21 @@ private fun PassphraseOptions(
     settings: GeneratorSettings,
     update: (GeneratorSettings) -> Unit,
 ) {
-    LengthSlider(
-        label = stringResource(R.string.generator_words, settings.words),
+    LengthStepper(
+        label = stringResource(R.string.generator_words_label),
         value = settings.words,
         range = GeneratorSettings.WORDS_RANGE,
+        decreaseLabel = stringResource(R.string.generator_words_less),
+        increaseLabel = stringResource(R.string.generator_words_more),
         onChange = { update(settings.copy(words = it)) },
     )
     Text(stringResource(R.string.generator_separator), style = MaterialTheme.typography.titleSmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GeneratorSeparator.entries.forEach { separator ->
-            FilterChip(
-                selected = settings.separator == separator,
-                onClick = { update(settings.copy(separator = separator)) },
-                label = { Text(stringResource(separatorLabel(separator))) },
-            )
+            FigFilterChip(
+                stringResource(separatorLabel(separator)),
+                settings.separator == separator,
+            ) { update(settings.copy(separator = separator)) }
         }
     }
     OptionSwitch(stringResource(R.string.generator_capitalize), settings.capitalize) {
@@ -200,22 +223,52 @@ private fun separatorLabel(separator: GeneratorSeparator): Int =
         GeneratorSeparator.None -> R.string.generator_sep_none
     }
 
+/** A +/- stepper for a count (length, words): the label with the value, then a minus and a plus button. */
 @Composable
-private fun LengthSlider(
+private fun LengthStepper(
     label: String,
     value: Int,
     range: IntRange,
+    decreaseLabel: String,
+    increaseLabel: String,
     onChange: (Int) -> Unit,
 ) {
-    Column {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.toInt().coerceIn(range)) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = range.last - range.first - 1,
-            modifier = Modifier.semantics { contentDescription = label },
+    val c = FigLock.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = label },
+    ) {
+        Text(label, style = flText(FLText.md), modifier = Modifier.weight(1f))
+        FilledTonalIconButton(
+            onClick = { onChange((value - 1).coerceIn(range)) },
+            enabled = value > range.first,
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = c.primarySubtle,
+                    contentColor = c.primary,
+                ),
+            modifier = Modifier.semantics { contentDescription = decreaseLabel },
+        ) {
+            Icon(Icons.Filled.Remove, contentDescription = null)
+        }
+        Text(
+            value.toString(),
+            style = flText(FLText.lg, FLWeight.semibold),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(48.dp),
         )
+        FilledTonalIconButton(
+            onClick = { onChange((value + 1).coerceIn(range)) },
+            enabled = value < range.last,
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = c.primarySubtle,
+                    contentColor = c.primary,
+                ),
+            modifier = Modifier.semantics { contentDescription = increaseLabel },
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+        }
     }
 }
 
@@ -233,8 +286,16 @@ private fun OptionSwitch(
                 .heightIn(min = 48.dp)
                 .selectable(selected = checked, role = Role.Switch, onClick = { onChange(!checked) }),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
+        Text(label, style = flText(FLText.md), modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors =
+                SwitchDefaults.colors(
+                    checkedTrackColor = FigLock.colors.primary,
+                    checkedThumbColor = FigLock.colors.textOnPrimary,
+                ),
+        )
     }
 }
 

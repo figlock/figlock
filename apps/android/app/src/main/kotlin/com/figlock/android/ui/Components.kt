@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicSecureTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,14 +38,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
+import com.figlock.android.theme.FLRadius
 import com.figlock.android.theme.FLSpace
 import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
@@ -60,7 +63,7 @@ fun SecureWindow(enabled: Boolean = true) {
 }
 
 /**
- * One page as the iPhone's `Screen` lays it out: a round back button at the top left when there is somewhere to go
+ * One page: a back arrow (a top app bar's navigation icon) at the top left when there is somewhere to go
  * back to, then the step, the title, the subtitle and the content, left aligned on a 16 dp page, scrolling above the
  * keyboard.
  */
@@ -75,7 +78,7 @@ fun PageScaffold(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (onBack != null) {
-                Box(modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2)) { BackButton(onBack) }
+                Box(modifier = Modifier.padding(start = FLSpace.s1, top = FLSpace.s1)) { BackButton(onBack) }
             }
             Column(
                 modifier =
@@ -101,7 +104,7 @@ fun PageScaffold(
 
 /**
  * The first screen and the resting unlock screen: the logo, the title and one line in the middle, the actions at the
- * foot (the iPhone's `WelcomeView`).
+ * foot.
  */
 @Composable
 fun CenteredScaffold(
@@ -143,6 +146,30 @@ fun CenteredScaffold(
     }
 }
 
+/** A Material 3 small top app bar: the back arrow, the title in the app bar's type, [actions] at the end. */
+@Composable
+fun SmallTopBar(
+    title: String,
+    onBack: () -> Unit,
+    backLabel: String,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BackButton(onBack, backLabel)
+        Text(
+            title,
+            style = flText(FLText.xl, FLWeight.medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = FLSpace.s2).semantics { heading() },
+        )
+        actions()
+    }
+}
+
 /** A password field with its own eye button. Secure fields refuse copy and cut, so the text stays put. */
 @Composable
 fun PasswordField(
@@ -151,43 +178,35 @@ fun PasswordField(
     modifier: Modifier = Modifier,
     revealable: Boolean = true,
     supporting: String? = null,
-    filled: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") filled: Boolean = false,
 ) {
     var shown by remember { mutableStateOf(false) }
     val c = FigLock.colors
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FLSpace.s1)) {
-        if (!filled) Text(label, style = flText(FLText.sm, FLWeight.medium, c.textSecondary))
-        FieldChrome(
-            filled = filled,
-            trailing =
-                if (revealable) {
-                    {
-                        val description = stringResource(if (shown) R.string.action_hide else R.string.action_show)
-                        RoundIconButton(
-                            icon = if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            label = description,
-                            onClick = { shown = !shown },
-                            tint = c.textSecondary,
-                        )
-                    }
-                } else {
-                    null
-                },
-        ) {
-            BasicSecureTextField(
-                state = state,
-                textStyle = fieldTextStyle(false),
-                cursorBrush = SolidColor(c.primary),
-                textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-            )
-            if (filled && state.text.isEmpty()) {
-                Text(label, style = fieldTextStyle(false).copy(color = c.textTertiary))
-            }
-        }
-        if (supporting != null) Text(supporting, style = flText(FLText.sm, color = c.textTertiary))
-    }
+    OutlinedSecureTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+        textStyle = fieldTextStyle(false),
+        label = { Text(label) },
+        supportingText = supporting?.let { { Text(it, style = flText(FLText.sm, color = c.textSecondary)) } },
+        trailingIcon =
+            if (revealable) {
+                {
+                    val description = stringResource(if (shown) R.string.action_hide else R.string.action_show)
+                    RoundIconButton(
+                        icon = if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        label = description,
+                        onClick = { shown = !shown },
+                        tint = c.textSecondary,
+                    )
+                }
+            } else {
+                null
+            },
+        textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+        shape = RoundedCornerShape(FLRadius.xs),
+        colors = fieldColors(),
+    )
 }
 
 /** Says [text] as an error notice. The role is a live region, so TalkBack reads it when it appears. */

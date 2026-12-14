@@ -33,8 +33,8 @@ class VaultEditFlowTest : AppFlowTest() {
         username: String,
         secret: String,
     ) {
-        click("Add item")
-        waitForText("New secret")
+        click("New secret")
+        waitForText("A login for a site or app")
         click("Password")
         waitForText("New Password")
         typeInto(0, title)
@@ -70,8 +70,8 @@ class VaultEditFlowTest : AppFlowTest() {
     fun anEmptyNameCannotBeSaved() {
         launch()
         createVault(password)
-        click("Add item")
-        waitForText("New secret")
+        click("New secret")
+        waitForText("A login for a site or app")
         click("Note")
         waitForText("New Note")
         typeInto(1, "text without a name")
@@ -150,8 +150,8 @@ class VaultEditFlowTest : AppFlowTest() {
     fun aGeneratedPasswordFillsTheFieldAndIsSaved() {
         launch()
         createVault(password)
-        click("Add item")
-        waitForText("New secret")
+        click("New secret")
+        waitForText("A login for a site or app")
         click("Password")
         waitForText("New Password")
         typeInto(0, "Generated Login")

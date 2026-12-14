@@ -98,6 +98,12 @@ open class AppFlowTest {
         click(item)
     }
 
+    /** Lock the app from the Settings tab (the vault list's menu no longer has Lock). */
+    protected fun lockFromSettings() {
+        click("Settings")
+        click("Lock FigLock now")
+    }
+
     /** Choose [item] from an open item's actions menu. */
     protected fun openItemActions(item: String) {
         click("Item actions")
