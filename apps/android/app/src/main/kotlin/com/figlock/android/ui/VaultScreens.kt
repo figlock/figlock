@@ -278,8 +278,14 @@ fun VaultListScreen(model: AppViewModel) {
                                 Modifier
                                     .padding(horizontal = FLSpace.s4)
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-                                    .background(FigLock.colors.surface),
+                                    .clip(
+                                        RoundedCornerShape(
+                                            topStart = top,
+                                            topEnd = top,
+                                            bottomStart = bottom,
+                                            bottomEnd = bottom,
+                                        ),
+                                    ).background(FigLock.colors.surface),
                         ) {
                             ItemRow(item) { model.openItem(item.id) }
                             if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
