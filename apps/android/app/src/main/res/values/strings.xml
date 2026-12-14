@@ -2,9 +2,9 @@
     <string name="app_name">FigLock</string>
 
     <!-- Welcome -->
-    <string name="welcome_title">FigLock</string>
-    <string name="welcome_subtitle">Your passwords and secrets, encrypted on this phone and in your own Google Drive.</string>
-    <string name="welcome_create">Create a vault</string>
+    <string name="welcome_title">Welcome to FigLock</string>
+    <string name="welcome_subtitle">Passwords, tokens and files. Only you can open them.</string>
+    <string name="welcome_create">Create a new vault</string>
     <string name="welcome_existing">Open an existing vault</string>
     <string name="existing_title">Open your vault</string>
     <string name="existing_subtitle">Sign in to the Google Drive that holds your FigLock vault. FigLock only sees its own folder there.</string>
@@ -71,13 +71,36 @@
     <string name="verify_field">Last two groups of your Secret Key</string>
     <string name="verify_placeholder">XXXX-XXXX</string>
 
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="unlock_brand">FigLock</string>
+    <string name="vault_heading">Vault</string>
+    <plurals name="vault_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="filter_all">All</string>
+    <string name="filter_passwords">Passwords</string>
+    <string name="filter_notes">Notes</string>
+    <string name="filter_other">Other</string>
+    <string name="detail_copied_short">Copied</string>
+    <string name="vault_empty_filter">Nothing of this type</string>
+    <string name="settings_lock_now">Lock FigLock now</string>
+    <string name="kind_login_description">A login for a site or app</string>
+    <string name="kind_note_description">Private text, like a recovery code</string>
+    <string name="kind_document_description">A PDF or scan, kept encrypted</string>
+    <string name="kind_token_description">Hosts agents may use it for</string>
+    <string name="kind_env_description">Variables for figlock run</string>
+    <string name="kind_ssh_description">Private key and passphrase</string>
+    <string name="vault_more">More</string>
+    <string name="vault_search_hint">Search</string>
+    <string name="menu_generator">Password generator</string>
+    <string name="detail_actions">Item actions</string>
+
     <!-- Vault list -->
-    <string name="vault_title">FigLock</string>
     <string name="vault_lock">Lock</string>
-    <string name="vault_search">Search</string>
     <string name="vault_search_clear">Clear search</string>
-    <string name="vault_empty_title">No items yet</string>
-    <string name="vault_empty_body">Items you add appear here, encrypted on this phone.</string>
+    <string name="vault_empty_title">Your vault is empty</string>
+    <string name="vault_empty_body">Tap + to add one.</string>
     <string name="vault_no_match">Nothing matches \"%1$s\".</string>
     <string name="vault_load_error">FigLock could not read everything. Lock and unlock to try again.</string>
     <string name="vault_loading">Opening your vault</string>
@@ -94,7 +117,7 @@
     <string name="vault_recently_deleted">Recently deleted</string>
 
     <!-- Add and edit -->
-    <string name="kind_picker_title">What do you want to add?</string>
+    <string name="kind_picker_title">New secret</string>
     <string name="form_title_new">New %1$s</string>
     <string name="form_title_edit">Edit %1$s</string>
     <string name="form_name">Name</string>
@@ -151,7 +174,6 @@
     <string name="detail_back">Back to the list</string>
     <string name="detail_copy">Copy</string>
     <string name="detail_copy_field">Copy %1$s</string>
-    <string name="detail_copied">Copied. The clipboard clears in 30 s.</string>
     <string name="detail_show_secret">Show %1$s</string>
     <string name="detail_hide_secret">Hide %1$s</string>
     <string name="detail_secret_hidden">%1$s, hidden</string>
@@ -204,8 +226,8 @@
     <string name="strength_strong">Strong</string>
 
     <!-- Unlock -->
-    <string name="unlock_title">Unlock FigLock</string>
-    <string name="unlock_subtitle">Enter your password.</string>
+    <string name="unlock_title">Enter your password</string>
+    <string name="unlock_subtitle">Unlocking your vault.</string>
     <string name="unlock_action">Unlock</string>
     <string name="unlock_secret_key_field">Secret Key</string>
     <string name="unlock_secret_key_help" tools:ignore="Typos">This phone does not keep your Secret Key. Find it in your saved copy or on another device. It starts with FL1-.</string>
@@ -240,7 +262,6 @@
     <string name="tab_settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_vault">This vault</string>
-    <string name="settings_section_more">More</string>
     <string name="settings_security">Security</string>
     <string name="settings_security_note">Secret Key</string>
     <string name="settings_sync">Sync</string>

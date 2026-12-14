@@ -5,12 +5,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -19,8 +22,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,15 +50,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.figlock.android.R
+import com.figlock.android.theme.FLSpace
+import com.figlock.android.theme.FLText
+import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 import com.figlock.android.vault.DeleteProblem
 import com.figlock.android.vault.SyncProblem
@@ -64,62 +83,52 @@ fun SettingsScreen(model: AppViewModel) {
     }
 }
 
-/** The two destinations of the app: the vault and Settings (the bottom bar of the Android prototype). */
-@Composable
-fun VaultTabs(
-    model: AppViewModel,
-    inSettings: Boolean,
-) {
-    NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
-        NavigationBarItem(
-            selected = !inSettings,
-            onClick = { model.showSettings(null) },
-            icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-            label = { Text(stringResource(R.string.tab_vault)) },
-        )
-        NavigationBarItem(
-            selected = inSettings,
-            onClick = { model.showSettings(SettingsPage.Main) },
-            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-            label = { Text(stringResource(R.string.tab_settings)) },
-        )
-    }
-}
-
 @Composable
 private fun SettingsMain(model: AppViewModel) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.systemBarsPadding()) {
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text(
-                    stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
-                )
-                SectionHeader(stringResource(R.string.settings_section_vault))
+    TabbedPage(model, inSettings = true) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FLSpace.s4),
+        ) {
+            Text(
+                stringResource(R.string.settings_title),
+                style = flText(FLText.xl4, FLWeight.bold),
+                modifier =
+                    Modifier
+                        .padding(
+                            top = FLSpace.s6,
+                            bottom = FLSpace.s2,
+                            start = FLSpace.s1,
+                        ).semantics { heading() },
+            )
+            SectionTitle(stringResource(R.string.settings_section_vault))
+            GroupCard {
                 SettingsRow(
                     title = stringResource(R.string.settings_security),
                     value = stringResource(R.string.settings_security_note),
+                    icon = Icons.Filled.Key,
                     onClick = { model.showSettings(SettingsPage.Security) },
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                RowDivider(SETTINGS_INDENT)
                 SettingsRow(
                     title = stringResource(R.string.settings_sync),
                     value =
                         stringResource(
                             if (model.syncEnabled) R.string.settings_sync_drive else R.string.settings_sync_phone_only,
                         ),
+                    icon = Icons.Filled.Sync,
                     onClick = { model.showSettings(SettingsPage.Sync) },
                 )
-                SectionHeader(stringResource(R.string.settings_section_more))
-                SettingsRow(title = stringResource(R.string.vault_lock), value = null, onClick = model::lock)
             }
-            VaultTabs(model, inSettings = true)
+            Spacer(Modifier.height(FLSpace.s8))
+            SecondaryButton(stringResource(R.string.settings_lock_now), model::lock, icon = Icons.Filled.Lock)
+            Spacer(Modifier.height(FLSpace.s6))
         }
     }
 }
 
-/** A Settings sub page: a back button, the title, then the content scrolling. */
+private val SETTINGS_INDENT = 61.dp
+
+/** A Settings sub page: the round back button, the large title, then the content scrolling. */
 @Composable
 private fun SettingsSubPage(
     model: AppViewModel,
@@ -127,84 +136,92 @@ private fun SettingsSubPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            TextButton(onClick = model::settingsBack, modifier = Modifier.padding(start = 8.dp)) {
-                Text(stringResource(R.string.settings_back))
+        Column(modifier = Modifier.systemBarsPadding()) {
+            Box(modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2)) {
+                BackButton(model::settingsBack, stringResource(R.string.settings_back))
             }
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            content()
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = FLSpace.s4)
+                        .padding(bottom = FLSpace.s6),
+            ) {
+                Text(
+                    title,
+                    style = flText(FLText.xl4, FLWeight.bold),
+                    modifier =
+                        Modifier
+                            .padding(
+                                top = FLSpace.s4,
+                                bottom = FLSpace.s2,
+                                start = FLSpace.s1,
+                            ).semantics { heading() },
+                )
+                content()
+            }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp),
-    )
-}
+private fun SectionHeader(text: String) = SectionTitle(text)
 
 @Composable
 private fun Footnote(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        style = flText(FLText.sm, color = FigLock.colors.textTertiary),
+        modifier = Modifier.padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
     )
 }
 
-/** One tappable row: the title, a quiet second line, and room for a trailing control. */
+/** One tappable row of a card: an icon tile, the title, a quiet second line, and a chevron when it opens something. */
 @Composable
 private fun SettingsRow(
     title: String,
     value: String?,
     onClick: (() -> Unit)?,
+    icon: ImageVector? = null,
     enabled: Boolean = true,
     destructive: Boolean = false,
 ) {
+    val c = FigLock.colors
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 63.dp)
                 .then(
-                    if (onClick !=
-                        null
-                    ) {
+                    if (onClick != null) {
                         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     } else {
                         Modifier
                     },
-                ).padding(horizontal = 24.dp, vertical = 12.dp),
+                ).padding(horizontal = FLSpace.s5, vertical = FLSpace.s3),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (icon != null) IconTile(icon, size = 29.dp, corner = 7.dp, glyph = 17.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    when {
-                        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                        destructive -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
+                style =
+                    flText(
+                        17.sp,
+                        color =
+                            when {
+                                !enabled -> c.textSecondary
+                                destructive -> c.danger
+                                else -> c.text
+                            },
+                    ),
             )
-            if (value != null) {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (value != null) Text(value, style = flText(15.sp, color = c.textSecondary))
+        }
+        if (onClick != null && icon != null) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.textTertiary)
         }
     }
 }
@@ -220,16 +237,7 @@ private fun NoticeLine(model: AppViewModel) {
             SettingsNotice.KitSaved -> R.string.security_kit_saved to false
             SettingsNotice.KitFailed -> R.string.security_kit_failed to true
         }
-    if (failed) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { ErrorText(stringResource(text)) }
-    } else {
-        Text(
-            stringResource(text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = FigLock.colors.success,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-    }
+    Notice(stringResource(text), isError = failed, modifier = Modifier.padding(vertical = FLSpace.s2))
 }
 
 @Composable
@@ -251,26 +259,30 @@ private fun SecurityPage(model: AppViewModel) {
         SectionHeader(stringResource(R.string.security_secret_key))
         if (model.keepsSecretKey) {
             SecretKeyBox(model)
-            SettingsRow(
-                title = stringResource(R.string.security_save_pdf),
-                value = stringResource(R.string.security_save_pdf_note),
-                onClick = { saver.launch("$kitName.pdf") },
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingsRow(
-                title = stringResource(R.string.security_print),
-                value = stringResource(R.string.security_print_note),
-                onClick = {
-                    scope.launch {
-                        val pdf = model.secretKeyPdf()
-                        if (pdf == null) {
-                            model.kitDone(false)
-                        } else {
-                            printSecretKeyPdf(context, kitName, pdf)
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.security_save_pdf),
+                    value = stringResource(R.string.security_save_pdf_note),
+                    icon = Icons.Filled.Download,
+                    onClick = { saver.launch("$kitName.pdf") },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.security_print),
+                    value = stringResource(R.string.security_print_note),
+                    icon = Icons.Filled.Print,
+                    onClick = {
+                        scope.launch {
+                            val pdf = model.secretKeyPdf()
+                            if (pdf == null) {
+                                model.kitDone(false)
+                            } else {
+                                printSecretKeyPdf(context, kitName, pdf)
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
             Footnote(stringResource(R.string.security_secret_key_note))
             Footnote(stringResource(R.string.security_pdf_warning))
         } else {
@@ -285,25 +297,21 @@ private fun SecretKeyBox(model: AppViewModel) {
     val reveal = model.keyReveal
     val key = reveal.valueOf(SECRET_KEY_FIELD)
     val label = stringResource(if (key != null) R.string.secret_key_label else R.string.secret_key_hidden_label)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = secretKeyRows(key ?: HIDDEN_KEY),
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                    .padding(16.dp)
-                    .semantics { contentDescription = label },
-        )
-        TextButton(onClick = model::toggleSecretKey) {
-            Text(stringResource(if (key != null) R.string.action_hide else R.string.action_show))
+    GroupCard(modifier = Modifier.padding(bottom = FLSpace.s3)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = FLSpace.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = secretKeyRows(key ?: HIDDEN_KEY),
+                style = flText(FLText.md, FLWeight.medium).copy(fontFamily = FontFamily.Monospace),
+                modifier = Modifier.weight(1f).padding(vertical = FLSpace.s4).semantics { contentDescription = label },
+            )
+            RoundIconButton(
+                icon = if (key != null) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                label = stringResource(if (key != null) R.string.action_hide else R.string.action_show),
+                onClick = model::toggleSecretKey,
+            )
         }
     }
     if (key != null) Footnote(stringResource(R.string.security_key_note))
@@ -320,32 +328,37 @@ private fun SyncPage(model: AppViewModel) {
         NoticeLine(model)
         SectionHeader(stringResource(R.string.sync_where))
         if (model.syncEnabled) {
-            SettingsRow(
-                title = stringResource(R.string.settings_sync_drive),
-                value =
-                    syncStatusText(model).let { status ->
-                        model.accountEmail?.let { stringResource(R.string.sync_row_account, it, status) } ?: status
-                    },
-                onClick = null,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingsRow(
-                title = stringResource(R.string.sync_now),
-                value = null,
-                onClick = { model.requestSync() },
-                enabled = model.syncLine != SyncLine.Syncing,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingsRow(
-                title = stringResource(R.string.sync_stop),
-                value = stringResource(R.string.sync_stop_note),
-                onClick = model::stopSync,
-            )
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.settings_sync_drive),
+                    value =
+                        syncStatusText(model).let { status ->
+                            model.accountEmail?.let { stringResource(R.string.sync_row_account, it, status) } ?: status
+                        },
+                    icon = Icons.Filled.Cloud,
+                    onClick = null,
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.sync_now),
+                    value = null,
+                    icon = Icons.Filled.Sync,
+                    onClick = { model.requestSync() },
+                    enabled = model.syncLine != SyncLine.Syncing,
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.sync_stop),
+                    value = stringResource(R.string.sync_stop_note),
+                    icon = Icons.Filled.CloudOff,
+                    onClick = model::stopSync,
+                )
+            }
         } else {
             Footnote(stringResource(R.string.sync_phone_only))
             model.accountEmail?.let { Footnote(stringResource(R.string.sync_signed_in_as, it)) }
             if (model.driveConfigured) {
-                Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.padding(vertical = FLSpace.s2)) {
                     PrimaryButton(
                         stringResource(R.string.sync_turn_on),
                         { if (!model.resumeDriveSync()) signIn() },
@@ -358,12 +371,15 @@ private fun SyncPage(model: AppViewModel) {
         Footnote(stringResource(R.string.sync_drive_footnote))
         if (model.driveConfigured) {
             SectionHeader(stringResource(R.string.sync_section_delete))
-            SettingsRow(
-                title = stringResource(R.string.sync_delete),
-                value = stringResource(R.string.sync_delete_note),
-                onClick = { model.askDeleteDrive(true) },
-                destructive = true,
-            )
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.sync_delete),
+                    value = stringResource(R.string.sync_delete_note),
+                    icon = Icons.Filled.Delete,
+                    onClick = { model.askDeleteDrive(true) },
+                    destructive = true,
+                )
+            }
         }
     }
     if (model.deleteDriveTyped != null) DeleteDriveDialog(model)

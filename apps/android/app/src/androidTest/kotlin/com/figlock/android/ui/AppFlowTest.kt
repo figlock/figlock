@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
@@ -66,7 +67,13 @@ open class AppFlowTest {
         try {
             compose.waitUntil(
                 timeoutMs,
-            ) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            ) {
+                compose
+                    .onAllNodes(
+                        hasText(text, substring = true) or hasContentDescription(text, substring = true),
+                    ).fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
         } catch (timeout: ComposeTimeoutException) {
             // Say what the screen showed, so a failure on a build machine can be read without a device.
             val screen = runCatching { compose.onRoot().printToString(maxDepth = 12) }.getOrDefault("(no screen)")
@@ -79,12 +86,35 @@ open class AppFlowTest {
         text: String,
     ) = compose.onAllNodes(hasSetTextAction())[index].performTextInput(text)
 
-    protected fun click(text: String) = compose.onNodeWithText(text).performClick()
+    protected fun click(text: String) = compose.onNode(hasText(text) or hasContentDescription(text)).performClick()
+
+    /** Click the first control whose content description starts with [prefix] (the icon buttons: Show, Hide). */
+    protected fun clickCd(prefix: String) =
+        compose.onAllNodes(hasContentDescription(prefix, substring = true))[0].performClick()
+
+    /** Choose [item] from the vault list's "More" menu. */
+    protected fun openMore(item: String) {
+        click("More")
+        click(item)
+    }
+
+    /** Choose [item] from an open item's actions menu. */
+    protected fun openItemActions(item: String) {
+        click("Item actions")
+        click(item)
+    }
+
+    /** Scroll to the control when it sits in a scrolling page; click it where it is when it does not. */
+    protected fun clickMaybeScrolling(text: String) {
+        val node = compose.onNodeWithText(text)
+        runCatching { node.performScrollTo() }
+        node.performClick()
+    }
 
     /** Create a vault through the screens and return its Secret Key. Ends on the "vault is open" screen. */
     protected fun createVault(password: String): String {
-        waitForText("Create a vault")
-        click("Create a vault")
+        waitForText("Create a new vault")
+        click("Create a new vault")
         return finishCreation(password)
     }
 
@@ -107,7 +137,7 @@ open class AppFlowTest {
         waitForText("Check that you saved it")
         typeInto(0, key.takeLast(9))
         click("Continue")
-        waitForText("No items yet")
+        waitForText("Your vault is empty")
         return key
     }
 

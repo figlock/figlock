@@ -52,9 +52,9 @@ class OpenExistingFlowTest : AppFlowTest() {
         click("Open an existing vault")
         waitForText("FigLock found your vault in Google Drive.")
         click("Open this vault")
-        waitForText("Unlock FigLock")
-        typeInto(0, password)
-        typeInto(1, secretKey)
+        waitForText("Enter your password")
+        typeInto(0, secretKey)
+        typeInto(1, password)
         click("Unlock")
         waitForText("Drive Note")
     }
@@ -67,8 +67,8 @@ class OpenExistingFlowTest : AppFlowTest() {
         click("Open an existing vault")
         waitForText("found no vault in that Google Drive")
         click("Back")
-        waitForText("Create a vault")
-        assertTrue(compose.onAllNodesWithText("Unlock FigLock").fetchSemanticsNodes().isEmpty())
+        waitForText("Create a new vault")
+        assertTrue(compose.onAllNodesWithText("Enter your password").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
