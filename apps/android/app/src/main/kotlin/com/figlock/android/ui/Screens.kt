@@ -269,7 +269,11 @@ fun UnlockScreen(model: AppViewModel) {
                     enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
                 )
                 if (model.quickOn) {
-                    SecondaryButton(stringResource(R.string.quick_unlock_action), model::quickUnlock, enabled = !model.busy)
+                    SecondaryButton(
+                        stringResource(R.string.quick_unlock_action),
+                        model::quickUnlock,
+                        enabled = !model.busy,
+                    )
                 }
                 PlainButton(stringResource(R.string.unlock_forgot), model::showForgot, enabled = !model.busy)
             }
