@@ -4,6 +4,7 @@ import uniffi.figlock_ffi.BlobStoreFfi
 import uniffi.figlock_ffi.CommittedFile
 import uniffi.figlock_ffi.FieldInput
 import uniffi.figlock_ffi.FigLockException
+import uniffi.figlock_ffi.ImportPlan
 import uniffi.figlock_ffi.VaultSession
 
 /**
@@ -27,6 +28,12 @@ enum class EditFailure {
 class EditException(
     val failure: EditFailure,
 ) : Exception(failure.name)
+
+/** An import that stopped part way: [added] items are in the vault, the rest are not. */
+class ImportPartial(
+    val added: Int,
+    val failure: EditFailure,
+) : Exception("import stopped after $added items")
 
 /**
  * Creates, edits, deletes and restores items. Every change goes through the core ([VaultSession]), is committed as one
@@ -73,6 +80,29 @@ class VaultEditor(
         }
     }
 
+    /**
+     * Add the items of [plan] to the vault a chunk at a time, one op file per chunk, so a huge file never makes one
+     * giant commit. Returns how many were added. If a chunk fails after others were added the earlier chunks stay and
+     * [ImportPartial] says how many; if the first fails the [EditException] says why.
+     */
+    fun importItems(
+        plan: ImportPlan,
+        chunk: Int = IMPORT_CHUNK,
+    ): Int {
+        var added = 0
+        while (true) {
+            val ids =
+                try {
+                    perform { stamp -> plan.addNext(session, chunk.toUInt(), stamp) }
+                } catch (failure: EditException) {
+                    if (added > 0) throw ImportPartial(added, failure.failure)
+                    throw failure
+                }
+            if (ids.isEmpty()) return added
+            added += ids.size
+        }
+    }
+
     /** Run the edits, commit them as one op file and store it. A failure at any step leaves the session as it was. */
     private fun perform(work: (ULong) -> List<String>): List<String> {
         val stamp = clock().toULong()
@@ -109,5 +139,8 @@ class VaultEditor(
     companion object {
         /** The vault name items are created in. Vaults beyond the first are not offered on the phone yet. */
         const val VAULT_NAME = "personal"
+
+        /** Items per op file when importing. */
+        const val IMPORT_CHUNK = 100
     }
 }

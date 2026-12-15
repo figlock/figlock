@@ -30,9 +30,18 @@ fun AppRoot(model: AppViewModel) {
         Screen.PairCode -> PairCodeScreen(model)
         Screen.PairWait -> PairWaitScreen(model)
         Screen.Unlock -> UnlockScreen(model)
+        Screen.Forgot -> ForgotScreen(model)
         Screen.Home -> HomeScreen(model)
     }
 }
 
 private val BACKABLE =
-    setOf(Screen.CreatePassword, Screen.SecretKey, Screen.Verify, Screen.Existing, Screen.PairCode, Screen.PairWait)
+    setOf(
+        Screen.CreatePassword,
+        Screen.SecretKey,
+        Screen.Verify,
+        Screen.Existing,
+        Screen.PairCode,
+        Screen.PairWait,
+        Screen.Forgot,
+    )

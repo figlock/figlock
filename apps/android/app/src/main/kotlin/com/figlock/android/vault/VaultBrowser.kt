@@ -23,6 +23,9 @@ class VaultBrowser(
     var visible by mutableStateOf<List<VaultItem>>(emptyList())
         private set
 
+    /** Every live item, whatever the search shows: for choosing what to export. */
+    val liveItems: List<VaultItem> get() = all
+
     /** Deleted items, most recently changed first, for "Recently deleted". */
     var deleted by mutableStateOf<List<VaultItem>>(emptyList())
         private set

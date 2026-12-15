@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.figlock.android.FolderDrive
@@ -91,7 +92,7 @@ class SettingsFlowTest : AppFlowTest() {
         launch()
         createVault(password)
         openSettings()
-        compose.onNode(hasText("Lock FigLock now") and hasClickAction()).performClick()
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         assertNull(model().settingsPage)
         assertNull(model().openSession)

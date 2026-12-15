@@ -20,6 +20,7 @@ import uniffi.figlock_ffi.invitePath
 import uniffi.figlock_ffi.renderEmergencyKit
 import uniffi.figlock_ffi.startJoin
 import uniffi.figlock_ffi.unlockVaultWithKey
+import uniffi.figlock_ffi.vaultHasRecoveryKey
 import uniffi.figlock_ffi.vaultIdentity
 import java.io.File
 
@@ -154,6 +155,21 @@ class VaultRepository(
 
     /** The op files and device records stored beside the vault, for the session to read. */
     fun log(): VaultLog = VaultLog(openStore())
+
+    /** True when the vault has a Recovery Key turned on, read from `vault.json`. False when there is no vault. */
+    fun hasRecoveryKey(): Boolean {
+        val json = runCatching { openStore().get(VAULT_JSON) }.getOrNull() ?: return false
+        return runCatching { vaultHasRecoveryKey(json) }.getOrDefault(false)
+    }
+
+    /**
+     * Forget the vault on this phone: its files, its device keys and the Secret Key it kept. Copies in Google Drive or
+     * on other devices are not touched. The vault can be opened here again with the Secret Key and the password.
+     */
+    fun removeFromThisPhone() {
+        keeper.removeEverything()
+        folder.deleteRecursively()
+    }
 
     /** True while this phone still keeps the Secret Key, so the unlock screen does not ask for it. */
     fun keepsSecretKey(): Boolean {

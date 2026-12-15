@@ -3,12 +3,16 @@ package com.figlock.android.ui
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.SignInFailure
+import com.figlock.android.vault.AppSettings
+import com.figlock.android.vault.Appearance
+import com.figlock.android.vault.AutoLock
 import com.figlock.android.vault.BreachRangeFetcher
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.DeleteProblem
@@ -17,6 +21,8 @@ import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.DevicesModel
 import com.figlock.android.vault.EditException
 import com.figlock.android.vault.EditFailure
+import com.figlock.android.vault.ExportModel
+import com.figlock.android.vault.ImportModel
 import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.OpenException
@@ -53,10 +59,25 @@ import uniffi.figlock_ffi.syncIntervalSecs
 enum class SyncLine { None, Syncing, Synced, Offline, Attention }
 
 /** The screens of onboarding and unlock (ADR-0055 decision 8). */
-enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, PairCode, PairWait, Unlock, Home }
+enum class Screen {
+    Loading,
+    Welcome,
+    CreatePassword,
+    SecretKey,
+    Verify,
+    Existing,
+    PairCode,
+    PairWait,
+    Unlock,
+    Forgot,
+    Home,
+}
 
-/** The pages of Settings. [Main] is the Settings tab; the others open from it. No page means the Vault tab. */
-enum class SettingsPage { Main, Security, Sync, Devices, Health }
+/** The pages of Settings. [Main] is the Settings tab; the others open from it. No page: the Vault tab. */
+enum class SettingsPage { Main, Security, Sync, Devices, Health, Import, Export, About }
+
+/** A question over Settings: pick the appearance or the auto-lock time, or confirm removing the vault. */
+enum class SettingsDialog { Appearance, AutoLock, RemoveVault }
 
 /** A short confirmation shown at the top of a Settings page. */
 enum class SettingsNotice { SyncStopped, DriveCopyDeleted, KitSaved, KitFailed }
@@ -84,6 +105,7 @@ enum class Problem {
     InvalidCode,
     AlreadyAnswered,
     JoinFailed,
+    CouldNotRemove,
 }
 
 /**
@@ -101,6 +123,7 @@ class AppViewModel(
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     private val nicknames: DeviceNicknames = DeviceNicknames.InMemory(),
     private val breachService: BreachRangeFetcher = PwnedRangeService(),
+    private val appSettings: AppSettings = AppSettings.InMemory(),
 ) : ViewModel() {
     var screen by mutableStateOf(Screen.Loading)
         private set
@@ -195,6 +218,35 @@ class AppViewModel(
         private set
     var health by mutableStateOf<PasswordHealthModel?>(null)
         private set
+
+    /** Settings > General: the colors and how long the app may stay out of sight before the vault locks. */
+    var appearance by mutableStateOf(appSettings.appearance)
+        private set
+    var autoLock by mutableStateOf(appSettings.autoLock)
+        private set
+
+    /** The question over Settings that is up, if any. */
+    var settingsDialog by mutableStateOf<SettingsDialog?>(null)
+        private set
+
+    /** Settings > Import and Settings > Export: made when the page opens, dropped when it closes or on lock. */
+    var importer by mutableStateOf<ImportModel?>(null)
+        private set
+    var exporter by mutableStateOf<ExportModel?>(null)
+        private set
+
+    /** True when the vault has a Recovery Key, for the Forgot password screen. Null until read. */
+    var hasRecoveryKey by mutableStateOf<Boolean?>(null)
+        private set
+
+    /** Counts the times the app came back to the screen, so a row that shows a system setting reads it again. */
+    var resumes by mutableIntStateOf(0)
+        private set
+
+    /** True while a screen outside this app (a file picker, the screen lock check) is up. */
+    private var systemScreenOpen = false
+    private var leftAtMs: Long? = null
+    private var leftForSystemScreen = false
 
     /** The Google account this phone is signed in with, for the Sync page. Null until known. */
     var accountEmail by mutableStateOf<String?>(null)
@@ -449,6 +501,12 @@ class AppViewModel(
         keyReveal.hideAll()
         devices = null
         health = null
+        importer?.drop()
+        importer = null
+        exporter = null
+        settingsDialog = null
+        if (page == SettingsPage.Import) openImport()
+        if (page == SettingsPage.Export) openExport()
         if (page == SettingsPage.Sync) loadAccount()
         if (page == SettingsPage.Devices) openDevices()
         if (page == SettingsPage.Health) openHealth()
@@ -466,6 +524,63 @@ class AppViewModel(
             val keeps = withContext(worker) { vault.keepsSecretKey() }
             model.reload(keeps)
         }
+    }
+
+    private fun openImport() {
+        val writer = editor ?: return
+        importer = ImportModel(writer, worker)
+    }
+
+    private fun openExport() {
+        val open = session ?: return
+        val list = browser ?: return
+        exporter = ExportModel(open, list, worker)
+    }
+
+    /** Picked in the Appearance dialog. */
+    fun chooseAppearance(chosen: Appearance) {
+        appSettings.appearance = chosen
+        appearance = chosen
+        settingsDialog = null
+    }
+
+    /** Picked in the Auto-lock dialog. */
+    fun chooseAutoLock(chosen: AutoLock) {
+        appSettings.autoLock = chosen
+        autoLock = chosen
+        settingsDialog = null
+    }
+
+    fun showDialog(dialog: SettingsDialog?) {
+        settingsDialog = dialog
+    }
+
+    /** A screen outside this app (a file picker, the screen lock check) is about to open: leaving is not a reason to lock at once. */
+    fun systemScreenOpening() {
+        systemScreenOpen = true
+    }
+
+    fun systemScreenClosed() {
+        systemScreenOpen = false
+    }
+
+    /** The app left the screen. With "Immediately" the vault locks now, unless the person is in a picker or check of ours. */
+    fun appStopped() {
+        if (screen != Screen.Home) return
+        leftAtMs = clock()
+        leftForSystemScreen = systemScreenOpen
+        if (autoLock == AutoLock.Immediately && !systemScreenOpen) lock()
+    }
+
+    /** The app is back: lock when it was away longer than the auto-lock time. */
+    fun appStarted() {
+        resumes++
+        val left = leftAtMs ?: return
+        leftAtMs = null
+        if (screen != Screen.Home) return
+        // Coming back from a picker of ours is not "immediately": it gets the shortest timed delay.
+        val setting = if (leftForSystemScreen && autoLock == AutoLock.Immediately) AutoLock.OneMinute else autoLock
+        if (setting.locksAfter(left, clock())) lock()
     }
 
     private fun openHealth() {
@@ -719,8 +834,47 @@ class AppViewModel(
                 screen = Screen.SecretKey
             }
 
+            Screen.Forgot -> {
+                screen = Screen.Unlock
+            }
+
             else -> {
                 return
+            }
+        }
+    }
+
+    /** "Forgot password?" on the unlock screen: say whether the vault has a Recovery Key. */
+    fun showForgot() {
+        if (busy) return
+        clearProblem()
+        hasRecoveryKey = null
+        screen = Screen.Forgot
+        viewModelScope.launch { hasRecoveryKey = withContext(worker) { vault.hasRecoveryKey() } }
+    }
+
+    /**
+     * Forget the vault on this phone (Settings > Remove this vault). The synced copies stay where they are; the vault
+     * can be opened here again with the Secret Key and the password.
+     */
+    fun removeVault() {
+        settingsDialog = null
+        viewModelScope.launch {
+            sync.enabled = false
+            syncEnabled = false
+            closeVault(askAgain = false)
+            val removed = withContext(worker) { runCatching { vault.removeFromThisPhone() }.isSuccess }
+            if (removed) {
+                withContext(worker) {
+                    drive.signOut()
+                    drive.forgetSyncState()
+                }
+                throttle = PasswordThrottle()
+                withContext(worker) { throttleStore.save(throttle) }
+                needsSecretKey = false
+                screen = Screen.Welcome
+            } else {
+                problem = Problem.CouldNotRemove
             }
         }
     }
@@ -954,7 +1108,9 @@ class AppViewModel(
     }
 
     /** Close the vault and ask for the password again. */
-    fun lock() {
+    fun lock() = closeVault(askAgain = true)
+
+    private fun closeVault(askAgain: Boolean) {
         reloadJob?.cancel()
         reloadJob = null
         draft = null
@@ -966,6 +1122,11 @@ class AppViewModel(
         settingsNotice = null
         devices = null
         health = null
+        importer?.drop()
+        importer = null
+        exporter = null
+        settingsDialog = null
+        systemScreenOpen = false
         keyReveal.hideAll()
         accountEmail = null
         deleteDriveTyped = null
@@ -980,7 +1141,7 @@ class AppViewModel(
         clearSecrets()
         needsSecretKey = false
         screen = Screen.Unlock
-        viewModelScope.launch { needsSecretKey = !withContext(worker) { vault.keepsSecretKey() } }
+        if (askAgain) viewModelScope.launch { needsSecretKey = !withContext(worker) { vault.keepsSecretKey() } }
     }
 
     fun clearProblem() {

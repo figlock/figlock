@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,14 +26,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -84,16 +89,44 @@ fun SettingsScreen(model: AppViewModel) {
         SettingsPage.Sync -> SyncPage(model)
         SettingsPage.Devices -> DevicesPage(model)
         SettingsPage.Health -> HealthPage(model)
+        SettingsPage.Import -> ImportPage(model)
+        SettingsPage.Export -> ExportPage(model)
+        SettingsPage.About -> AboutPage(model)
         else -> SettingsMain(model)
     }
+    SettingsDialogs(model)
 }
 
 @Composable
 private fun SettingsMain(model: AppViewModel) {
     TabbedPage(model, inSettings = true, title = stringResource(R.string.settings_title)) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FLSpace.s4),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = FLSpace.s4)
+                    .padding(bottom = FLSpace.s6),
         ) {
+            SectionTitle(stringResource(R.string.settings_section_autofill))
+            GroupCard { AutofillRow(model) }
+            Footnote(stringResource(R.string.settings_autofill_note))
+            SectionTitle(stringResource(R.string.settings_section_general))
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.settings_appearance),
+                    value = appearanceLabel(model.appearance),
+                    icon = Icons.Filled.Contrast,
+                    onClick = { model.showDialog(SettingsDialog.Appearance) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_autolock),
+                    value = autoLockLabel(model.autoLock),
+                    icon = Icons.Filled.Schedule,
+                    onClick = { model.showDialog(SettingsDialog.AutoLock) },
+                )
+            }
             SectionTitle(stringResource(R.string.settings_section_vault))
             GroupCard {
                 SettingsRow(
@@ -126,10 +159,45 @@ private fun SettingsMain(model: AppViewModel) {
                     icon = Icons.Filled.Sync,
                     onClick = { model.showSettings(SettingsPage.Sync) },
                 )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_import),
+                    value = stringResource(R.string.settings_import_note),
+                    icon = Icons.Filled.Download,
+                    onClick = { model.showSettings(SettingsPage.Import) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_export),
+                    value = stringResource(R.string.settings_export_note),
+                    icon = Icons.Filled.Upload,
+                    onClick = { model.showSettings(SettingsPage.Export) },
+                )
             }
-            Spacer(Modifier.height(FLSpace.s8))
-            SecondaryButton(stringResource(R.string.settings_lock_now), model::lock, icon = Icons.Filled.Lock)
-            Spacer(Modifier.height(FLSpace.s6))
+            SectionTitle(stringResource(R.string.settings_section_more))
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.settings_remove),
+                    value = null,
+                    icon = Icons.Filled.Delete,
+                    onClick = { model.showDialog(SettingsDialog.RemoveVault) },
+                    destructive = true,
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_about),
+                    value = null,
+                    icon = Icons.Filled.Info,
+                    onClick = { model.showSettings(SettingsPage.About) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_lock),
+                    value = null,
+                    icon = Icons.Filled.Lock,
+                    onClick = model::lock,
+                )
+            }
         }
     }
 }
@@ -141,24 +209,33 @@ internal val SETTINGS_INDENT = 68.dp
 internal fun SettingsSubPage(
     model: AppViewModel,
     title: String,
+    actions: @Composable RowScope.() -> Unit = {},
+    fab: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.systemBarsPadding()) {
-            SmallTopBar(title, model::settingsBack, stringResource(R.string.settings_back))
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = FLSpace.s4)
-                        .padding(bottom = FLSpace.s6),
-            ) {
-                content()
+        Box(modifier = Modifier.systemBarsPadding()) {
+            Column {
+                SmallTopBar(title, model::settingsBack, stringResource(R.string.settings_back), actions)
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = FLSpace.s4)
+                            .padding(bottom = if (fab != null) FAB_CLEARANCE else FLSpace.s6),
+                ) {
+                    content()
+                }
+            }
+            if (fab != null) {
+                Box(modifier = Modifier.align(Alignment.BottomEnd).padding(FLSpace.s4)) { fab() }
             }
         }
     }
 }
+
+private val FAB_CLEARANCE = 96.dp
 
 @Composable
 internal fun SectionHeader(text: String) = SectionTitle(text)

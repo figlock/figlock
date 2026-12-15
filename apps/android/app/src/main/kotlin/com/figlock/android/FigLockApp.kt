@@ -8,6 +8,7 @@ import com.figlock.android.auth.GoogleDrive
 import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
+import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.KeyKeeper
 import com.figlock.android.vault.SyncScheduler
@@ -91,6 +92,11 @@ class FigLockApp : Application() {
     /** The names this phone gave to the vault's devices (Settings > Devices). They stay on this phone. */
     val deviceNicknames: DeviceNicknames by lazy {
         DeviceNicknames.Preferences(getSharedPreferences("device-names", MODE_PRIVATE))
+    }
+
+    /** Appearance and auto-lock (Settings > General). They stay on this phone. */
+    val appSettings: AppSettings by lazy {
+        AppSettings.Preferences(getSharedPreferences("app-settings", MODE_PRIVATE))
     }
 
     private companion object {
