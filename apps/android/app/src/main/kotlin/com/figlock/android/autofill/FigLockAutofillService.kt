@@ -134,7 +134,8 @@ internal fun readForm(structure: AssistStructure): LoginForm {
         } else {
             fields.firstOrNull { it.role == FieldRole.Username }
         }
-    val target = targetOf(listOfNotNull(username, password).map { it.webDomain }, structure.activityComponent?.packageName)
+    val target =
+        targetOf(listOfNotNull(username, password).map { it.webDomain }, structure.activityComponent?.packageName)
     return LoginForm(username?.id, password?.id, target)
 }
 
