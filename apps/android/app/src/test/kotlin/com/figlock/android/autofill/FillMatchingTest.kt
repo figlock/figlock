@@ -82,4 +82,18 @@ class FillMatchingTest {
         assertEquals(MAX_OFFERED, offered.size)
         assertEquals(listOf(8L, 7L, 6L, 5L, 4L), offered.map { it.updatedMs })
     }
+
+    @Test
+    fun aTargetIsTheWebDomainOfTheFilledFields() {
+        assertEquals(FillTarget.Web("bank.com"), targetOf(listOf("www.bank.com", "bank.com"), "org.chrome"))
+        assertEquals(FillTarget.Web("bank.com"), targetOf(listOf("bank.com"), "org.chrome"))
+        assertEquals(FillTarget.App("com.example.app"), targetOf(listOf(null, null), "com.example.app"))
+    }
+
+    @Test
+    fun fieldsFromDifferentOriginsAreNeverFilled() {
+        assertNull(targetOf(listOf("bank.com", "evil.example"), "org.chrome"))
+        assertNull(targetOf(listOf(null, "evil.example"), "org.chrome"))
+        assertNull(targetOf(listOf("evil.example", null), "org.chrome"))
+    }
 }

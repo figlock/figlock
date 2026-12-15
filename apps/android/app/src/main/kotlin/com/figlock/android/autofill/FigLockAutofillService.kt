@@ -111,35 +111,54 @@ class FigLockAutofillService : AutofillService() {
 
 /** Find the username and password fields in [structure], and who is asking. */
 internal fun readForm(structure: AssistStructure): LoginForm {
-    val fields = mutableListOf<Pair<AutofillId, FieldRole>>()
-    var focusedPassword: AutofillId? = null
-    var web: String? = null
+    val fields = mutableListOf<FormField>()
+    var focusedPassword: FormField? = null
     for (index in 0 until structure.windowNodeCount) {
         walk(structure.getWindowNodeAt(index).rootViewNode) { node ->
-            if (web == null) web = node.webDomain?.takeIf { it.isNotBlank() }
             val id = node.autofillId
             if (id != null && node.autofillType == View.AUTOFILL_TYPE_TEXT) {
                 val role = classify(infoOf(node))
                 if (role != FieldRole.Other) {
-                    fields += id to role
-                    if (role == FieldRole.Password && node.isFocused) focusedPassword = id
+                    val field = FormField(id, role, node.webDomain?.takeIf { it.isNotBlank() })
+                    fields += field
+                    if (role == FieldRole.Password && node.isFocused) focusedPassword = field
                 }
             }
         }
     }
-    val password = focusedPassword ?: fields.firstOrNull { it.second == FieldRole.Password }?.first
+    val password = focusedPassword ?: fields.firstOrNull { it.role == FieldRole.Password }
     val username =
         if (password != null) {
             // The login field is the last one before the password; a form without one is a password-only form.
-            val before = fields.takeWhile { it.first != password }
-            before.lastOrNull { it.second == FieldRole.Username }?.first
+            fields.takeWhile { it !== password }.lastOrNull { it.role == FieldRole.Username }
         } else {
-            fields.firstOrNull { it.second == FieldRole.Username }?.first
+            fields.firstOrNull { it.role == FieldRole.Username }
         }
-    val target =
-        web?.let { host -> hostOf(host)?.let(FillTarget::Web) }
-            ?: structure.activityComponent?.packageName?.let(FillTarget::App)
-    return LoginForm(username, password, target)
+    val target = targetOf(listOfNotNull(username, password).map { it.webDomain }, structure.activityComponent?.packageName)
+    return LoginForm(username?.id, password?.id, target)
+}
+
+/** A classified field and the web origin its own node reports. */
+internal class FormField(
+    val id: AutofillId,
+    val role: FieldRole,
+    val webDomain: String?,
+)
+
+/**
+ * Who is asking, from the web domains of the fields that would be filled. Fields that report different domains (a
+ * frame from another origin inside a page) get no target, so nothing is filled. No domain at all means the app.
+ */
+internal fun targetOf(
+    fieldDomains: List<String?>,
+    appPackage: String?,
+): FillTarget? {
+    val distinct = fieldDomains.map { it?.let(::hostOf) }.distinct()
+    if (distinct.size > 1) return null
+    val host = distinct.singleOrNull()
+    if (host != null) return FillTarget.Web(host)
+    if (fieldDomains.any { it != null }) return null
+    return appPackage?.let(FillTarget::App)
 }
 
 private fun walk(

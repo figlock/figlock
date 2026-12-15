@@ -280,7 +280,7 @@ class VaultRepository(
         if (!PasswordRule.isLongEnough(newPassword)) throw CredentialException(CredentialFailure.WeakPassword)
         val secretKey = secretKeyFor(typedSecretKey)
         changeVaultJson { session.changePassword(password, secretKey, newPassword) }
-        quickUnlockIds()?.let { quick?.turnOff(it.first) }
+        runCatching { quickUnlockIds()?.let { quick?.turnOff(it.first) } }
     }
 
     /** A new Recovery Key to show. Nothing changes in the vault until [setRecoveryKey]. */
@@ -385,8 +385,8 @@ class VaultRepository(
         } catch (_: Exception) {
             throw RecoveryException(RecoveryFailure.Failed)
         }
-        keeper.keep(prepared.secretKeyText(), ready.vaultId)
-        quick?.turnOff(ready.vaultId)
+        runCatching { keeper.keep(prepared.secretKeyText(), ready.vaultId) }
+        runCatching { quick?.turnOff(ready.vaultId) }
         val session =
             try {
                 prepared.takeSession()
