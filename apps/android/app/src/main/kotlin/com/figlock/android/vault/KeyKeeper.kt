@@ -46,8 +46,12 @@ class KeyKeeper(
     }
 
     /** Every sealed file, whatever vault it was for: this phone keeps one vault, and a damaged one has no readable id. */
-    fun removeEverything() {
-        folder.listFiles()?.forEach { it.delete() }
+    fun removeEverything(): Boolean {
+        var removed = true
+        for (file in folder.listFiles().orEmpty()) {
+            if (!file.delete() && file.exists()) removed = false
+        }
+        return removed
     }
 
     private fun file(

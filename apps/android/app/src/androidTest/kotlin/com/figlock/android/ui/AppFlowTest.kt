@@ -86,7 +86,12 @@ open class AppFlowTest {
         text: String,
     ) = compose.onAllNodes(hasSetTextAction())[index].performTextInput(text)
 
-    protected fun click(text: String) = compose.onNode(hasText(text) or hasContentDescription(text)).performClick()
+    /** Click the control with [text]; a control further down a scrolling page is scrolled into view first. */
+    protected fun click(text: String) {
+        val node = compose.onNode(hasText(text) or hasContentDescription(text))
+        runCatching { node.performScrollTo() }
+        node.performClick()
+    }
 
     /** Click the first control whose content description starts with [prefix] (the icon buttons: Show, Hide). */
     protected fun clickCd(prefix: String) =
@@ -101,7 +106,7 @@ open class AppFlowTest {
     /** Lock the app from the Settings tab (the vault list's menu no longer has Lock). */
     protected fun lockFromSettings() {
         click("Settings")
-        click("Lock FigLock now")
+        click("Lock")
     }
 
     /** Choose [item] from an open item's actions menu. */

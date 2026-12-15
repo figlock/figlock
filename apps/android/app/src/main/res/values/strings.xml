@@ -84,7 +84,6 @@
     <string name="filter_other">Other</string>
     <string name="detail_copied_short">Copied</string>
     <string name="vault_empty_filter">Nothing of this type</string>
-    <string name="settings_lock_now">Lock FigLock now</string>
     <string name="kind_login_description">A login for a site or app</string>
     <string name="kind_note_description">Private text, like a recovery code</string>
     <string name="kind_document_description">A PDF or scan, kept encrypted</string>
@@ -392,4 +391,130 @@
     <string name="sync_delete_damaged">The copy in Google Drive looks damaged, so FigLock cannot tell it is yours. Nothing was deleted.</string>
     <string name="sync_delete_incomplete">FigLock could not finish deleting from Google Drive. Nothing of yours is lost. Try again.</string>
     <string name="sync_delete_failed">FigLock could not delete the copy. Try again.</string>
+
+    <!-- Settings: AutoFill, General, More (FIG-365, FIG-368, FIG-369) -->
+    <string name="action_ok">OK</string>
+    <string name="settings_section_autofill">AutoFill</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_more">More</string>
+    <string name="autofill_row">Turn on AutoFill</string>
+    <string name="settings_autofill_note">Fill your logins in Chrome and other apps.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_autolock">Auto-lock</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_import_note">From Chrome, Apple Passwords or notes</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_export_note">Save a copy as a file</string>
+    <string name="settings_remove">Remove this vault</string>
+    <string name="settings_about">About FigLock</string>
+    <string name="settings_lock">Lock</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="autolock_title">Auto-lock</string>
+    <string name="autolock_immediately">Immediately</string>
+    <string name="autolock_1m">After 1 minute</string>
+    <string name="autolock_5m">After 5 minutes</string>
+    <string name="autolock_15m">After 15 minutes</string>
+    <string name="remove_title">Remove this vault?</string>
+    <string name="remove_message">This removes the vault from this phone. Your other devices keep their copy. You need your password and Secret Key to open it again.</string>
+    <string name="remove_confirm">Remove vault</string>
+    <string name="problem_could_not_remove">The vault could not be removed. Try again.</string>
+
+    <!-- About -->
+    <string name="about_title">About FigLock</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_learn_more">Learn more</string>
+    <string name="about_protects">How FigLock protects your data</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms</string>
+    <string name="about_support">Support</string>
+
+    <!-- Forgot password (FIG-367) -->
+    <string name="unlock_forgot">Forgot password?</string>
+    <string name="forgot_title">Forgot password?</string>
+    <string name="forgot_lead">FigLock can\'t reset your password. If you set up a Recovery Key, use it to open your vault.</string>
+    <string name="forgot_recovery_key">Recovery Key</string>
+    <string name="forgot_key_on">On for this vault</string>
+    <string name="forgot_key_off">Off on this vault</string>
+    <string name="forgot_none_note">Without one, a forgotten password can\'t be recovered.</string>
+    <string name="forgot_use_key">Use Recovery Key</string>
+    <string name="forgot_back">Back to unlock</string>
+    <string name="forgot_not_yet">Opening a vault with a Recovery Key is not on Android yet. Use FigLock on your iPhone or computer to set a new password.</string>
+
+    <!-- Import (FIG-363) -->
+    <string name="import_title">Import</string>
+    <string name="import_source">Source</string>
+    <string name="import_where">Where is the file from?</string>
+    <string name="import_source_chrome">Chrome</string>
+    <string name="import_source_apple">Apple Passwords</string>
+    <string name="import_source_notes">Notes</string>
+    <string name="import_help_chrome">Export from Chrome: Password Manager, Settings, Export passwords. Choose the CSV file.</string>
+    <string name="import_help_apple">Export from the Passwords app on a Mac: File, Export All Passwords. Choose the CSV file.</string>
+    <string name="import_help_notes">A text file where notes are separated by a line of --- or ===.</string>
+    <string name="import_choose_file">Choose file</string>
+    <string name="import_reading">Reading…</string>
+    <string name="import_untitled">Untitled</string>
+    <plurals name="import_found">
+        <item quantity="one">%d item found</item>
+        <item quantity="other">%d items found</item>
+    </plurals>
+    <string name="import_counts">Logins: %1$d. Notes: %2$d. API tokens: %3$d.</string>
+    <string name="import_skipped">Skipped: %d (empty, too large or not supported)</string>
+    <string name="import_tokens_detected">Tokens found in notes are saved as token items and removed from the note text.</string>
+    <string name="import_nothing_yet">Nothing has been added yet.</string>
+    <string name="import_and_more">More items: %d</string>
+    <plurals name="import_confirm">
+        <item quantity="one">Import %d item</item>
+        <item quantity="other">Import %d items</item>
+    </plurals>
+    <string name="import_importing">Importing…</string>
+    <plurals name="import_done">
+        <item quantity="one">Imported %d item. It syncs with your next sync.</item>
+        <item quantity="other">Imported %d items. They sync with your next sync.</item>
+    </plurals>
+    <string name="import_plain_text_warning">The file holds your passwords in plain text. Delete it now, and empty the trash in Files.</string>
+    <string name="import_stopped">The import stopped part way. Items added before it stopped: %d. They are in the vault, the rest are not.</string>
+    <string name="import_not_written">Nothing was imported. FigLock could not write to its storage on this phone. Try again.</string>
+    <string name="import_unreadable">That file could not be read.</string>
+    <string name="import_failed">That file could not be imported.</string>
+    <string name="import_wrong_format">That file does not look like an export. Check the source above.</string>
+    <string name="import_too_large">That file is too large to import (limit 16 MB).</string>
+    <string name="import_not_utf8">That file is not a text file.</string>
+    <string name="import_malformed">That file is not a well-formed CSV file.</string>
+    <string name="import_too_many">That file has too many records to import (limit 50,000).</string>
+    <string name="import_empty">That file has nothing to import.</string>
+    <string name="import_unknown_source">Choose where the file came from.</string>
+
+    <!-- Export (FIG-364) -->
+    <string name="export_title">Export</string>
+    <string name="export_file_name">FigLock export.json</string>
+    <plurals name="export_choose_count">
+        <item quantity="one">Choose what goes in the file. %d item selected.</item>
+        <item quantity="other">Choose what goes in the file. %d items selected.</item>
+    </plurals>
+    <plurals name="export_chosen">
+        <item quantity="one">1 item chosen</item>
+        <item quantity="other">%d items chosen</item>
+    </plurals>
+    <string name="export_none">No items match.</string>
+    <string name="export_select_all">Select all</string>
+    <string name="export_select_none">Select none</string>
+    <string name="export_select_item">Select %s</string>
+    <string name="export_items">Items</string>
+    <string name="export_include">What to include</string>
+    <string name="export_include_deleted">Also include all recently deleted</string>
+    <string name="export_include_secrets">Include passwords and other secrets</string>
+    <string name="export_no_secrets_note">Names, usernames, websites and notes. Passwords and other secrets are left out.</string>
+    <string name="export_secrets_warning">Secrets are written in plain text. Anyone who gets the file can read them. Your screen lock is asked every time.</string>
+    <string name="export_action">Export</string>
+    <string name="export_exporting">Exporting…</string>
+    <string name="export_confirm_title">Export your secrets</string>
+    <string name="export_confirm_text">Confirm it is you before FigLock writes your secrets to a file.</string>
+    <string name="export_not_confirmed">Nothing was exported because your screen lock was not confirmed.</string>
+    <string name="export_no_screen_lock">Set a screen lock on this phone to export your secrets. Without one, anyone holding the phone could.</string>
+    <string name="export_failed">The export could not be made. Try again.</string>
+    <string name="export_saved">Saved. The file holds names, usernames, websites and notes.</string>
+    <string name="export_saved_secrets">Saved. The file holds your secrets in plain text. Delete it when you are done with it.</string>
 </resources>

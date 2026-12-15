@@ -37,3 +37,40 @@ internal fun readPicked(
     } catch (_: SecurityException) {
         null
     }
+
+/** At most [limit] bytes of the picked file, or null when it cannot be read. One more byte than the limit is never read. */
+internal fun readPickedBytes(
+    resolver: ContentResolver,
+    uri: Uri,
+    limit: Int,
+): ByteArray? =
+    try {
+        val out = ByteArrayOutputStream()
+        resolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(16 * 1024)
+            while (out.size() < limit) {
+                val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+                if (n < 0) break
+                out.write(buffer, 0, n)
+            }
+        } ?: return null
+        out.toByteArray()
+    } catch (_: java.io.IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
+
+/** Write [bytes] to the document the person chose, replacing what it held. True when everything was written. */
+internal fun writePicked(
+    resolver: ContentResolver,
+    uri: Uri,
+    bytes: ByteArray,
+): Boolean =
+    try {
+        resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
+    } catch (_: java.io.IOException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }

@@ -31,6 +31,9 @@ interface DriveAccess {
 
     fun signOut()
 
+    /** Drop what this phone remembers of the Drive copy (its file index and sync state), after the vault was removed. */
+    fun forgetSyncState() {}
+
     /** The Google account this phone is signed in with, as last learned from Drive; null when not known. */
     val accountEmail: String? get() = null
 
@@ -62,6 +65,11 @@ class GoogleDrive(
             .FileSyncState(stateFile)
 
     override fun signOut() = session.signOut()
+
+    override fun forgetSyncState() {
+        indexFile.delete()
+        stateFile.delete()
+    }
 
     override val accountEmail: String? get() = session.accountEmail
 
