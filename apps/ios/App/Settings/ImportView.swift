@@ -31,6 +31,7 @@ struct ImportView: View {
 
     @State private var source: Source = .chrome
     @State private var picking = false
+    @State private var choosingSource = false
     @State private var working = false
     @State private var plan: ImportPlan?
     @State private var preview: ImportPreview?
@@ -68,13 +69,48 @@ struct ImportView: View {
             guard case .success(let url) = result else { return }
             Task { await load(url) }
         }
+        .sheet(isPresented: $choosingSource) { sourceSheet }
         .onDisappear { plan = nil }
+    }
+
+    /// The source choices come up from the bottom, not as a pushed list sliding in from the right (FIG-359).
+    private var sourceSheet: some View {
+        NavigationStack {
+            List(Source.allCases) { option in
+                Button {
+                    source = option
+                    choosingSource = false
+                } label: {
+                    HStack {
+                        Text(option.title).foregroundStyle(.primary)
+                        Spacer()
+                        if option == source { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("import-source-\(option.rawValue)")
+            }
+            .navigationTitle("Where is the file from?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { choosingSource = false } }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     @ViewBuilder private var chooseSections: some View {
         Section {
-            Picker("Where is the file from?", selection: $source) {
-                ForEach(Source.allCases) { Text($0.title).tag($0) }
+            Button {
+                choosingSource = true
+            } label: {
+                HStack {
+                    Text("Where is the file from?").foregroundStyle(.primary)
+                    Spacer()
+                    Text(source.title).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("import-source")
         } header: {
