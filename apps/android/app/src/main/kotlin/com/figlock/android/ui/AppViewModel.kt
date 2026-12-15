@@ -367,8 +367,8 @@ class AppViewModel(
     }
 
     private suspend fun refreshQuick() {
-        val ids = withContext(worker) { vault.quickUnlockIds() }
         val version = quickVersion
+        val ids = withContext(worker) { vault.quickUnlockIds() }
         val on = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
         // A change made while this read ran (quick unlock ended, turned off or on) is newer than what was read.
         if (version == quickVersion) quickOn = on
