@@ -358,9 +358,20 @@ class AppViewModel(
         }
     }
 
+    /** Counts the changes made to [quickOn] by an action, so a slower read of the files cannot undo them. */
+    private var quickVersion = 0
+
+    private fun changeQuickOn(on: Boolean) {
+        quickVersion++
+        quickOn = on
+    }
+
     private suspend fun refreshQuick() {
         val ids = withContext(worker) { vault.quickUnlockIds() }
-        quickOn = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
+        val version = quickVersion
+        val on = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
+        // A change made while this read ran (quick unlock ended, turned off or on) is newer than what was read.
+        if (version == quickVersion) quickOn = on
     }
 
     private val password: String get() = passwordInput.text.toString()
@@ -1144,7 +1155,7 @@ class AppViewModel(
                     } else if (opened.wrongCredentials()) {
                         // The key no longer opens the vault: the password or Secret Key changed somewhere else.
                         withContext(worker) { quick.turnOff(ids.first) }
-                        quickOn = false
+                        changeQuickOn(false)
                         quickEnded = QuickEnd.Damaged
                     } else {
                         problem = Problem.Unreadable
@@ -1153,7 +1164,7 @@ class AppViewModel(
 
                 is QuickOpen.Ended -> {
                     busy = false
-                    quickOn = false
+                    changeQuickOn(false)
                     quickEnded = result.why
                 }
 
@@ -1206,7 +1217,7 @@ class AppViewModel(
         val ids = vault.quickUnlockIds()
         if (quick == null || fingerprint == null || ids == null) return QuickOn.Failed
         val done = quick.turnOn(fingerprint, key, ids.first, ids.second)
-        quickOn = done == QuickOn.Done
+        changeQuickOn(done == QuickOn.Done)
         settingsNotice =
             when (done) {
                 QuickOn.Done -> SettingsNotice.QuickOn
@@ -1221,7 +1232,7 @@ class AppViewModel(
         val ids = vault.quickUnlockIds() ?: return
         viewModelScope.launch {
             withContext(worker) { quick?.turnOff(ids.first) }
-            quickOn = false
+            changeQuickOn(false)
             settingsNotice = SettingsNotice.QuickOff
         }
     }
