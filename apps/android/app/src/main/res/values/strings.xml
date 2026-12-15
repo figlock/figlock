@@ -97,10 +97,9 @@
     <string name="detail_actions">Item actions</string>
 
     <!-- Vault list -->
-    <string name="vault_lock">Lock</string>
     <string name="vault_search_clear">Clear search</string>
     <string name="vault_empty_title">Your vault is empty</string>
-    <string name="vault_empty_body">Tap + to add one.</string>
+    <string name="vault_empty_body">Add your first secret to see it here.</string>
     <string name="vault_no_match">Nothing matches \"%1$s\".</string>
     <string name="vault_load_error">FigLock could not read everything. Lock and unlock to try again.</string>
     <string name="vault_loading">Opening your vault</string>
@@ -113,7 +112,7 @@
         <item quantity="other">%1$d changes from other devices could not be applied.</item>
     </plurals>
 
-    <string name="vault_add">Add item</string>
+    <string name="vault_add">New secret</string>
     <string name="vault_recently_deleted">Recently deleted</string>
 
     <!-- Add and edit -->
@@ -207,8 +206,12 @@
     <string name="generator_regenerate">Regenerate</string>
     <string name="generator_copied">Copied</string>
     <string name="generator_use">Use this %1$s</string>
-    <string name="generator_length">Length: %1$d</string>
-    <string name="generator_words">Words: %1$d</string>
+    <string name="generator_length_label">Length</string>
+    <string name="generator_length_less">Shorter</string>
+    <string name="generator_length_more">Longer</string>
+    <string name="generator_words_label">Words</string>
+    <string name="generator_words_less">Fewer words</string>
+    <string name="generator_words_more">More words</string>
     <string name="generator_lower">Lowercase letters</string>
     <string name="generator_upper">Uppercase letters</string>
     <string name="generator_digits">Digits</string>

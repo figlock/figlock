@@ -16,7 +16,7 @@ class OnboardingFlowTest : AppFlowTest() {
     fun createsAVaultOpensItAndLocksIt() {
         launch()
         createVault("generated password one")
-        openMore("Lock")
+        lockFromSettings()
         waitForText("Enter your password")
         typeInto(0, "generated password one")
         click("Unlock")
@@ -59,7 +59,7 @@ class OnboardingFlowTest : AppFlowTest() {
     fun threeWrongPasswordsPauseEntryAndThePauseSurvivesARestart() {
         launch()
         createVault("generated password four")
-        openMore("Lock")
+        lockFromSettings()
         waitForText("Enter your password")
         repeat(2) {
             typeInto(0, "wrong password $it")

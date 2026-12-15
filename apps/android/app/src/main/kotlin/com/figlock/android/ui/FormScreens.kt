@@ -18,8 +18,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -39,10 +45,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -135,26 +143,41 @@ fun ItemFormScreen(
             if (draft.isNew) R.string.form_title_new else R.string.form_title_edit,
             draft.kind.displayName,
         )
+    val cancelLabel = stringResource(R.string.form_cancel)
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.systemBarsPadding().imePadding()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s2),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = FLSpace.s1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LinkText(stringResource(R.string.form_cancel), enabled = !model.saving, onClick = model::cancelEdit)
+                IconButton(
+                    onClick = model::cancelEdit,
+                    enabled = !model.saving,
+                    modifier = Modifier.semantics { contentDescription = cancelLabel },
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null, tint = FigLock.colors.text)
+                }
                 Text(
                     title,
-                    style = flText(FLText.md, FLWeight.semibold),
-                    textAlign = TextAlign.Center,
+                    style = flText(FLText.xl, FLWeight.medium),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(horizontal = FLSpace.s2).semantics { heading() },
                 )
-                LinkText(
-                    stringResource(R.string.form_save),
-                    enabled = draft.problem == null && !model.saving,
+                TextButton(
                     onClick = model::save,
-                )
+                    enabled = draft.problem == null && !model.saving,
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = FigLock.colors.textLink,
+                            disabledContentColor = FigLock.colors.textTertiary,
+                        ),
+                ) {
+                    Text(
+                        stringResource(R.string.form_save),
+                        style = flText(FLText.md, FLWeight.semibold, Color.Unspecified),
+                    )
+                }
             }
             Column(
                 modifier =
@@ -489,9 +512,14 @@ fun KindPicker(model: AppViewModel) {
         ) {
             Text(
                 stringResource(R.string.kind_picker_title),
-                style = flText(FLText.lg, FLWeight.semibold),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = FLSpace.s3),
+                style = flText(FLText.xl, FLWeight.medium),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            bottom = FLSpace.s3,
+                            start = FLSpace.s1,
+                        ).semantics { heading() },
             )
             GroupCard {
                 ADDABLE_KINDS.forEachIndexed { index, kind ->
@@ -507,10 +535,10 @@ fun KindPicker(model: AppViewModel) {
                     ) {
                         IconTile(kind.icon(), size = 44.dp)
                         Column {
-                            Text(kind.displayName, style = flText(FLText.lg, FLWeight.semibold))
+                            Text(kind.displayName, style = flText(FLText.md))
                             Text(
                                 stringResource(kind.descriptionRes()),
-                                style = flText(FLText.md, color = FigLock.colors.textSecondary),
+                                style = flText(FLText.base, color = FigLock.colors.textSecondary),
                             )
                         }
                     }
@@ -538,9 +566,15 @@ private val ADDABLE_KINDS =
 fun DeleteDialog(model: AppViewModel) {
     AlertDialog(
         onDismissRequest = { model.askDelete(false) },
+        icon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = FigLock.colors.primary) },
         title = { Text(stringResource(R.string.delete_title)) },
         text = { Text(stringResource(R.string.delete_body)) },
-        confirmButton = { TextButton(onClick = model::confirmDelete) { Text(stringResource(R.string.detail_delete)) } },
+        containerColor = FigLock.colors.surface,
+        confirmButton = {
+            TextButton(onClick = model::confirmDelete) {
+                Text(stringResource(R.string.detail_delete), color = FigLock.colors.danger)
+            }
+        },
         dismissButton = {
             TextButton(
                 onClick = { model.askDelete(false) },
@@ -556,9 +590,11 @@ fun DeletedScreen(model: AppViewModel) {
     val c = FigLock.colors
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.systemBarsPadding()) {
-            Box(modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2)) {
-                BackButton({ model.showDeleted(false) }, stringResource(R.string.deleted_back))
-            }
+            SmallTopBar(
+                stringResource(R.string.deleted_title),
+                { model.showDeleted(false) },
+                stringResource(R.string.deleted_back),
+            )
             Column(
                 modifier =
                     Modifier
@@ -568,11 +604,6 @@ fun DeletedScreen(model: AppViewModel) {
                         .padding(bottom = FLSpace.s6),
                 verticalArrangement = Arrangement.spacedBy(FLSpace.s3),
             ) {
-                Text(
-                    stringResource(R.string.deleted_title),
-                    style = flText(FLText.xl4, FLWeight.bold),
-                    modifier = Modifier.padding(top = FLSpace.s4, start = FLSpace.s1).semantics { heading() },
-                )
                 if (browser.deleted.isEmpty()) {
                     Text(
                         stringResource(R.string.deleted_empty),

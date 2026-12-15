@@ -115,7 +115,7 @@ class VaultBrowseTest : AppFlowTest() {
         // Back to the list, then lock: the copy is cleared at once and the vault is closed.
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitForText("Wifi Notes")
-        openMore("Lock")
+        lockFromSettings()
         waitForText("Enter your password")
         assertNull(model.copier.copiedKey)
         assertNull(model.browser)

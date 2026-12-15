@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.figlock.android.R
+import com.figlock.android.theme.FLRadius
 import com.figlock.android.theme.FLSpace
 import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
@@ -85,21 +86,10 @@ fun SettingsScreen(model: AppViewModel) {
 
 @Composable
 private fun SettingsMain(model: AppViewModel) {
-    TabbedPage(model, inSettings = true) {
+    TabbedPage(model, inSettings = true, title = stringResource(R.string.settings_title)) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FLSpace.s4),
         ) {
-            Text(
-                stringResource(R.string.settings_title),
-                style = flText(FLText.xl4, FLWeight.bold),
-                modifier =
-                    Modifier
-                        .padding(
-                            top = FLSpace.s6,
-                            bottom = FLSpace.s2,
-                            start = FLSpace.s1,
-                        ).semantics { heading() },
-            )
             SectionTitle(stringResource(R.string.settings_section_vault))
             GroupCard {
                 SettingsRow(
@@ -126,7 +116,7 @@ private fun SettingsMain(model: AppViewModel) {
     }
 }
 
-private val SETTINGS_INDENT = 61.dp
+private val SETTINGS_INDENT = 68.dp
 
 /** A Settings sub page: the round back button, the large title, then the content scrolling. */
 @Composable
@@ -137,9 +127,7 @@ private fun SettingsSubPage(
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.systemBarsPadding()) {
-            Box(modifier = Modifier.padding(start = FLSpace.s4, top = FLSpace.s2)) {
-                BackButton(model::settingsBack, stringResource(R.string.settings_back))
-            }
+            SmallTopBar(title, model::settingsBack, stringResource(R.string.settings_back))
             Column(
                 modifier =
                     Modifier
@@ -148,17 +136,6 @@ private fun SettingsSubPage(
                         .padding(horizontal = FLSpace.s4)
                         .padding(bottom = FLSpace.s6),
             ) {
-                Text(
-                    title,
-                    style = flText(FLText.xl4, FLWeight.bold),
-                    modifier =
-                        Modifier
-                            .padding(
-                                top = FLSpace.s4,
-                                bottom = FLSpace.s2,
-                                start = FLSpace.s1,
-                            ).semantics { heading() },
-                )
                 content()
             }
         }
@@ -192,24 +169,24 @@ private fun SettingsRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 63.dp)
+                .heightIn(min = 64.dp)
                 .then(
                     if (onClick != null) {
                         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     } else {
                         Modifier
                     },
-                ).padding(horizontal = FLSpace.s5, vertical = FLSpace.s3),
+                ).padding(horizontal = FLSpace.s4, vertical = FLSpace.s3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
     ) {
-        if (icon != null) IconTile(icon, size = 29.dp, corner = 7.dp, glyph = 17.dp)
+        if (icon != null) IconTile(icon, size = 40.dp, corner = FLRadius.sm, glyph = 22.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
                 style =
                     flText(
-                        17.sp,
+                        FLText.md,
                         color =
                             when {
                                 !enabled -> c.textSecondary
@@ -218,7 +195,7 @@ private fun SettingsRow(
                             },
                     ),
             )
-            if (value != null) Text(value, style = flText(15.sp, color = c.textSecondary))
+            if (value != null) Text(value, style = flText(FLText.base, color = c.textSecondary))
         }
         if (onClick != null && icon != null) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.textTertiary)
