@@ -180,7 +180,7 @@ final class IPadVaultUITests: XCTestCase {
             swipes += 1
         }
         syncRow.tap()
-        let folder = app.buttons["Add an iCloud Drive folder"]
+        let folder = app.buttons["Sync to iCloud Drive"]
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Sign in to Google Drive"].exists)
         XCTAssertTrue(app.staticTexts["Where your vault is kept"].exists)

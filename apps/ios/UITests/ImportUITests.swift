@@ -45,6 +45,21 @@ final class ImportUITests: XCTestCase {
         XCTAssertTrue(warning.label.contains("Recently Deleted"))
     }
 
+    // FIG-359: the source choices come up as a sheet from the bottom, and picking one updates the row.
+    func testSourceChoicesOpenAsASheetAndPickingOneUpdatesTheRow() {
+        launch(fixture: "good")
+        let source = app.buttons["import-source"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        XCTAssertTrue(source.label.contains("Chrome"))
+        source.tap()
+        let notes = app.buttons["import-source-notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["import-source-apple"].exists)
+        notes.tap()
+        XCTAssertTrue(app.buttons["import-choose"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["import-source"].label.contains("Notes"))
+    }
+
     func testAFileThatIsNotThatExportShowsAClearError() {
         launch(fixture: "bad")
         app.buttons["import-choose"].tap()

@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Sync settings (ADR-0043): one row per remote, each with its own status, plus adding an iCloud Drive folder or
+/// Sync settings (ADR-0043): one row per remote, each with its own status, plus syncing to iCloud Drive or
 /// Google Drive. A failing remote never changes another's row. Signing out and removing a folder never delete
 /// anything in the remote; the copy in Google Drive goes only after the typed phrase of ADR-0035.
 struct SyncSettingsView: View {
@@ -46,7 +46,7 @@ struct SyncSettingsView: View {
                 Button {
                     picking = true
                 } label: {
-                    Label("Add an iCloud Drive folder", systemImage: "icloud").rowLabel()
+                    Label("Sync to iCloud Drive", systemImage: "icloud").rowLabel()
                         .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
                 }
                 .disabled(busy)
