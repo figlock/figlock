@@ -6,6 +6,9 @@ import uniffi.figlock_ffi.DeviceKeysHandle
 import uniffi.figlock_ffi.FigLockException
 import uniffi.figlock_ffi.FolderStore
 import uniffi.figlock_ffi.KdfSettings
+import uniffi.figlock_ffi.RecoveredVault
+import uniffi.figlock_ffi.RecoveryAttempt
+import uniffi.figlock_ffi.RecoveryDraft
 import uniffi.figlock_ffi.StoreFailure
 import uniffi.figlock_ffi.SyncEngine
 import uniffi.figlock_ffi.SyncFailure
@@ -18,8 +21,10 @@ import uniffi.figlock_ffi.defaultKdfSettings
 import uniffi.figlock_ffi.deriveUnlockKey
 import uniffi.figlock_ffi.inviteCodeIsValid
 import uniffi.figlock_ffi.invitePath
+import uniffi.figlock_ffi.recoveryKeyIsValid
 import uniffi.figlock_ffi.renderEmergencyKit
 import uniffi.figlock_ffi.startJoin
+import uniffi.figlock_ffi.startRecovery
 import uniffi.figlock_ffi.unlockVaultWithKey
 import uniffi.figlock_ffi.vaultHasRecoveryKey
 import uniffi.figlock_ffi.vaultIdentity
@@ -88,6 +93,69 @@ class OpenException(
 class UnlockException(
     val failure: UnlockFailure,
 ) : Exception(failure.name)
+
+/** Why changing the password or the Recovery Key did not happen. Nothing changed unless it is [NotStored]. */
+enum class CredentialFailure {
+    /** The password, or the Secret Key, is not the vault's. The core does not say which. */
+    WrongCredentials,
+
+    /** This phone keeps no Secret Key and none was typed, or the typed one is malformed. */
+    SecretKeyNeeded,
+
+    /** The new password is shorter than [PasswordRule.MINIMUM_LENGTH]. */
+    WeakPassword,
+
+    /** The core made the new `vault.json` but this phone could not write it, so it may or may not have changed. */
+    NotStored,
+
+    Failed,
+}
+
+class CredentialException(
+    val failure: CredentialFailure,
+) : Exception(failure.name)
+
+/** Why a Recovery Key did not open the vault. */
+enum class RecoveryFailure {
+    /** The code is not well formed. */
+    BadKey,
+
+    /** The vault has no Recovery Key, so there is nothing to open it with. */
+    NoRecoveryKey,
+
+    /** The key does not open this vault: a key of another vault, a changed file and a typo look the same. */
+    NotThisVault,
+
+    Failed,
+}
+
+class RecoveryException(
+    val failure: RecoveryFailure,
+) : Exception(failure.name)
+
+/** A Recovery Key that opened the vault, then the new credentials made from it. Held in memory only. */
+class Recovering internal constructor(
+    internal val attempt: RecoveryAttempt,
+    internal val vaultId: String,
+) {
+    internal var prepared: RecoveredVault? = null
+
+    /** The new Secret Key, once the new password was chosen. */
+    fun secretKeyText(): String? = prepared?.secretKeyText()
+
+    /** The forced check that the new Secret Key was saved: its last two groups. */
+    fun verify(typed: String): Boolean = runCatching { prepared?.verifyKitGroups(typed) }.getOrNull() == true
+
+    /** The new Secret Key as a one page PDF. The bytes hold the key: write them only where the person chose. */
+    fun kit(
+        storage: String,
+        created: String,
+    ): ByteArray? = runCatching { prepared?.renderKit(KIT_VAULT_NAME, storage, created) }.getOrNull()
+
+    fun close() {
+        prepared = null
+    }
+}
 
 /** A vault made in memory and not stored yet. The Secret Key is shown to the person before [VaultRepository.commit]. */
 class PendingVault internal constructor(
@@ -169,6 +237,164 @@ class VaultRepository(
     fun hasRecoveryKey(): Boolean {
         val json = runCatching { openStore().get(VAULT_JSON) }.getOrNull() ?: return false
         return runCatching { vaultHasRecoveryKey(json) }.getOrDefault(false)
+    }
+
+    /** The text of the Secret Key to check a change against: the typed one, else the one this phone keeps. */
+    private fun secretKeyFor(typed: String?): String {
+        val ready = status() as? VaultStatus.Ready ?: throw CredentialException(CredentialFailure.Failed)
+        return typed?.trim()?.takeIf { it.isNotEmpty() }
+            ?: keeper.secretKey(ready.vaultId)
+            ?: throw CredentialException(CredentialFailure.SecretKeyNeeded)
+    }
+
+    /** Run a core call that makes a new `vault.json`, then store it. A wrong pair changes nothing. */
+    private fun changeVaultJson(make: () -> ByteArray) {
+        val vaultJson =
+            try {
+                make()
+            } catch (_: FigLockException.InvalidInput) {
+                throw CredentialException(CredentialFailure.SecretKeyNeeded)
+            } catch (_: FigLockException.Failed) {
+                throw CredentialException(CredentialFailure.WrongCredentials)
+            } catch (_: FigLockException) {
+                throw CredentialException(CredentialFailure.Failed)
+            }
+        try {
+            openStore().putReplace(VAULT_JSON, vaultJson)
+        } catch (_: Exception) {
+            throw CredentialException(CredentialFailure.NotStored)
+        }
+    }
+
+    /**
+     * Set a new password after the current password and Secret Key were checked by the core (ADR-0022). The Secret
+     * Key and the Vault Key stay. Fingerprint unlock is turned off, because its key opened the old password. Call from
+     * a background thread: Argon2id is memory hard.
+     */
+    fun changePassword(
+        session: VaultSession,
+        password: String,
+        typedSecretKey: String?,
+        newPassword: String,
+    ) {
+        if (!PasswordRule.isLongEnough(newPassword)) throw CredentialException(CredentialFailure.WeakPassword)
+        val secretKey = secretKeyFor(typedSecretKey)
+        changeVaultJson { session.changePassword(password, secretKey, newPassword) }
+        quickUnlockIds()?.let { quick?.turnOff(it.first) }
+    }
+
+    /** A new Recovery Key to show. Nothing changes in the vault until [setRecoveryKey]. */
+    fun newRecoveryDraft(): RecoveryDraft = uniffi.figlock_ffi.newRecoveryDraft()
+
+    /** The printable Recovery Key page for [draft] as a PDF. The bytes hold the key: write them only where chosen. */
+    fun recoveryKit(
+        draft: RecoveryDraft,
+        storage: String,
+        created: String,
+    ): ByteArray = draft.renderKit(KIT_VAULT_NAME, storage, created)
+
+    /** Turn the Recovery Key on, or replace it with [draft], after the password and Secret Key were checked. */
+    fun setRecoveryKey(
+        session: VaultSession,
+        draft: RecoveryDraft,
+        password: String,
+        typedSecretKey: String?,
+    ) {
+        val secretKey = secretKeyFor(typedSecretKey)
+        changeVaultJson { session.setRecoveryKey(draft, password, secretKey) }
+    }
+
+    /** Turn the Recovery Key off. The password and Secret Key are proven against the stored `vault.json` first. */
+    fun clearRecoveryKey(
+        session: VaultSession,
+        password: String,
+        typedSecretKey: String?,
+    ) {
+        val secretKey = secretKeyFor(typedSecretKey)
+        changeVaultJson {
+            val stored = openStore().get(VAULT_JSON)
+            session.clearRecoveryKey(stored, password, secretKey)
+        }
+    }
+
+    /** True when [code] is a well formed Recovery Key, so a typo is flagged before any storage access. */
+    fun recoveryKeyLooksRight(code: String): Boolean = recoveryKeyIsValid(code)
+
+    /**
+     * Prove that the Recovery Key [code] opens this phone's vault, with a trial run. Reads only. Call from a
+     * background thread.
+     */
+    fun startRecovery(code: String): Recovering {
+        val ready = status() as? VaultStatus.Ready ?: throw RecoveryException(RecoveryFailure.Failed)
+        if (!recoveryKeyIsValid(code)) throw RecoveryException(RecoveryFailure.BadKey)
+        val keys = keeper.deviceKeys(ready.vaultId) ?: throw RecoveryException(RecoveryFailure.Failed)
+        val (vaultJson, records) =
+            try {
+                readVault()
+            } catch (_: UnlockException) {
+                throw RecoveryException(RecoveryFailure.Failed)
+            }
+        if (!runCatching { vaultHasRecoveryKey(vaultJson) }.getOrDefault(false)) {
+            throw RecoveryException(RecoveryFailure.NoRecoveryKey)
+        }
+        val attempt =
+            try {
+                startRecovery(code, vaultJson, records, keys, deviceName, clock().toULong())
+            } catch (_: FigLockException.InvalidInput) {
+                throw RecoveryException(RecoveryFailure.BadKey)
+            } catch (_: FigLockException.Failed) {
+                throw RecoveryException(RecoveryFailure.NotThisVault)
+            } catch (_: FigLockException) {
+                throw RecoveryException(RecoveryFailure.Failed)
+            }
+        return Recovering(attempt, ready.vaultId)
+    }
+
+    /** Choose the new password and make the new Secret Key, in memory. Call from a background thread. */
+    fun prepareRecovery(
+        recovering: Recovering,
+        newPassword: String,
+    ) {
+        if (!PasswordRule.isLongEnough(newPassword)) throw CredentialException(CredentialFailure.WeakPassword)
+        recovering.prepared =
+            try {
+                recovering.attempt.prepare(newPassword, clock().toULong())
+            } catch (_: FigLockException) {
+                throw RecoveryException(RecoveryFailure.NotThisVault)
+            }
+    }
+
+    /**
+     * Store the new `vault.json`, keep the new Secret Key in place of the old one, turn fingerprint unlock off and
+     * give back the open session the recovery made. Call it only after the new Secret Key was saved and checked. A
+     * failed write leaves the vault as it was.
+     */
+    fun commitRecovery(recovering: Recovering): VaultSession {
+        val prepared = recovering.prepared ?: throw RecoveryException(RecoveryFailure.Failed)
+        val ready = status() as? VaultStatus.Ready
+        if (ready == null || ready.vaultId != recovering.vaultId) throw RecoveryException(RecoveryFailure.Failed)
+        try {
+            val store = openStore()
+            prepared.newRecord()?.let {
+                try {
+                    store.putNew("$DEVICES${prepared.deviceKeys().deviceId()}.json", it)
+                } catch (_: StoreFailure.Exists) {
+                }
+            }
+            store.putReplace(VAULT_JSON, prepared.vaultJson())
+        } catch (_: Exception) {
+            throw RecoveryException(RecoveryFailure.Failed)
+        }
+        keeper.keep(prepared.secretKeyText(), ready.vaultId)
+        quick?.turnOff(ready.vaultId)
+        val session =
+            try {
+                prepared.takeSession()
+            } catch (_: FigLockException) {
+                throw RecoveryException(RecoveryFailure.Failed)
+            }
+        recovering.close()
+        return session
     }
 
     /**
@@ -459,8 +685,8 @@ class VaultRepository(
     private companion object {
         const val VAULT_JSON = "vault.json"
         const val DEVICES = "devices/"
-
-        /** The name printed on the Secret Key PDF; every vault is called this, as on the iPhone. */
-        const val KIT_VAULT_NAME = "My vault"
     }
 }
+
+/** The name printed on the Secret Key and Recovery Key PDFs; every vault is called this, as on the iPhone. */
+private const val KIT_VAULT_NAME = "My vault"
