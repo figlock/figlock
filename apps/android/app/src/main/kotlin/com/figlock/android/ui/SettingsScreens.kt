@@ -26,12 +26,14 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -80,6 +82,8 @@ fun SettingsScreen(model: AppViewModel) {
     when (model.settingsPage) {
         SettingsPage.Security -> SecurityPage(model)
         SettingsPage.Sync -> SyncPage(model)
+        SettingsPage.Devices -> DevicesPage(model)
+        SettingsPage.Health -> HealthPage(model)
         else -> SettingsMain(model)
     }
 }
@@ -100,6 +104,20 @@ private fun SettingsMain(model: AppViewModel) {
                 )
                 RowDivider(SETTINGS_INDENT)
                 SettingsRow(
+                    title = stringResource(R.string.settings_health),
+                    value = stringResource(R.string.settings_health_note),
+                    icon = Icons.Filled.VerifiedUser,
+                    onClick = { model.showSettings(SettingsPage.Health) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_devices),
+                    value = stringResource(R.string.settings_devices_note),
+                    icon = Icons.Filled.Devices,
+                    onClick = { model.showSettings(SettingsPage.Devices) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
                     title = stringResource(R.string.settings_sync),
                     value =
                         stringResource(
@@ -116,11 +134,11 @@ private fun SettingsMain(model: AppViewModel) {
     }
 }
 
-private val SETTINGS_INDENT = 68.dp
+internal val SETTINGS_INDENT = 68.dp
 
 /** A Settings sub page: the round back button, the large title, then the content scrolling. */
 @Composable
-private fun SettingsSubPage(
+internal fun SettingsSubPage(
     model: AppViewModel,
     title: String,
     content: @Composable ColumnScope.() -> Unit,
@@ -143,10 +161,10 @@ private fun SettingsSubPage(
 }
 
 @Composable
-private fun SectionHeader(text: String) = SectionTitle(text)
+internal fun SectionHeader(text: String) = SectionTitle(text)
 
 @Composable
-private fun Footnote(text: String) {
+internal fun Footnote(text: String) {
     Text(
         text,
         style = flText(FLText.sm, color = FigLock.colors.textTertiary),
@@ -156,7 +174,7 @@ private fun Footnote(text: String) {
 
 /** One tappable row of a card: an icon tile, the title, a quiet second line, and a chevron when it opens something. */
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     title: String,
     value: String?,
     onClick: (() -> Unit)?,
