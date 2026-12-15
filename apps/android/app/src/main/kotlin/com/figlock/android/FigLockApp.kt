@@ -8,6 +8,7 @@ import com.figlock.android.auth.GoogleDrive
 import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
+import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.KeyKeeper
 import com.figlock.android.vault.SyncScheduler
 import com.figlock.android.vault.SyncSettings
@@ -85,6 +86,11 @@ class FigLockApp : Application() {
     /** Wrong password guesses, kept across restarts so killing the app does not reset the count. */
     val throttleStore: ThrottleStore by lazy {
         ThrottleStore(File(noBackupFilesDir, "password-throttle.bin"), KeystoreSealer(WRAP_ALIAS, "password-throttle"))
+    }
+
+    /** The names this phone gave to the vault's devices (Settings > Devices). They stay on this phone. */
+    val deviceNicknames: DeviceNicknames by lazy {
+        DeviceNicknames.Preferences(getSharedPreferences("device-names", MODE_PRIVATE))
     }
 
     private companion object {

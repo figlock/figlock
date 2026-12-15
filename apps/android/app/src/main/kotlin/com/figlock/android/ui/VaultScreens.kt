@@ -105,9 +105,16 @@ fun HomeScreen(model: AppViewModel) {
     val draft = model.draft
     when {
         draft != null -> ItemFormScreen(model, draft)
+
+        // An item opened from Password health shows over Settings; closing it returns to that page.
+        selected != null && model.settingsPage != null -> ItemDetailScreen(model, selected)
+
         model.settingsPage != null -> SettingsScreen(model)
+
         model.showingDeleted -> DeletedScreen(model)
+
         selected != null -> ItemDetailScreen(model, selected)
+
         else -> VaultListScreen(model)
     }
     if (model.pickingKind) KindPicker(model)
@@ -139,6 +146,9 @@ private fun inFilter(
         else -> true
     }
 
+/** The expanded large app bar: the 64 dp bar row plus one title line, so the heading sits close under the bar. */
+private val LARGE_BAR_EXPANDED = 112.dp
+
 /**
  * The vault and Settings, the two destinations of the app: a Material 3 large top app bar that collapses on scroll,
  * the bottom navigation bar, and an optional extended FAB.
@@ -169,6 +179,7 @@ fun TabbedPage(
                 },
                 actions = actions,
                 scrollBehavior = scroll,
+                expandedHeight = LARGE_BAR_EXPANDED,
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = c.bg,

@@ -81,6 +81,38 @@ class AccessibilityTest : AppFlowTest() {
     }
 
     @Test
+    fun theDevicesAndPasswordHealthPagesPassTheAccessibilityChecks() {
+        launch()
+        compose.enableAccessibilityChecks()
+        createVault("generated password a11y devices")
+        click("Settings")
+        waitForText("This vault")
+        click("Devices")
+        waitForText("Your devices")
+        clickCd("More about")
+        waitForText("Details")
+        click("Rename")
+        waitForText("Rename device")
+        click("Cancel")
+        click("Back to Settings")
+        waitForText("This vault")
+        click("Password health")
+        waitForText("Known breaches")
+        waitForText("No passwords to check yet")
+    }
+
+    @Test
+    fun theGeneratorSheetPassesTheAccessibilityChecks() {
+        launch()
+        compose.enableAccessibilityChecks()
+        createVault("generated password a11y generator")
+        openMore("Password generator")
+        waitForText("Regenerate")
+        click("Passphrase")
+        waitForText("Words")
+    }
+
+    @Test
     fun theDocumentFormPassesTheAccessibilityChecks() {
         launch()
         compose.enableAccessibilityChecks()

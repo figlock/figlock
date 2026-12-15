@@ -149,6 +149,9 @@ class VaultRepository(
         onWritten: (String) -> Unit,
     ): VaultEditor = VaultEditor(session, openStore(), clock, onWritten)
 
+    /** Revokes devices of the open [session]; the new files are written to this phone's vault folder. */
+    fun revoker(session: VaultSession): DeviceRevoker = DeviceRevoker(session, openStore(), ::keptSecretKey, clock)
+
     /** The op files and device records stored beside the vault, for the session to read. */
     fun log(): VaultLog = VaultLog(openStore())
 

@@ -9,9 +9,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.SignInFailure
+import com.figlock.android.vault.BreachRangeFetcher
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.DeleteProblem
 import com.figlock.android.vault.DeleteResult
+import com.figlock.android.vault.DeviceNicknames
+import com.figlock.android.vault.DevicesModel
 import com.figlock.android.vault.EditException
 import com.figlock.android.vault.EditFailure
 import com.figlock.android.vault.ItemDraft
@@ -19,9 +22,11 @@ import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.OpenException
 import com.figlock.android.vault.OpenFailure
 import com.figlock.android.vault.Pairing
+import com.figlock.android.vault.PasswordHealthModel
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
+import com.figlock.android.vault.PwnedRangeService
 import com.figlock.android.vault.SecretReveal
 import com.figlock.android.vault.SyncProblem
 import com.figlock.android.vault.SyncResult
@@ -51,7 +56,7 @@ enum class SyncLine { None, Syncing, Synced, Offline, Attention }
 enum class Screen { Loading, Welcome, CreatePassword, SecretKey, Verify, Existing, PairCode, PairWait, Unlock, Home }
 
 /** The pages of Settings. [Main] is the Settings tab; the others open from it. No page means the Vault tab. */
-enum class SettingsPage { Main, Security, Sync }
+enum class SettingsPage { Main, Security, Sync, Devices, Health }
 
 /** A short confirmation shown at the top of a Settings page. */
 enum class SettingsNotice { SyncStopped, DriveCopyDeleted, KitSaved, KitFailed }
@@ -94,6 +99,8 @@ class AppViewModel(
     private val sync: VaultSync,
     private val clock: () -> Long = System::currentTimeMillis,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    private val nicknames: DeviceNicknames = DeviceNicknames.InMemory(),
+    private val breachService: BreachRangeFetcher = PwnedRangeService(),
 ) : ViewModel() {
     var screen by mutableStateOf(Screen.Loading)
         private set
@@ -182,6 +189,12 @@ class AppViewModel(
 
     /** The Secret Key on the Security page: masked, shown for 10 seconds on request, then masked again. */
     val keyReveal = SecretReveal({ vault.keptSecretKey() })
+
+    /** Settings > Devices and Settings > Password health: made when the page opens, dropped when it closes or on lock. */
+    var devices by mutableStateOf<DevicesModel?>(null)
+        private set
+    var health by mutableStateOf<PasswordHealthModel?>(null)
+        private set
 
     /** The Google account this phone is signed in with, for the Sync page. Null until known. */
     var accountEmail by mutableStateOf<String?>(null)
@@ -434,10 +447,31 @@ class AppViewModel(
         deleteDriveTyped = null
         deleteDriveProblem = null
         keyReveal.hideAll()
+        devices = null
+        health = null
         if (page == SettingsPage.Sync) loadAccount()
+        if (page == SettingsPage.Devices) openDevices()
+        if (page == SettingsPage.Health) openHealth()
         if (page == SettingsPage.Security) {
             viewModelScope.launch { keepsSecretKey = withContext(worker) { vault.keepsSecretKey() } }
         }
+    }
+
+    private fun openDevices() {
+        val open = session ?: return
+        val model =
+            DevicesModel(open, nicknames, vault.revoker(open), worker, onRevoked = { requestSync() })
+        devices = model
+        viewModelScope.launch {
+            val keeps = withContext(worker) { vault.keepsSecretKey() }
+            model.reload(keeps)
+        }
+    }
+
+    private fun openHealth() {
+        val open = session ?: return
+        val model = PasswordHealthModel(open, breachService, clock, worker)
+        health = model
     }
 
     /** Show the kept account at once, then ask Drive which account it is, so a changed account shows too. */
@@ -930,6 +964,8 @@ class AppViewModel(
         showingDeleted = false
         settingsPage = null
         settingsNotice = null
+        devices = null
+        health = null
         keyReveal.hideAll()
         accountEmail = null
         deleteDriveTyped = null

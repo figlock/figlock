@@ -22,6 +22,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
+import com.figlock.android.theme.FLSpace
 import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
@@ -90,21 +94,36 @@ fun GeneratorSheet(
                     R.string.generator_title,
                 ),
                 style = flText(FLText.xl, FLWeight.medium),
+                textAlign = TextAlign.Center,
                 modifier =
-                    Modifier.semantics {
+                    Modifier.fillMaxWidth().semantics {
                         heading()
                     },
             )
             Preview(settings, value, copier, onRegenerate = { update(settings) }, onUse = onUse, onDismiss = onDismiss)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FigFilterChip(
-                    stringResource(R.string.generator_password),
-                    settings.mode == GeneratorMode.Password,
-                ) { update(settings.copy(mode = GeneratorMode.Password)) }
-                FigFilterChip(
-                    stringResource(R.string.generator_passphrase),
-                    settings.mode == GeneratorMode.Passphrase,
-                ) { update(settings.copy(mode = GeneratorMode.Passphrase)) }
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                GeneratorMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = settings.mode == mode,
+                        onClick = { update(settings.copy(mode = mode)) },
+                        shape = SegmentedButtonDefaults.itemShape(index, GeneratorMode.entries.size),
+                        colors =
+                            SegmentedButtonDefaults.colors(
+                                activeContainerColor = FigLock.colors.primarySubtle,
+                                activeContentColor = FigLock.colors.text,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (mode == GeneratorMode.Password) {
+                                    R.string.generator_password
+                                } else {
+                                    R.string.generator_passphrase
+                                },
+                            ),
+                        )
+                    }
+                }
             }
             when (settings.mode) {
                 GeneratorMode.Password -> PasswordOptions(settings, ::update)
@@ -127,28 +146,49 @@ private fun Preview(
         stringResource(
             if (settings.mode == GeneratorMode.Password) R.string.generator_password else R.string.generator_passphrase,
         ).lowercase()
-    if (value.isEmpty()) {
-        Text(
-            stringResource(R.string.generator_choose_class),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        val description = stringResource(R.string.generator_value_description, kind)
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.semantics { contentDescription = description },
-        )
-        GeneratorSettings.rating(value)?.let { StrengthLabel(it) }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onRegenerate, enabled = value.isNotEmpty()) {
-            Text(stringResource(R.string.generator_regenerate))
-        }
-        OutlinedButton(onClick = { copier.copy(value, COPY_KEY) }, enabled = value.isNotEmpty()) {
-            Text(stringResource(if (copier.copiedKey == COPY_KEY) R.string.generator_copied else R.string.detail_copy))
+    GroupCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(FLSpace.s4),
+            verticalArrangement = Arrangement.spacedBy(FLSpace.s3),
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    stringResource(R.string.generator_choose_class),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val description = stringResource(R.string.generator_value_description, kind)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.semantics { contentDescription = description },
+                )
+                GeneratorSettings.rating(value)?.let { StrengthLabel(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onRegenerate, enabled = value.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.generator_regenerate))
+                }
+                OutlinedButton(
+                    onClick = { copier.copy(value, COPY_KEY) },
+                    enabled = value.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        stringResource(
+                            if (copier.copiedKey ==
+                                COPY_KEY
+                            ) {
+                                R.string.generator_copied
+                            } else {
+                                R.string.detail_copy
+                            },
+                        ),
+                    )
+                }
+            }
         }
     }
     if (onUse != null) {

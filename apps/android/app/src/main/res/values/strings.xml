@@ -272,6 +272,83 @@
     <string name="settings_sync_phone_only">This phone only</string>
     <string name="settings_back">Back to Settings</string>
 
+    <!-- Settings: Devices -->
+    <string name="settings_devices">Devices</string>
+    <string name="settings_devices_note">Phones and computers with this vault</string>
+    <string name="settings_health">Password health</string>
+    <string name="settings_health_note">Weak, reused and old passwords</string>
+    <string name="devices_title">Devices</string>
+    <string name="devices_your">Your devices</string>
+    <string name="devices_this_phone">This phone</string>
+    <string name="devices_added">Added %1$s</string>
+    <string name="devices_added_unknown">Added to this vault</string>
+    <string name="devices_footer">Your vault is end-to-end encrypted on all of your devices.</string>
+    <string name="devices_more">More about %1$s</string>
+    <string name="devices_details">Details</string>
+    <string name="devices_rename">Rename</string>
+    <string name="devices_revoke">Revoke access</string>
+    <string name="devices_name">Name</string>
+    <string name="devices_name_in_vault">Name in the vault</string>
+    <string name="devices_fingerprint">Fingerprint</string>
+    <string name="devices_rename_note">The new name shows on this phone only.</string>
+    <string name="devices_this_note">This is the phone you are holding. To take it off your vault, remove the vault in Settings.</string>
+    <string name="devices_rename_title">Rename device</string>
+    <string name="devices_rename_field">Device name</string>
+    <string name="devices_rename_help">Leave empty to use the original name.</string>
+    <string name="devices_save">Save</string>
+    <string name="devices_revoke_title">Revoke %1$s?</string>
+    <string name="devices_revoke_explain">%1$s will lose access to this vault the next time it syncs. Items already on it cannot be erased remotely. It may still know your password and Secret Key.</string>
+    <string name="devices_revoke_password">Password</string>
+    <string name="devices_revoke_secret_key" tools:ignore="Typos">Secret Key (FL1-…)</string>
+    <string name="devices_revoke_working">Revoking</string>
+    <string name="devices_revoke_wrong">That password or Secret Key is not right.</string>
+    <string name="devices_revoke_not_allowed">This device cannot be revoked from here.</string>
+    <string name="devices_revoke_failed">FigLock could not revoke the device. Nothing was changed.</string>
+    <string name="devices_revoked">%1$s is revoked. It loses access everywhere once this phone syncs.</string>
+
+    <!-- Settings: Password health -->
+    <string name="health_title">Password health</string>
+    <string name="health_breaches_section">Known breaches</string>
+    <string name="health_check">Check for breaches</string>
+    <string name="health_check_again">Check again</string>
+    <string name="health_checking">Checking…</string>
+    <string name="health_footer">Finds weak, reused and old passwords. Your passwords never leave your device.</string>
+    <string name="health_unreachable">Could not reach the breach service, so breaches were not checked. The other results are below. Try again when you are online.</string>
+    <string name="health_failed">FigLock could not check your passwords. Try again after unlocking.</string>
+    <string name="health_clean">No problems found</string>
+    <string name="health_none">No passwords to check yet</string>
+    <string name="health_none_note">Passwords and documents with a password show up here.</string>
+    <string name="health_attention">Needs attention</string>
+    <string name="health_problem_weak">Weak</string>
+    <plurals name="health_clean_note">
+        <item quantity="one">Checked %1$d password for weak, reused and old ones.</item>
+        <item quantity="other">Checked %1$d passwords for weak, reused and old ones.</item>
+    </plurals>
+    <plurals name="health_clean_note_breaches">
+        <item quantity="one">Checked %1$d password for weak, reused and old ones, and for known breaches.</item>
+        <item quantity="other">Checked %1$d passwords for weak, reused and old ones, and for known breaches.</item>
+    </plurals>
+    <plurals name="health_summary">
+        <item quantity="one">%1$d of %2$d passwords needs attention.</item>
+        <item quantity="other">%1$d of %2$d passwords need attention.</item>
+    </plurals>
+    <plurals name="health_breached">
+        <item quantity="one">In %1$d known breach</item>
+        <item quantity="other">In %1$d known breaches</item>
+    </plurals>
+    <plurals name="health_reused">
+        <item quantity="one">Reused with %1$d other item</item>
+        <item quantity="other">Reused with %1$d other items</item>
+    </plurals>
+    <plurals name="health_old_years">
+        <item quantity="one">Unchanged for %1$d year</item>
+        <item quantity="other">Unchanged for %1$d years</item>
+    </plurals>
+    <plurals name="health_old_months">
+        <item quantity="one">Unchanged for %1$d month</item>
+        <item quantity="other">Unchanged for %1$d months</item>
+    </plurals>
+
     <!-- Settings: Security -->
     <string name="security_title">Security</string>
     <string name="security_secret_key">Secret Key</string>
