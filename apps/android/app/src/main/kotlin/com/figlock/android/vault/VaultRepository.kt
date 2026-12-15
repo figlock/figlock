@@ -167,8 +167,9 @@ class VaultRepository(
      * on other devices are not touched. The vault can be opened here again with the Secret Key and the password.
      */
     fun removeFromThisPhone() {
-        keeper.removeEverything()
-        folder.deleteRecursively()
+        val keysGone = keeper.removeEverything()
+        val filesGone = folder.deleteRecursively()
+        check(keysGone && filesGone) { "could not remove the vault from this phone" }
     }
 
     /** True while this phone still keeps the Secret Key, so the unlock screen does not ask for it. */
