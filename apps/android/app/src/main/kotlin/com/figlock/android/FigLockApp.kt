@@ -8,6 +8,7 @@ import com.figlock.android.auth.GoogleDrive
 import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
+import com.figlock.android.autofill.LiveVault
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.KeyKeeper
@@ -106,6 +107,9 @@ class FigLockApp : Application() {
     val deviceNicknames: DeviceNicknames by lazy {
         DeviceNicknames.Preferences(getSharedPreferences("device-names", MODE_PRIVATE))
     }
+
+    /** The vault while the app has it open, for the autofill service to read (FIG-185). Null while it is locked. */
+    val liveVault: LiveVault = LiveVault()
 
     /** Appearance and auto-lock (Settings > General). They stay on this phone. */
     val appSettings: AppSettings by lazy {

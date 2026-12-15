@@ -441,7 +441,6 @@
     <string name="forgot_none_note">Without one, a forgotten password can\'t be recovered.</string>
     <string name="forgot_use_key">Use Recovery Key</string>
     <string name="forgot_back">Back to unlock</string>
-    <string name="forgot_not_yet">Opening a vault with a Recovery Key is not on Android yet. Use FigLock on your iPhone or computer to set a new password.</string>
 
     <!-- Import (FIG-363) -->
     <string name="import_title">Import</string>
@@ -519,11 +518,7 @@
     <string name="export_saved_secrets">Saved. The file holds your secrets in plain text. Delete it when you are done with it.</string>
 
     <!-- Fingerprint unlock (FIG-182) -->
-    <string name="quick_section">Unlock</string>
     <string name="quick_row">Unlock with fingerprint</string>
-    <string name="quick_row_on">On. Your fingerprint opens the vault.</string>
-    <string name="quick_row_off">Off. Tap to turn on.</string>
-    <string name="quick_row_unavailable">Needs a fingerprint set up in your phone settings. Face unlock is not used.</string>
     <string name="quick_note">Your password always works. A new fingerprint added to this phone turns this off until you unlock with your password.</string>
     <string name="quick_on_done">Fingerprint unlock is on.</string>
     <string name="quick_off_done">Fingerprint unlock is off.</string>
@@ -543,4 +538,89 @@
     <string name="quick_ended_biometrics">A fingerprint was added to this phone, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
     <string name="quick_ended_failures">Too many wrong fingers, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
     <string name="quick_ended_damaged">Fingerprint unlock no longer works, for example after a password change. Unlock with your password to turn it on again.</string>
+
+    <!-- Security: password and Recovery Key (FIG-372, FIG-373) -->
+    <string name="security_password_section">Vault password</string>
+    <string name="security_change_password">Change password</string>
+    <string name="security_change_password_note">Other devices ask for the new password when they next unlock.</string>
+    <string name="security_recovery_section">Recovery Key</string>
+    <string name="security_recovery_on">On</string>
+    <string name="security_recovery_off">Off</string>
+    <string name="security_recovery_off_note">Without one, a forgotten password can\'t be recovered.</string>
+    <string name="security_recovery_on_note">It can\'t be shown again. If you lost it, make a new one.</string>
+    <string name="recovery_setup">Set up a Recovery Key</string>
+    <string name="recovery_replace">Make a new Recovery Key</string>
+    <string name="recovery_turn_off">Turn off Recovery Key</string>
+    <string name="recovery_title">Recovery Key</string>
+    <string name="recovery_show_lead">Write this Recovery Key down and keep it away from this phone. It opens your vault if you forget your password.</string>
+    <string name="recovery_show_warning">It is shown once. FigLock does not keep it and can\'t show it again.</string>
+    <string name="recovery_code_label">Recovery Key</string>
+    <string name="recovery_save_pdf">Save as PDF</string>
+    <string name="recovery_print">Print</string>
+    <string name="recovery_saved">I saved it</string>
+    <string name="recovery_kit_name">FigLock Recovery Key</string>
+    <string name="recovery_kit_failed">FigLock could not make or save the PDF. Try again.</string>
+    <string name="recovery_verify_lead">Type the last two groups of your Recovery Key from your copy.</string>
+    <string name="recovery_verify_field">Last two groups of your Recovery Key</string>
+    <string name="recovery_confirm_lead">Type your password to turn the Recovery Key on. Any older Recovery Key stops working.</string>
+    <string name="recovery_turn_on">Turn on Recovery Key</string>
+    <string name="recovery_off_title">Turn off the Recovery Key?</string>
+    <string name="recovery_off_lead">Recovery Keys made earlier open nothing from then on. Type your password to turn it off.</string>
+    <string name="recovery_off_confirm">Turn off</string>
+    <string name="recovery_done_on">The Recovery Key is on.</string>
+    <string name="recovery_done_replaced">You have a new Recovery Key. The old one no longer works.</string>
+    <string name="recovery_done_off">The Recovery Key is off.</string>
+    <string name="recovery_working">Working</string>
+
+    <string name="password_title">Change password</string>
+    <string name="password_lead">Other devices ask for the new password when they next unlock. Your Secret Key stays the same.</string>
+    <string name="password_current">Current password</string>
+    <string name="password_new">New password</string>
+    <string name="password_new_hint">At least 8 characters.</string>
+    <string name="password_action">Change password</string>
+    <string name="password_done">Your password is changed. If fingerprint unlock was on, turn it on again in Settings, Biometric unlock.</string>
+
+    <string name="form_weak_password">Use at least 8 characters.</string>
+    <string name="form_not_stored">FigLock could not save the change. Check that this phone has space and try again.</string>
+    <string name="form_failed">That did not work. Try again.</string>
+    <string name="form_recovery_not_saved">That does not match your Recovery Key. Check your copy and try again.</string>
+    <string name="form_bad_recovery_key" tools:ignore="Typos">That is not a Recovery Key. It starts with FLR1-.</string>
+    <string name="form_no_recovery_key">This vault has no Recovery Key.</string>
+    <string name="form_not_this_vault">That Recovery Key does not open this vault.</string>
+
+    <!-- Biometric unlock (FIG-366) -->
+    <string name="settings_biometric">Biometric unlock</string>
+    <string name="settings_biometric_on">On</string>
+    <string name="settings_biometric_off">Off</string>
+    <string name="settings_biometric_unavailable">Unavailable</string>
+    <string name="biometric_title">Biometric unlock</string>
+    <string name="biometric_unavailable_title">Biometric unlock is unavailable</string>
+    <string name="biometric_unavailable_note">Set up a fingerprint in Android Settings. Face unlock is not used.</string>
+    <string name="biometric_note">It unlocks FigLock and AutoFill. You can always use your password.</string>
+
+    <!-- Forgot password: use the Recovery Key (FIG-371) -->
+    <string name="forgot_key_title">Your Recovery Key</string>
+    <string name="forgot_key_lead" tools:ignore="Typos">Type the Recovery Key you saved. It starts with FLR1-.</string>
+    <string name="forgot_key_field">Recovery Key</string>
+    <string name="forgot_key_check">Check Recovery Key</string>
+    <string name="forgot_checking">Checking the Recovery Key</string>
+    <string name="forgot_password_title">Choose a new password</string>
+    <string name="forgot_password_lead">You use it to open FigLock from now on. FigLock also makes a new Secret Key for you.</string>
+    <string name="forgot_working">Making your new Secret Key</string>
+    <string name="forgot_opening">Opening your vault</string>
+    <string name="forgot_finish">Open my vault</string>
+
+    <!-- AutoFill (FIG-185) -->
+    <string name="autofill_unlock_entry">Unlock FigLock</string>
+    <string name="autofill_unlock_entry_note">Fill your login</string>
+    <string name="autofill_unlock_title">Unlock FigLock to fill</string>
+    <string name="autofill_unlock_lead">Your password opens the vault for this one fill.</string>
+    <string name="autofill_unlock_action">Unlock</string>
+    <string name="autofill_cancel">Cancel</string>
+    <string name="autofill_choose_title">Choose a login</string>
+    <string name="autofill_choose_lead">FigLock fills only the one you pick.</string>
+    <string name="autofill_none_title">No login for this site</string>
+    <string name="autofill_none_lead">FigLock has no login saved for it. Add one in FigLock, with this site as its website.</string>
+    <string name="autofill_close">Close</string>
+    <string name="autofill_unavailable">FigLock could not open the vault. Try again from the app.</string>
 </resources>

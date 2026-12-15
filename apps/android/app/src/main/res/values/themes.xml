@@ -1,3 +1,9 @@
 <resources>
     <style name="Theme.FigLock" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- The autofill unlock screen is drawn over the app that asked, so the window around it stays clear. -->
+    <style name="Theme.FigLock.Autofill" parent="Theme.FigLock">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

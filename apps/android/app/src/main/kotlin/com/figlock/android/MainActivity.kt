@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
                     nicknames = app.deviceNicknames,
                     appSettings = app.appSettings,
                     quick = app.quickUnlock,
+                    live = app.liveVault,
                 )
             }
         }

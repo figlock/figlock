@@ -281,8 +281,8 @@ class SettingsFlowTest : AppFlowTest() {
         createVault(password)
         scenario!!.onActivity { it.model.gate = gate }
         openSettings()
-        click("Security")
-        waitForText("Off. Tap to turn on.")
+        click("Biometric unlock")
+        waitForText("Unlock with fingerprint")
         click("Unlock with fingerprint")
         waitForText("Enter your password once")
         typePassword("not the password")
@@ -310,7 +310,7 @@ class SettingsFlowTest : AppFlowTest() {
         createVault(password)
         scenario!!.onActivity { it.model.gate = gate }
         openSettings()
-        click("Security")
+        click("Biometric unlock")
         click("Unlock with fingerprint")
         typePassword(password)
         compose.onNode(hasText("Continue") and hasClickAction()).performClick()
@@ -333,7 +333,7 @@ class SettingsFlowTest : AppFlowTest() {
         createVault(password)
         scenario!!.onActivity { it.model.gate = gate }
         openSettings()
-        click("Security")
+        click("Biometric unlock")
         click("Unlock with fingerprint")
         typePassword(password)
         compose.onNode(hasText("Continue") and hasClickAction()).performClick()
@@ -379,13 +379,14 @@ class SettingsFlowTest : AppFlowTest() {
     }
 
     @Test
-    fun withNoStrongFingerprintTheRowSaysSoAndIsDisabled() {
+    fun withNoStrongFingerprintThePageSaysSoAndHasNoSwitch() {
         val gate = standInForSensor(FakeGate().also { it.enrolled = false })
         launch()
         createVault(password)
         scenario!!.onActivity { it.model.gate = gate }
         openSettings()
-        click("Security")
-        waitForText("Needs a fingerprint set up")
+        click("Biometric unlock")
+        waitForText("Biometric unlock is unavailable")
+        waitForText("Set up a fingerprint in Android Settings")
     }
 }

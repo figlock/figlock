@@ -24,15 +24,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
@@ -86,6 +90,9 @@ import uniffi.figlock_ffi.deleteRemotePhrase
 fun SettingsScreen(model: AppViewModel) {
     when (model.settingsPage) {
         SettingsPage.Security -> SecurityPage(model)
+        SettingsPage.Biometric -> BiometricPage(model)
+        SettingsPage.ChangePassword -> ChangePasswordPage(model)
+        SettingsPage.RecoveryKey -> RecoveryKeyPage(model)
         SettingsPage.Sync -> SyncPage(model)
         SettingsPage.Devices -> DevicesPage(model)
         SettingsPage.Health -> HealthPage(model)
@@ -125,6 +132,20 @@ private fun SettingsMain(model: AppViewModel) {
                     value = autoLockLabel(model.autoLock),
                     icon = Icons.Filled.Schedule,
                     onClick = { model.showDialog(SettingsDialog.AutoLock) },
+                )
+                RowDivider(SETTINGS_INDENT)
+                SettingsRow(
+                    title = stringResource(R.string.settings_biometric),
+                    value =
+                        stringResource(
+                            when {
+                                model.quickOn -> R.string.settings_biometric_on
+                                model.quickAvailable() -> R.string.settings_biometric_off
+                                else -> R.string.settings_biometric_unavailable
+                            },
+                        ),
+                    icon = Icons.Filled.Fingerprint,
+                    onClick = { model.showSettings(SettingsPage.Biometric) },
                 )
             }
             SectionTitle(stringResource(R.string.settings_section_vault))
@@ -300,7 +321,7 @@ internal fun SettingsRow(
 
 /** What the last action did, in words, at the top of a page. */
 @Composable
-private fun NoticeLine(model: AppViewModel) {
+internal fun NoticeLine(model: AppViewModel) {
     val notice = model.settingsNotice ?: return
     val (text, failed) =
         when (notice) {
@@ -330,26 +351,18 @@ private fun SecurityPage(model: AppViewModel) {
             }
         }
     val kitName = stringResource(R.string.security_kit_name)
-    if (model.quickAsking) QuickPasswordDialog(model)
     SettingsSubPage(model, stringResource(R.string.security_title)) {
         NoticeLine(model)
-        SectionHeader(stringResource(R.string.quick_section))
-        val available = model.quickAvailable()
-        SettingsRow(
-            title = stringResource(R.string.quick_row),
-            value =
-                stringResource(
-                    when {
-                        model.quickOn -> R.string.quick_row_on
-                        available -> R.string.quick_row_off
-                        else -> R.string.quick_row_unavailable
-                    },
-                ),
-            onClick = { if (model.quickOn) model.turnOffQuick() else model.askTurnOnQuick(true) },
-            enabled = model.quickOn || available,
-        )
-        Footnote(stringResource(R.string.quick_note))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SectionHeader(stringResource(R.string.security_password_section))
+        GroupCard {
+            SettingsRow(
+                title = stringResource(R.string.security_change_password),
+                value = null,
+                icon = Icons.Filled.LockReset,
+                onClick = { model.showSettings(SettingsPage.ChangePassword) },
+            )
+        }
+        Footnote(stringResource(R.string.security_change_password_note))
         SectionHeader(stringResource(R.string.security_secret_key))
         if (model.keepsSecretKey) {
             SecretKeyBox(model)
@@ -382,6 +395,27 @@ private fun SecurityPage(model: AppViewModel) {
         } else {
             Footnote(stringResource(R.string.security_not_kept))
         }
+        SectionHeader(stringResource(R.string.security_recovery_section))
+        val recoveryOn = model.hasRecoveryKey == true
+        GroupCard {
+            SettingsRow(
+                title =
+                    stringResource(
+                        if (recoveryOn) R.string.security_recovery_on else R.string.security_recovery_off,
+                    ),
+                value = if (recoveryOn) null else stringResource(R.string.security_recovery_off_note),
+                icon = Icons.Filled.GppMaybe,
+                onClick = null,
+            )
+            RowDivider(SETTINGS_INDENT)
+            SettingsRow(
+                title = stringResource(if (recoveryOn) R.string.recovery_replace else R.string.recovery_setup),
+                value = null,
+                icon = Icons.Filled.Autorenew,
+                onClick = { model.showSettings(SettingsPage.RecoveryKey) },
+            )
+        }
+        if (recoveryOn) Footnote(stringResource(R.string.security_recovery_on_note))
     }
 }
 
@@ -576,7 +610,7 @@ private fun deleteProblemRes(problem: DeleteProblem): Int =
 
 /** Turning fingerprint unlock on from Settings needs the password once, to make the unlock key. */
 @Composable
-private fun QuickPasswordDialog(model: AppViewModel) {
+internal fun QuickPasswordDialog(model: AppViewModel) {
     AlertDialog(
         onDismissRequest = { model.askTurnOnQuick(false) },
         title = { Text(stringResource(R.string.quick_ask_title)) },

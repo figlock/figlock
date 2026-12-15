@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.SignInFailure
+import com.figlock.android.autofill.LiveVault
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.Appearance
 import com.figlock.android.vault.AutoLock
@@ -23,12 +24,14 @@ import com.figlock.android.vault.DevicesModel
 import com.figlock.android.vault.EditException
 import com.figlock.android.vault.EditFailure
 import com.figlock.android.vault.ExportModel
+import com.figlock.android.vault.ForgotModel
 import com.figlock.android.vault.ImportModel
 import com.figlock.android.vault.ItemDraft
 import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.OpenException
 import com.figlock.android.vault.OpenFailure
 import com.figlock.android.vault.Pairing
+import com.figlock.android.vault.PasswordChangeModel
 import com.figlock.android.vault.PasswordHealthModel
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
@@ -38,6 +41,7 @@ import com.figlock.android.vault.QuickEnd
 import com.figlock.android.vault.QuickOn
 import com.figlock.android.vault.QuickOpen
 import com.figlock.android.vault.QuickUnlock
+import com.figlock.android.vault.RecoveryKeySettingsModel
 import com.figlock.android.vault.SecretReveal
 import com.figlock.android.vault.SyncProblem
 import com.figlock.android.vault.SyncResult
@@ -80,7 +84,19 @@ enum class Screen {
 }
 
 /** The pages of Settings. [Main] is the Settings tab; the others open from it. No page: the Vault tab. */
-enum class SettingsPage { Main, Security, Sync, Devices, Health, Import, Export, About }
+enum class SettingsPage {
+    Main,
+    Security,
+    Biometric,
+    ChangePassword,
+    RecoveryKey,
+    Sync,
+    Devices,
+    Health,
+    Import,
+    Export,
+    About,
+}
 
 /** A question over Settings: pick the appearance or the auto-lock time, or confirm removing the vault. */
 enum class SettingsDialog { Appearance, AutoLock, RemoveVault }
@@ -143,6 +159,7 @@ class AppViewModel(
     private val nicknames: DeviceNicknames = DeviceNicknames.InMemory(),
     private val breachService: BreachRangeFetcher = PwnedRangeService(),
     private val appSettings: AppSettings = AppSettings.InMemory(),
+    private val live: LiveVault = LiveVault(),
 ) : ViewModel() {
     var screen by mutableStateOf(Screen.Loading)
         private set
@@ -283,6 +300,16 @@ class AppViewModel(
     var hasRecoveryKey by mutableStateOf<Boolean?>(null)
         private set
 
+    /** Opening the vault with a Recovery Key from the Forgot password screen; null until the person starts it. */
+    var forgot by mutableStateOf<ForgotModel?>(null)
+        private set
+
+    /** Settings > Security > Change password and > Recovery Key: made when the page opens, dropped when it closes. */
+    var passwordChange by mutableStateOf<PasswordChangeModel?>(null)
+        private set
+    var recoveryKeySettings by mutableStateOf<RecoveryKeySettingsModel?>(null)
+        private set
+
     /** Counts the times the app came back to the screen, so a row that shows a system setting reads it again. */
     var resumes by mutableIntStateOf(0)
         private set
@@ -331,9 +358,20 @@ class AppViewModel(
         }
     }
 
+    /** Counts the changes made to [quickOn] by an action, so a slower read of the files cannot undo them. */
+    private var quickVersion = 0
+
+    private fun changeQuickOn(on: Boolean) {
+        quickVersion++
+        quickOn = on
+    }
+
     private suspend fun refreshQuick() {
+        val version = quickVersion
         val ids = withContext(worker) { vault.quickUnlockIds() }
-        quickOn = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
+        val on = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
+        // A change made while this read ran (quick unlock ended, turned off or on) is newer than what was read.
+        if (version == quickVersion) quickOn = on
     }
 
     private val password: String get() = passwordInput.text.toString()
@@ -555,6 +593,10 @@ class AppViewModel(
         importer = null
         exporter = null
         settingsDialog = null
+        dropCredentialModels()
+        if (page == SettingsPage.ChangePassword) openChangePassword()
+        if (page == SettingsPage.RecoveryKey) openRecoveryKey()
+        if (page == SettingsPage.Biometric) viewModelScope.launch { refreshQuick() }
         if (page == SettingsPage.Import) openImport()
         if (page == SettingsPage.Export) openExport()
         if (page == SettingsPage.Sync) loadAccount()
@@ -563,10 +605,62 @@ class AppViewModel(
         if (page == SettingsPage.Security) {
             viewModelScope.launch {
                 keepsSecretKey = withContext(worker) { vault.keepsSecretKey() }
+                hasRecoveryKey = withContext(worker) { vault.hasRecoveryKey() }
                 refreshQuick()
             }
         }
     }
+
+    private fun dropCredentialModels() {
+        passwordChange?.wipe()
+        passwordChange = null
+        recoveryKeySettings?.wipe()
+        recoveryKeySettings = null
+    }
+
+    private fun openChangePassword() {
+        val open = session ?: return
+        viewModelScope.launch {
+            val keeps = withContext(worker) { vault.keepsSecretKey() }
+            if (settingsPage == SettingsPage.ChangePassword) {
+                passwordChange = PasswordChangeModel(vault, open, keeps, worker)
+            }
+        }
+    }
+
+    private fun openRecoveryKey() {
+        val open = session ?: return
+        viewModelScope.launch {
+            val keeps = withContext(worker) { vault.keepsSecretKey() }
+            if (settingsPage == SettingsPage.RecoveryKey) {
+                recoveryKeySettings =
+                    RecoveryKeySettingsModel(
+                        vault,
+                        open,
+                        keeps,
+                        storage = ::storageLabel,
+                        today = ::todayText,
+                        worker = worker,
+                        onChanged = { requestSync() },
+                    )
+            }
+        }
+    }
+
+    /** The password was changed: ask Drive to carry the new `vault.json` to the other devices. */
+    fun passwordChanged() {
+        requestSync()
+        viewModelScope.launch { refreshQuick() }
+    }
+
+    private fun storageLabel(): String = if (sync.enabled) "Google Drive" else "This phone"
+
+    private fun todayText(): String =
+        java.time.Instant
+            .ofEpochMilli(clock())
+            .atZone(java.time.ZoneOffset.UTC)
+            .toLocalDate()
+            .toString()
 
     private fun openDevices() {
         val open = session ?: return
@@ -663,7 +757,15 @@ class AppViewModel(
 
     /** Back from a Settings page: a sub page returns to Settings, Settings returns to the Vault tab. */
     fun settingsBack() {
-        showSettings(if (settingsPage == SettingsPage.Main) null else SettingsPage.Main)
+        val inRecovery = recoveryKeySettings
+        if (settingsPage == SettingsPage.RecoveryKey && inRecovery?.back() == true) return
+        val parent =
+            when (settingsPage) {
+                SettingsPage.Main -> null
+                SettingsPage.ChangePassword, SettingsPage.RecoveryKey -> SettingsPage.Security
+                else -> SettingsPage.Main
+            }
+        showSettings(parent)
     }
 
     /** Ask for the typed confirmation before the Drive copy is deleted, or cancel it. */
@@ -719,13 +821,8 @@ class AppViewModel(
      * the Secret Key: write them only where the person chose.
      */
     suspend fun secretKeyPdf(): ByteArray? {
-        val created =
-            java.time.Instant
-                .ofEpochMilli(clock())
-                .atZone(java.time.ZoneOffset.UTC)
-                .toLocalDate()
-                .toString()
-        val storage = if (sync.enabled) "Google Drive" else "This phone"
+        val created = todayText()
+        val storage = storageLabel()
         return withContext(worker) { vault.secretKeyKit(storage, created) }
     }
 
@@ -888,6 +985,9 @@ class AppViewModel(
             }
 
             Screen.Forgot -> {
+                if (forgot?.back() == true) return
+                forgot?.wipe()
+                forgot = null
                 screen = Screen.Unlock
             }
 
@@ -902,8 +1002,25 @@ class AppViewModel(
         if (busy) return
         clearProblem()
         hasRecoveryKey = null
+        forgot = ForgotModel(vault, ::storageLabel, ::todayText, worker)
         screen = Screen.Forgot
         viewModelScope.launch { hasRecoveryKey = withContext(worker) { vault.hasRecoveryKey() } }
+    }
+
+    /**
+     * The Recovery Key opened the vault, a new password and Secret Key were chosen and the new key was saved and
+     * checked: the vault is open with them. Everything that belonged to the old credentials is gone.
+     */
+    fun recoveryFinished(opened: VaultSession) {
+        forgot = null
+        throttle = PasswordThrottle()
+        viewModelScope.launch {
+            withContext(worker) { throttleStore.save(throttle) }
+            needsSecretKey = false
+            refreshQuick()
+        }
+        clearSecrets()
+        openVault(opened)
     }
 
     /**
@@ -1038,7 +1155,7 @@ class AppViewModel(
                     } else if (opened.wrongCredentials()) {
                         // The key no longer opens the vault: the password or Secret Key changed somewhere else.
                         withContext(worker) { quick.turnOff(ids.first) }
-                        quickOn = false
+                        changeQuickOn(false)
                         quickEnded = QuickEnd.Damaged
                     } else {
                         problem = Problem.Unreadable
@@ -1047,7 +1164,7 @@ class AppViewModel(
 
                 is QuickOpen.Ended -> {
                     busy = false
-                    quickOn = false
+                    changeQuickOn(false)
                     quickEnded = result.why
                 }
 
@@ -1100,7 +1217,7 @@ class AppViewModel(
         val ids = vault.quickUnlockIds()
         if (quick == null || fingerprint == null || ids == null) return QuickOn.Failed
         val done = quick.turnOn(fingerprint, key, ids.first, ids.second)
-        quickOn = done == QuickOn.Done
+        changeQuickOn(done == QuickOn.Done)
         settingsNotice =
             when (done) {
                 QuickOn.Done -> SettingsNotice.QuickOn
@@ -1115,7 +1232,7 @@ class AppViewModel(
         val ids = vault.quickUnlockIds() ?: return
         viewModelScope.launch {
             withContext(worker) { quick?.turnOff(ids.first) }
-            quickOn = false
+            changeQuickOn(false)
             settingsNotice = SettingsNotice.QuickOff
         }
     }
@@ -1180,6 +1297,7 @@ class AppViewModel(
         session = opened
         val opening = VaultBrowser(opened, vault.log())
         browser = opening
+        live.browser = opening
         editor =
             vault.editor(opened) { path ->
                 opening.didWrite(path)
@@ -1320,6 +1438,7 @@ class AppViewModel(
         importer = null
         exporter = null
         settingsDialog = null
+        dropCredentialModels()
         systemScreenOpen = false
         keyReveal.hideAll()
         accountEmail = null
@@ -1366,6 +1485,7 @@ class AppViewModel(
         syncLine = SyncLine.None
         reloadJob?.cancel()
         reloadJob = null
+        live.browser = null
         session?.close()
         session = null
     }
