@@ -117,6 +117,8 @@ class PasswordHealthModel(
             val summary = withContext(worker) { session.healthReport(clock().toULong()) }
             checked = summary.checked.toInt()
             findings = summary.findings
+            hits = emptyList()
+            breaches = BreachState.NotChecked
             rows = HealthRows.merge(findings, hits)
             failed = false
         } catch (e: CancellationException) {
