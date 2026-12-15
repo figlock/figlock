@@ -13,6 +13,7 @@ import com.figlock.android.auth.SignInFailure
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.Appearance
 import com.figlock.android.vault.AutoLock
+import com.figlock.android.vault.BiometricGate
 import com.figlock.android.vault.BreachRangeFetcher
 import com.figlock.android.vault.ClipboardCopier
 import com.figlock.android.vault.DeleteProblem
@@ -33,6 +34,10 @@ import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
 import com.figlock.android.vault.PwnedRangeService
+import com.figlock.android.vault.QuickEnd
+import com.figlock.android.vault.QuickOn
+import com.figlock.android.vault.QuickOpen
+import com.figlock.android.vault.QuickUnlock
 import com.figlock.android.vault.SecretReveal
 import com.figlock.android.vault.SyncProblem
 import com.figlock.android.vault.SyncResult
@@ -49,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.figlock_ffi.UnlockKey
 import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.deleteRemoteConfirmed
 import uniffi.figlock_ffi.inviteCodeIsValid
@@ -80,7 +86,19 @@ enum class SettingsPage { Main, Security, Sync, Devices, Health, Import, Export,
 enum class SettingsDialog { Appearance, AutoLock, RemoveVault }
 
 /** A short confirmation shown at the top of a Settings page. */
-enum class SettingsNotice { SyncStopped, DriveCopyDeleted, KitSaved, KitFailed }
+enum class SettingsNotice {
+    SyncStopped,
+    DriveCopyDeleted,
+    KitSaved,
+    KitFailed,
+    QuickOn,
+    QuickOff,
+    QuickNotHardware,
+    QuickFailed,
+}
+
+/** What went wrong when Settings asked for the password to turn fingerprint unlock on. */
+enum class QuickProblem { WrongPassword, Paused }
 
 /** What went wrong, for the screen to say in words. */
 enum class Problem {
@@ -119,6 +137,7 @@ class AppViewModel(
     val copier: ClipboardCopier,
     private val drive: DriveAccess,
     private val sync: VaultSync,
+    private val quick: QuickUnlock? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     private val nicknames: DeviceNicknames = DeviceNicknames.InMemory(),
@@ -210,6 +229,31 @@ class AppViewModel(
     var keepsSecretKey by mutableStateOf(false)
         private set
 
+    /** The system fingerprint prompt of the visible activity; null while there is none. */
+    var gate: BiometricGate? = null
+
+    /** Fingerprint unlock is on for this vault on this phone. */
+    var quickOn by mutableStateOf(false)
+        private set
+
+    /** After a password unlock: ask whether to turn fingerprint unlock on. The key waits in [pendingKey]. */
+    var quickOffer by mutableStateOf(false)
+        private set
+
+    /** Why fingerprint unlock turned itself off, shown once on the unlock screen. */
+    var quickEnded by mutableStateOf<QuickEnd?>(null)
+        private set
+
+    /** Settings asked to turn it on and wants the password; the typed text and what went wrong. */
+    var quickAsking by mutableStateOf(false)
+        private set
+    var quickAskBusy by mutableStateOf(false)
+        private set
+    var quickAskProblem by mutableStateOf<QuickProblem?>(null)
+        private set
+    val quickPasswordInput = TextFieldState()
+    private var pendingKey: UnlockKey? = null
+
     /** The Secret Key on the Security page: masked, shown for 10 seconds on request, then masked again. */
     val keyReveal = SecretReveal({ vault.keptSecretKey() })
 
@@ -279,11 +323,17 @@ class AppViewModel(
             if (ready) {
                 throttle = withContext(worker) { throttleStore.load() }
                 needsSecretKey = !withContext(worker) { vault.keepsSecretKey() }
+                refreshQuick()
                 screen = Screen.Unlock
             } else {
                 screen = Screen.Welcome
             }
         }
+    }
+
+    private suspend fun refreshQuick() {
+        val ids = withContext(worker) { vault.quickUnlockIds() }
+        quickOn = ids != null && withContext(worker) { quick?.isOn(ids.first) == true }
     }
 
     private val password: String get() = passwordInput.text.toString()
@@ -511,7 +561,10 @@ class AppViewModel(
         if (page == SettingsPage.Devices) openDevices()
         if (page == SettingsPage.Health) openHealth()
         if (page == SettingsPage.Security) {
-            viewModelScope.launch { keepsSecretKey = withContext(worker) { vault.keepsSecretKey() } }
+            viewModelScope.launch {
+                keepsSecretKey = withContext(worker) { vault.keepsSecretKey() }
+                refreshQuick()
+            }
         }
     }
 
@@ -949,7 +1002,7 @@ class AppViewModel(
         clearProblem()
         viewModelScope.launch {
             val typed = typedSecretKey.trim().takeIf { it.isNotEmpty() }
-            val result = withContext(worker) { runCatching { vault.unlock(password, typed) } }
+            val result = withContext(worker) { runCatching { vault.unlockKeeping(password, typed) } }
             busy = false
             val opened = result.getOrNull()
             if (opened == null) {
@@ -958,8 +1011,149 @@ class AppViewModel(
                 throttle = throttle.recordSuccess()
                 withContext(worker) { throttleStore.save(throttle) }
                 clearSecrets()
-                openVault(opened)
+                openVault(opened.session)
+                offerQuickUnlock(opened.key)
             }
+        }
+    }
+
+    /** Ask for the fingerprint and open the vault with it. Starts by itself on the unlock screen. */
+    fun quickUnlock() {
+        val fingerprint = gate
+        val ids = vault.quickUnlockIds()
+        if (busy || !quickOn || fingerprint == null || ids == null || quick == null) return
+        busy = true
+        clearProblem()
+        viewModelScope.launch {
+            val result = quick.open(fingerprint, ids.first, ids.second)
+            when (result) {
+                is QuickOpen.Opened -> {
+                    val opened = withContext(worker) { runCatching { vault.unlockWith(result.key) } }
+                    result.key.close()
+                    busy = false
+                    val session = opened.getOrNull()
+                    if (session != null) {
+                        clearSecrets()
+                        openVault(session)
+                    } else if (opened.wrongCredentials()) {
+                        // The key no longer opens the vault: the password or Secret Key changed somewhere else.
+                        withContext(worker) { quick.turnOff(ids.first) }
+                        quickOn = false
+                        quickEnded = QuickEnd.Damaged
+                    } else {
+                        problem = Problem.Unreadable
+                    }
+                }
+
+                is QuickOpen.Ended -> {
+                    busy = false
+                    quickOn = false
+                    quickEnded = result.why
+                }
+
+                QuickOpen.Cancelled, QuickOpen.NotOn -> {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    private fun Result<VaultSession>.wrongCredentials() =
+        (exceptionOrNull() as? UnlockException)?.failure == UnlockFailure.WrongCredentials
+
+    fun clearQuickEnded() {
+        quickEnded = null
+    }
+
+    /** True when this phone can do fingerprint unlock at all (a strong biometric is enrolled). */
+    fun quickAvailable(): Boolean = quick != null && gate?.available() == true
+
+    private fun offerQuickUnlock(key: UnlockKey) {
+        val ids = vault.quickUnlockIds()
+        if (quick == null || ids == null || quickOn || !quickAvailable() || quick.declined(ids.first)) {
+            key.close()
+            return
+        }
+        pendingKey = key
+        quickOffer = true
+    }
+
+    fun answerQuickOffer(accept: Boolean) {
+        val key = pendingKey
+        pendingKey = null
+        quickOffer = false
+        if (key == null) return
+        val ids = vault.quickUnlockIds()
+        if (!accept) {
+            key.close()
+            if (ids != null) viewModelScope.launch { withContext(worker) { quick?.decline(ids.first) } }
+            return
+        }
+        viewModelScope.launch {
+            turnOnQuick(key)
+            key.close()
+        }
+    }
+
+    private suspend fun turnOnQuick(key: UnlockKey): QuickOn {
+        val fingerprint = gate
+        val ids = vault.quickUnlockIds()
+        if (quick == null || fingerprint == null || ids == null) return QuickOn.Failed
+        val done = quick.turnOn(fingerprint, key, ids.first, ids.second)
+        quickOn = done == QuickOn.Done
+        settingsNotice =
+            when (done) {
+                QuickOn.Done -> SettingsNotice.QuickOn
+                QuickOn.NotHardware -> SettingsNotice.QuickNotHardware
+                QuickOn.Failed -> SettingsNotice.QuickFailed
+                QuickOn.Cancelled -> null
+            }
+        return done
+    }
+
+    fun turnOffQuick() {
+        val ids = vault.quickUnlockIds() ?: return
+        viewModelScope.launch {
+            withContext(worker) { quick?.turnOff(ids.first) }
+            quickOn = false
+            settingsNotice = SettingsNotice.QuickOff
+        }
+    }
+
+    /** Settings: turning it on needs the password once, to make the unlock key. */
+    fun askTurnOnQuick(ask: Boolean) {
+        quickAsking = ask
+        quickAskProblem = null
+        quickPasswordInput.clearText()
+    }
+
+    fun confirmTurnOnQuick() {
+        val typed = quickPasswordInput.text.toString()
+        if (quickAskBusy || typed.isEmpty()) return
+        val now = clock()
+        if (throttle.isPaused(now)) {
+            quickAskProblem = QuickProblem.Paused
+            return
+        }
+        quickAskBusy = true
+        quickAskProblem = null
+        viewModelScope.launch {
+            val result = withContext(worker) { runCatching { vault.unlockKeeping(typed, null) } }
+            val unlocked = result.getOrNull()
+            if (unlocked == null) {
+                throttle = throttle.recordFailure(clock())
+                withContext(worker) { throttleStore.save(throttle) }
+                quickAskProblem = QuickProblem.WrongPassword
+            } else {
+                unlocked.session.close()
+                throttle = throttle.recordSuccess()
+                withContext(worker) { throttleStore.save(throttle) }
+                quickPasswordInput.clearText()
+                quickAsking = false
+                turnOnQuick(unlocked.key)
+                unlocked.key.close()
+            }
+            quickAskBusy = false
         }
     }
 
@@ -1133,6 +1327,11 @@ class AppViewModel(
         deleteDriveProblem = null
         deleteDriveBusy = false
         keepsSecretKey = false
+        quickOffer = false
+        quickAsking = false
+        quickPasswordInput.clearText()
+        pendingKey?.close()
+        pendingKey = null
         editor = null
         closeItem()
         copier.clearNow()
@@ -1141,7 +1340,10 @@ class AppViewModel(
         clearSecrets()
         needsSecretKey = false
         screen = Screen.Unlock
-        if (askAgain) viewModelScope.launch { needsSecretKey = !withContext(worker) { vault.keepsSecretKey() } }
+        viewModelScope.launch {
+            if (askAgain) needsSecretKey = !withContext(worker) { vault.keepsSecretKey() }
+            refreshQuick()
+        }
     }
 
     fun clearProblem() {
@@ -1173,6 +1375,8 @@ class AppViewModel(
         copier.clearNow()
         closeSession()
         pending = null
+        pendingKey?.close()
+        pendingKey = null
     }
 }
 

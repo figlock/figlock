@@ -517,4 +517,30 @@
     <string name="export_failed">The export could not be made. Try again.</string>
     <string name="export_saved">Saved. The file holds names, usernames, websites and notes.</string>
     <string name="export_saved_secrets">Saved. The file holds your secrets in plain text. Delete it when you are done with it.</string>
+
+    <!-- Fingerprint unlock (FIG-182) -->
+    <string name="quick_section">Unlock</string>
+    <string name="quick_row">Unlock with fingerprint</string>
+    <string name="quick_row_on">On. Your fingerprint opens the vault.</string>
+    <string name="quick_row_off">Off. Tap to turn on.</string>
+    <string name="quick_row_unavailable">Needs a fingerprint set up in your phone settings. Face unlock is not used.</string>
+    <string name="quick_note">Your password always works. A new fingerprint added to this phone turns this off until you unlock with your password.</string>
+    <string name="quick_on_done">Fingerprint unlock is on.</string>
+    <string name="quick_off_done">Fingerprint unlock is off.</string>
+    <string name="quick_not_hardware">This phone cannot keep the key in secure hardware, so fingerprint unlock stays off.</string>
+    <string name="quick_failed">Could not turn on fingerprint unlock. Try again.</string>
+    <string name="quick_ask_title">Turn on fingerprint unlock</string>
+    <string name="quick_ask_explain">Enter your password once. Then touch the sensor to finish.</string>
+    <string name="quick_ask_confirm">Continue</string>
+    <string name="quick_offer_title">Unlock with your fingerprint?</string>
+    <string name="quick_offer_body">Next time, touch the sensor instead of typing your password. Your password still works, and you can turn this off in Settings.</string>
+    <string name="quick_offer_yes">Turn on</string>
+    <string name="quick_offer_no">Not now</string>
+    <string name="quick_unlock_action">Unlock with fingerprint</string>
+    <string name="quick_prompt_title">Unlock FigLock</string>
+    <string name="quick_prompt_subtitle">Touch the fingerprint sensor</string>
+    <string name="quick_prompt_password">Use password</string>
+    <string name="quick_ended_biometrics">A fingerprint was added to this phone, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
+    <string name="quick_ended_failures">Too many wrong fingers, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
+    <string name="quick_ended_damaged">Fingerprint unlock no longer works, for example after a password change. Unlock with your password to turn it on again.</string>
 </resources>

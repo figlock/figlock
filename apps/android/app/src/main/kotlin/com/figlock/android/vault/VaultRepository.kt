@@ -10,6 +10,7 @@ import uniffi.figlock_ffi.StoreFailure
 import uniffi.figlock_ffi.SyncEngine
 import uniffi.figlock_ffi.SyncFailure
 import uniffi.figlock_ffi.SyncStateStore
+import uniffi.figlock_ffi.UnlockKey
 import uniffi.figlock_ffi.VaultIdentity
 import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.createVault
@@ -32,6 +33,12 @@ sealed interface VaultStatus {
         val vaultId: String,
     ) : VaultStatus
 }
+
+/** An open vault and the unlock key that opened it. */
+class Unlocked(
+    val session: VaultSession,
+    val key: UnlockKey,
+)
 
 /** Why an unlock did not open the vault. */
 enum class UnlockFailure {
@@ -106,6 +113,8 @@ class VaultRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     /** The Argon2id cost for a new vault. Tests pass the core's minimum; the app uses the real profile. */
     private val kdf: () -> KdfSettings = ::defaultKdfSettings,
+    /** Fingerprint unlock files, dropped with the keys when the vault goes. Null in tests that do not use it. */
+    private val quick: QuickUnlock? = null,
 ) {
     fun status(): VaultStatus {
         val json = runCatching { openStore().get(VAULT_JSON) }.getOrNull() ?: return VaultStatus.NoVault
@@ -207,39 +216,92 @@ class VaultRepository(
         password: String,
         typedSecretKey: String? = null,
     ): VaultSession {
+        val unlocked = unlockKeeping(password, typedSecretKey)
+        unlocked.key.close()
+        return unlocked.session
+    }
+
+    /** [unlock] that also hands back the unlock key, for the offer to turn quick unlock on. The caller closes it. */
+    fun unlockKeeping(
+        password: String,
+        typedSecretKey: String? = null,
+    ): Unlocked {
         val ready = status() as? VaultStatus.Ready ?: throw UnlockException(UnlockFailure.NotSetUp)
-        val keys = keeper.deviceKeys(ready.vaultId) ?: throw UnlockException(UnlockFailure.NotSetUp)
         val secretKey =
             typedSecretKey?.takeIf { it.isNotEmpty() } ?: keeper.secretKey(ready.vaultId)
                 ?: throw UnlockException(UnlockFailure.WrongCredentials)
-        val store = openStore()
-        val (vaultJson, records) =
+        val (vaultJson, _) = readVault()
+        val key =
             try {
-                store.get(VAULT_JSON) to
-                    store.list(DEVICES).mapNotNull { runCatching { store.get(it.path) }.getOrNull() }
-            } catch (_: StoreFailure) {
-                throw UnlockException(UnlockFailure.Unreadable)
-            }
-        val outcome =
-            try {
-                val key = deriveUnlockKey(vaultJson, password, secretKey)
-                unlockVaultWithKey(vaultJson, key, keys, deviceName, records, clock().toULong())
+                deriveUnlockKey(vaultJson, password, secretKey)
             } catch (_: FigLockException) {
                 throw UnlockException(UnlockFailure.WrongCredentials)
             }
-        // Both are best effort: the vault is open either way, and the next unlock tries again.
-        outcome.newDeviceRecord?.let {
+        val session =
             try {
-                store.putNew("$DEVICES${keys.deviceId()}.json", it)
+                open(ready.vaultId, key)
+            } catch (failure: UnlockException) {
+                key.close()
+                throw failure
+            }
+        if (!typedSecretKey.isNullOrEmpty()) {
+            try {
+                keeper.keep(secretKey, ready.vaultId)
             } catch (
                 _: Exception,
             ) {
             }
         }
-        if (!typedSecretKey.isNullOrEmpty()) {
+        return Unlocked(session, key)
+    }
+
+    /** Open the vault with the unlock key quick unlock gave back. Call from a background thread. */
+    fun unlockWith(key: UnlockKey): VaultSession {
+        val ready = status() as? VaultStatus.Ready ?: throw UnlockException(UnlockFailure.NotSetUp)
+        return open(ready.vaultId, key)
+    }
+
+    /** The id of the vault and of this phone in it, for the quick unlock files; null before there is a vault. */
+    fun quickUnlockIds(): Pair<String, String>? {
+        val ready = status() as? VaultStatus.Ready ?: return null
+        val device = keeper.deviceKeys(ready.vaultId)?.deviceId() ?: return null
+        return ready.vaultId to device
+    }
+
+    private fun forgetKeys() {
+        keeper.removeEverything()
+        quick?.clear()
+    }
+
+    private fun readVault(): Pair<ByteArray, List<ByteArray>> {
+        val store = openStore()
+        return try {
+            store.get(VAULT_JSON) to
+                store.list(DEVICES).mapNotNull { runCatching { store.get(it.path) }.getOrNull() }
+        } catch (_: StoreFailure) {
+            throw UnlockException(UnlockFailure.Unreadable)
+        }
+    }
+
+    private fun open(
+        vaultId: String,
+        key: UnlockKey,
+    ): VaultSession {
+        val keys = keeper.deviceKeys(vaultId) ?: throw UnlockException(UnlockFailure.NotSetUp)
+        val (vaultJson, records) = readVault()
+        val outcome =
             try {
-                keeper.keep(secretKey, ready.vaultId)
-            } catch (_: Exception) {
+                unlockVaultWithKey(vaultJson, key, keys, deviceName, records, clock().toULong())
+            } catch (_: FigLockException) {
+                throw UnlockException(UnlockFailure.WrongCredentials)
+            }
+        // Best effort: the vault is open either way, and the next unlock tries again.
+        outcome.newDeviceRecord?.let {
+            try {
+                openStore().putNew("$DEVICES${keys.deviceId()}.json", it)
+            } catch (
+                _: Exception,
+            ) {
             }
         }
         return outcome.session
@@ -319,7 +381,7 @@ class VaultRepository(
             throw failure as? OpenException ?: OpenException(OpenFailure.Failed)
         } finally {
             if (!stored) {
-                keeper.removeEverything()
+                forgetKeys()
                 folder.deleteRecursively()
             }
         }
@@ -377,7 +439,7 @@ class VaultRepository(
             }
         } finally {
             if (!stored) {
-                keeper.removeEverything()
+                forgetKeys()
                 folder.deleteRecursively()
             }
         }
@@ -385,7 +447,7 @@ class VaultRepository(
 
     /** Remove the vault and this phone's keys for it (sign out of the vault, or an undone onboarding). */
     fun remove() {
-        keeper.removeEverything()
+        forgetKeys()
         folder.deleteRecursively()
     }
 

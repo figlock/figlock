@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.figlock.android.theme.FigLockTheme
+import com.figlock.android.ui.ActivityBiometricGate
 import com.figlock.android.ui.AppRoot
 import com.figlock.android.ui.AppViewModel
 import com.figlock.android.vault.Appearance
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
                     app.sync,
                     nicknames = app.deviceNicknames,
                     appSettings = app.appSettings,
+                    quick = app.quickUnlock,
                 )
             }
         }
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        model.gate = ActivityBiometricGate(this)
         setContent {
             val dark =
                 when (model.appearance) {
@@ -73,5 +76,10 @@ class MainActivity : ComponentActivity() {
     private companion object {
         val LIGHT_SCRIM = Color.argb(0xe6, 0xff, 0xff, 0xff)
         val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+    }
+
+    override fun onDestroy() {
+        model.gate = null
+        super.onDestroy()
     }
 }

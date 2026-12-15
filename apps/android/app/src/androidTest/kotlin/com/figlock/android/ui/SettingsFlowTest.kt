@@ -17,7 +17,10 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.figlock.android.FolderDrive
 import com.figlock.android.auth.KeystoreSealer
+import com.figlock.android.vault.BiometricGate
+import com.figlock.android.vault.GateResult
 import com.figlock.android.vault.KeyKeeper
+import com.figlock.android.vault.QuickUnlock
 import com.figlock.android.vault.VaultStatus
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +32,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import uniffi.figlock_ffi.deleteRemotePhrase
 import java.io.File
+import javax.crypto.Cipher
 
 /** The Settings tab, the Security and Sync pages, through the real activity and the real core. */
 class SettingsFlowTest : AppFlowTest() {
@@ -40,7 +44,27 @@ class SettingsFlowTest : AppFlowTest() {
     @After
     fun dropTheStandIn() {
         app.overrideDrive(null)
+        app.overrideQuickUnlock(null)
     }
+
+    /** Fingerprint unlock with a key that needs no sensor, and a prompt that approves unless told otherwise. */
+    private class FakeGate(
+        var next: () -> GateResult? = { null },
+    ) : BiometricGate {
+        var enrolled = true
+
+        override fun available() = enrolled
+
+        override suspend fun authenticate(cipher: Cipher): GateResult = next() ?: GateResult.Passed(cipher)
+    }
+
+    private fun standInForSensor(gate: FakeGate = FakeGate()): FakeGate {
+        app.overrideQuickUnlock(QuickUnlock(File(temp.root, "quick"), "figlock-quick-ui-test", authRequired = false))
+        return gate
+    }
+
+    private fun typePassword(text: String) =
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput(text)
 
     private fun standInForDrive(signedIn: Boolean = true) =
         FolderDrive(driveFolder, File(temp.root, "state.properties"), signedIn).also { app.overrideDrive(it) }
@@ -248,5 +272,120 @@ class SettingsFlowTest : AppFlowTest() {
         click("Keep this vault in Google Drive")
         waitForText("ada@example.test - ")
         assertFalse(shown("Signed in as"))
+    }
+
+    @Test
+    fun fingerprintUnlockTurnsOnFromSecurityAfterThePasswordAndOpensTheVaultAfterALock() {
+        val gate = standInForSensor()
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        openSettings()
+        click("Security")
+        waitForText("Off. Tap to turn on.")
+        click("Unlock with fingerprint")
+        waitForText("Enter your password once")
+        typePassword("not the password")
+        compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+        waitForText("is not right")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextClearance()
+        typePassword(password)
+        compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+        waitForText("Fingerprint unlock is on.")
+        assertTrue(model().quickOn)
+
+        back()
+        waitForText("This vault")
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(15_000) { model().screen == Screen.Unlock }
+        // No password typed: the prompt starts by itself and opens the vault.
+        compose.waitUntil(30_000) { model().screen == Screen.Home }
+        assertTrue(model().openSession != null)
+    }
+
+    @Test
+    fun aSensorLockoutEndsFingerprintUnlockSaysWhyAndThePasswordStillOpens() {
+        val gate = standInForSensor()
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        openSettings()
+        click("Security")
+        click("Unlock with fingerprint")
+        typePassword(password)
+        compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+        waitForText("Fingerprint unlock is on.")
+        back()
+        waitForText("This vault")
+        gate.next = { GateResult.LockedOut }
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
+        waitForText("Too many wrong fingers")
+        assertFalse(model().quickOn)
+        compose.onNode(hasSetTextAction()).performTextInput(password)
+        click("Unlock")
+        compose.waitUntil(30_000) { model().screen == Screen.Home }
+    }
+
+    @Test
+    fun anUnreadableVaultDuringFingerprintUnlockKeepsItOnSoTheNextTryCanWork() {
+        val gate = standInForSensor()
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        openSettings()
+        click("Security")
+        click("Unlock with fingerprint")
+        typePassword(password)
+        compose.onNode(hasText("Continue") and hasClickAction()).performClick()
+        waitForText("Fingerprint unlock is on.")
+        back()
+        waitForText("This vault")
+        val vaultJson = File(app.filesDir, "vault/vault.json")
+        val aside = File(temp.root, "vault.json.aside")
+        gate.next = {
+            vaultJson.renameTo(aside)
+            gate.next = { null }
+            null
+        }
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(30_000) { model().problem == Problem.Unreadable }
+        assertTrue(model().quickOn)
+        assertNull(model().quickEnded)
+        aside.renameTo(vaultJson)
+        scenario!!.onActivity { it.model.quickUnlock() }
+        compose.waitUntil(30_000) { model().screen == Screen.Home }
+    }
+
+    @Test
+    fun theOfferAfterAPasswordUnlockIsAnsweredOnceAndNotNaggedAgain() {
+        val gate = standInForSensor()
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        scenario!!.onActivity { it.model.lock() }
+        compose.waitUntil(15_000) { model().screen == Screen.Unlock }
+        compose.onNode(hasSetTextAction()).performTextInput(password)
+        click("Unlock")
+        waitForText("Unlock with your fingerprint?")
+        click("Not now")
+        compose.waitUntil(15_000) { !shown("Unlock with your fingerprint?") }
+        assertFalse(model().quickOn)
+        scenario!!.onActivity { it.model.lock() }
+        compose.waitUntil(15_000) { model().screen == Screen.Unlock }
+        compose.onNode(hasSetTextAction()).performTextInput(password)
+        click("Unlock")
+        compose.waitUntil(30_000) { model().screen == Screen.Home }
+        assertFalse("not asked again after Not now", shown("Unlock with your fingerprint?"))
+    }
+
+    @Test
+    fun withNoStrongFingerprintTheRowSaysSoAndIsDisabled() {
+        val gate = standInForSensor(FakeGate().also { it.enrolled = false })
+        launch()
+        createVault(password)
+        scenario!!.onActivity { it.model.gate = gate }
+        openSettings()
+        click("Security")
+        waitForText("Needs a fingerprint set up")
     }
 }
