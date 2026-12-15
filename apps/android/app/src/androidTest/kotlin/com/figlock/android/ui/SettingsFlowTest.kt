@@ -296,7 +296,7 @@ class SettingsFlowTest : AppFlowTest() {
 
         back()
         waitForText("This vault")
-        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         // No password typed: the prompt starts by itself and opens the vault.
         compose.waitUntil(30_000) { model().screen == Screen.Home }
@@ -318,7 +318,7 @@ class SettingsFlowTest : AppFlowTest() {
         back()
         waitForText("This vault")
         gate.next = { GateResult.LockedOut }
-        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
         waitForText("Too many wrong fingers")
         assertFalse(model().quickOn)
         compose.onNode(hasSetTextAction()).performTextInput(password)
@@ -347,7 +347,7 @@ class SettingsFlowTest : AppFlowTest() {
             gate.next = { null }
             null
         }
-        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(30_000) { model().problem == Problem.Unreadable }
         assertTrue(model().quickOn)
         assertNull(model().quickEnded)
