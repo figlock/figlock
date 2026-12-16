@@ -106,6 +106,7 @@ fun SettingsScreen(model: AppViewModel) {
 
 @Composable
 private fun SettingsMain(model: AppViewModel) {
+    val autofillOn = rememberAutofillOn(model)
     TabbedPage(model, inSettings = true, title = stringResource(R.string.settings_title)) {
         Column(
             modifier =
@@ -115,9 +116,11 @@ private fun SettingsMain(model: AppViewModel) {
                     .padding(horizontal = FLSpace.s4)
                     .padding(bottom = FLSpace.s6),
         ) {
-            SectionTitle(stringResource(R.string.settings_section_autofill))
-            GroupCard { AutofillRow(model) }
-            Footnote(stringResource(R.string.settings_autofill_note))
+            if (!autofillOn) {
+                SectionTitle(stringResource(R.string.settings_section_autofill))
+                GroupCard { AutofillRow(model) }
+                Footnote(stringResource(R.string.settings_autofill_note))
+            }
             SectionTitle(stringResource(R.string.settings_section_general))
             GroupCard {
                 SettingsRow(
@@ -497,7 +500,7 @@ private fun SyncPage(model: AppViewModel) {
             }
         }
         Footnote(stringResource(R.string.sync_drive_footnote))
-        if (model.driveConfigured) {
+        if (model.driveConfigured && (model.syncEnabled || model.accountEmail != null)) {
             SectionHeader(stringResource(R.string.sync_section_delete))
             GroupCard {
                 SettingsRow(

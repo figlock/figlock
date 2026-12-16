@@ -164,6 +164,9 @@ class AppViewModel(
     var screen by mutableStateOf(Screen.Loading)
         private set
     var busy by mutableStateOf(false)
+
+    /** True while the system fingerprint prompt is up, before any unlocking work starts. */
+    private var quickPrompting = false
         private set
     var problem by mutableStateOf<Problem?>(null)
         private set
@@ -1138,13 +1141,16 @@ class AppViewModel(
     fun quickUnlock() {
         val fingerprint = gate
         val ids = vault.quickUnlockIds()
-        if (busy || !quickOn || fingerprint == null || ids == null || quick == null) return
-        busy = true
+        if (busy || quickPrompting || !quickOn || fingerprint == null || ids == null || quick == null) return
+        // The system fingerprint prompt is showing, not an unlock: busy (the "Unlocking" row) starts once it opens.
+        quickPrompting = true
         clearProblem()
         viewModelScope.launch {
             val result = quick.open(fingerprint, ids.first, ids.second)
+            quickPrompting = false
             when (result) {
                 is QuickOpen.Opened -> {
+                    busy = true
                     val opened = withContext(worker) { runCatching { vault.unlockWith(result.key) } }
                     result.key.close()
                     busy = false
