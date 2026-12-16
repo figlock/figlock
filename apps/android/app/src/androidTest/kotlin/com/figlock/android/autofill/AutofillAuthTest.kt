@@ -2,7 +2,6 @@ package com.figlock.android.autofill
 
 import android.app.Activity
 import android.service.autofill.Dataset
-import android.service.autofill.FillResponse
 import android.view.View
 import android.view.autofill.AutofillManager
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -140,7 +139,7 @@ class AutofillAuthTest {
     }
 
     @Test
-    fun aLockedVaultAsksForThePasswordThenAnswersWithOneFillResponse() {
+    fun aLockedVaultAsksForThePasswordThenAnswersWithOneDataset() {
         launch()
         waitForText("Unlock FigLock to fill")
         // A wrong password opens nothing.
@@ -155,7 +154,7 @@ class AutofillAuthTest {
         val reply =
             result.resultData.getParcelableExtra(
                 AutofillManager.EXTRA_AUTHENTICATION_RESULT,
-                FillResponse::class.java,
+                Dataset::class.java,
             )
         assertNotNull(reply)
         assertTrue(app.liveVault.browser == null)

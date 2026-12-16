@@ -71,7 +71,11 @@ class FigLockAutofillService : AutofillService() {
         callback.onSuccess()
     }
 
-    /** The vault is locked: one entry that opens the unlock screen, which fills and returns the answer. */
+    /**
+     * The vault is locked: one entry that opens the unlock screen, which fills and returns the answer. It is a dataset
+     * with its own authentication, not a response-level one: the system fills the dataset the screen returns at once,
+     * where a returned response would only list datasets again and show nothing when they carry no presentation.
+     */
     private fun lockedResponse(
         form: LoginForm,
         target: FillTarget,
@@ -79,11 +83,11 @@ class FigLockAutofillService : AutofillService() {
         val view = RemoteViews(packageName, R.layout.autofill_item)
         view.setTextViewText(R.id.autofill_title, getString(R.string.autofill_unlock_entry))
         view.setTextViewText(R.id.autofill_subtitle, getString(R.string.autofill_unlock_entry_note))
-        val intent = AutofillAuthActivity.pending(this, form, target, itemId = null)
-        return FillResponse
-            .Builder()
-            .setAuthentication(form.ids.toTypedArray(), intent.intentSender, view)
-            .build()
+        val dataset = Dataset.Builder(view)
+        // The values are not the real ones: the unlock screen returns the login that replaces them.
+        for (id in form.ids) dataset.setValue(id, null)
+        dataset.setAuthentication(AutofillAuthActivity.pending(this, form, target, itemId = null).intentSender)
+        return FillResponse.Builder().addDataset(dataset.build()).build()
     }
 
     /** The vault is open: one entry per matching login, each opening the fill for that login only. */

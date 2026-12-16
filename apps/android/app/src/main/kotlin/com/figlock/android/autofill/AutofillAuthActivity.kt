@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.service.autofill.Dataset
-import android.service.autofill.FillResponse
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
@@ -249,12 +248,11 @@ class AutofillAuthActivity : ComponentActivity() {
         val dataset = Dataset.Builder()
         usernameId?.let { dataset.setValue(it, AutofillValue.forText(item.fields["username"].orEmpty())) }
         passwordId?.let { dataset.setValue(it, AutofillValue.forText(secret)) }
-        val built = dataset.build()
-        val reply: Any =
-            if (itemId != null) built else FillResponse.Builder().addDataset(built).build()
+        // Both suggestions (a login of an open vault, and "Unlock FigLock") are datasets with their own authentication,
+        // so the answer is always the one dataset the system fills at once.
         setResult(
             RESULT_OK,
-            Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, reply as android.os.Parcelable),
+            Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset.build()),
         )
         finish()
         return true
