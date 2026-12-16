@@ -335,7 +335,7 @@ class SettingsFlowTest : AppFlowTest() {
         waitForText("This vault")
         gate.next = { GateResult.LockedOut }
         compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
-        waitForText("Too many wrong fingers")
+        waitForText("Fingerprint failed too often")
         assertFalse(model().quickOn)
         compose.onNode(hasSetTextAction()).performTextInput(password)
         click("Unlock")
