@@ -126,7 +126,7 @@ class CredentialFlowTest : AppFlowTest() {
         waitForText("Your Recovery Key. It opens your vault")
         val code = flow.code()!!
         assertTrue(code.startsWith("FLR1-"))
-        tap("I saved it")
+        tap("I saved it, continue")
         waitForText("Last two groups of the Recovery Key")
         // A wrong check does not go on.
         onUi { flow.typedTail = "AAAA-AAAA" }
