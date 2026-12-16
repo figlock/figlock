@@ -216,14 +216,20 @@ internal fun SwitchRow(
     }
 }
 
-/** The AutoFill row: its switch shows whether FigLock is the phone's autofill service and opens the phone's setting. */
+/** Whether FigLock is the phone's autofill service; re-read each time the app resumes. */
+@Composable
+internal fun rememberAutofillOn(model: AppViewModel): Boolean {
+    val context = LocalContext.current
+    return remember(model.resumes) {
+        context.getSystemService(AutofillManager::class.java)?.hasEnabledAutofillServices() == true
+    }
+}
+
+/** The AutoFill row, shown only while FigLock is not the phone's autofill service: it opens the phone's setting. */
 @Composable
 internal fun AutofillRow(model: AppViewModel) {
     val context = LocalContext.current
-    val on =
-        remember(model.resumes) {
-            context.getSystemService(AutofillManager::class.java)?.hasEnabledAutofillServices() == true
-        }
+    val on = rememberAutofillOn(model)
     SwitchRow(
         title = stringResource(R.string.autofill_row),
         checked = on,

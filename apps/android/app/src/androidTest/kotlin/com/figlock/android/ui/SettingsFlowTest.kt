@@ -67,7 +67,12 @@ class SettingsFlowTest : AppFlowTest() {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput(text)
 
     private fun standInForDrive(signedIn: Boolean = true) =
-        FolderDrive(driveFolder, File(temp.root, "state.properties"), signedIn).also { app.overrideDrive(it) }
+        FolderDrive(
+            driveFolder,
+            File(temp.root, "state.properties"),
+            signedIn,
+            accountEmail = "reader@example.test".takeIf { signedIn },
+        ).also { app.overrideDrive(it) }
 
     private fun model(): AppViewModel {
         var found: AppViewModel? = null
@@ -160,6 +165,17 @@ class SettingsFlowTest : AppFlowTest() {
         assertFalse(app.sync.enabled)
         assertEquals("the Drive copy stays", uploaded, driveFiles().size)
         waitForText("only on this phone")
+    }
+
+    @Test
+    fun aVaultOnlyOnThePhoneOffersNoDeleteFromGoogleDrive() {
+        standInForDrive(signedIn = false)
+        launch()
+        createVault(password)
+        openSettings()
+        click("Sync")
+        waitForText("only on this phone")
+        assertFalse(shown("Delete from Google Drive"))
     }
 
     @Test
