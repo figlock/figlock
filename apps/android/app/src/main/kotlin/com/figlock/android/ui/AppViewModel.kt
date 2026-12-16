@@ -256,6 +256,14 @@ class AppViewModel(
     var quickOn by mutableStateOf(false)
         private set
 
+    /**
+     * True once the fingerprint prompt ended without opening the vault (a miss, a cancel or "Use password"), or the
+     * person asked for the password form. The unlock screen then shows the password form instead of the quiet screen
+     * it keeps behind the prompt (FIG-382).
+     */
+    var quickFellBack by mutableStateOf(false)
+        private set
+
     /** After a password unlock: ask whether to turn fingerprint unlock on. The key waits in [pendingKey]. */
     var quickOffer by mutableStateOf(false)
         private set
@@ -1045,6 +1053,7 @@ class AppViewModel(
                 throttle = PasswordThrottle()
                 withContext(worker) { throttleStore.save(throttle) }
                 needsSecretKey = false
+                forgot = null
                 screen = Screen.Welcome
             } else {
                 problem = Problem.CouldNotRemove
@@ -1144,6 +1153,7 @@ class AppViewModel(
         if (busy || quickPrompting || !quickOn || fingerprint == null || ids == null || quick == null) return
         // The system fingerprint prompt is showing, not an unlock: busy (the "Unlocking" row) starts once it opens.
         quickPrompting = true
+        quickFellBack = false
         clearProblem()
         viewModelScope.launch {
             val result = quick.open(fingerprint, ids.first, ids.second)
@@ -1176,6 +1186,7 @@ class AppViewModel(
 
                 QuickOpen.Cancelled, QuickOpen.NotOn -> {
                     busy = false
+                    quickFellBack = true
                 }
             }
         }
@@ -1183,6 +1194,11 @@ class AppViewModel(
 
     private fun Result<VaultSession>.wrongCredentials() =
         (exceptionOrNull() as? UnlockException)?.failure == UnlockFailure.WrongCredentials
+
+    /** "Use password" on the quiet unlock screen: show the password form. */
+    fun showPasswordForm() {
+        quickFellBack = true
+    }
 
     fun clearQuickEnded() {
         quickEnded = null

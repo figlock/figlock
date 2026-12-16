@@ -123,11 +123,11 @@ class CredentialFlowTest : AppFlowTest() {
         val flow = model().recoveryKeySettings!!
         waitForText("Set up a Recovery Key")
         tap("Set up a Recovery Key")
-        waitForText("Write this Recovery Key down")
+        waitForText("Your Recovery Key. It opens your vault")
         val code = flow.code()!!
         assertTrue(code.startsWith("FLR1-"))
         tap("I saved it")
-        waitForText("Last two groups of your Recovery Key")
+        waitForText("Last two groups of the Recovery Key")
         // A wrong check does not go on.
         onUi { flow.typedTail = "AAAA-AAAA" }
         tap("Continue")
@@ -171,19 +171,22 @@ class CredentialFlowTest : AppFlowTest() {
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         click("Forgot password?")
         waitForText("On for this vault")
+        // The way out for someone who lost the key, as on iOS.
+        waitForText("I lost my Recovery Key")
+        waitForText("Remove this vault from this phone")
         tap("Use Recovery Key")
-        waitForText("Your Recovery Key")
+        waitForText("Enter your Recovery Key")
         val flow = model().forgot!!
         // A key of another vault is refused with the same words as a typo in the vault.
         val stranger = app.vault.newRecoveryDraft().code()
         onUi { flow.recoveryKey = stranger }
-        tap("Check Recovery Key")
+        tap("Continue")
         waitForText("does not open this vault")
         onUi { flow.recoveryKey = "not a key" }
-        tap("Check Recovery Key")
+        tap("Continue")
         waitForText("is not a Recovery Key")
         onUi { flow.recoveryKey = code }
-        tap("Check Recovery Key")
+        tap("Continue")
         waitForText("Choose a new password")
         onUi {
             flow.newPassword.setTextAndPlaceCursorAtEnd(newPassword)

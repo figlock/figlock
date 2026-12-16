@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -40,11 +42,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -53,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -521,33 +526,94 @@ fun KindPicker(model: AppViewModel) {
                             start = FLSpace.s1,
                         ).semantics { heading() },
             )
+            // The three types most people use, with a quiet "More" row at the end; once it is open, the developer
+            // types sit in a second card below, as on the iPhone.
+            var expanded by rememberSaveable { mutableStateOf(false) }
             GroupCard {
-                ADDABLE_KINDS.forEachIndexed { index, kind ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 72.dp)
-                                .clickable { model.startNew(kind) }
-                                .padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
-                    ) {
-                        IconTile(kind.icon(), size = 44.dp)
-                        Column {
-                            Text(kind.displayName, style = flText(FLText.md))
-                            Text(
-                                stringResource(kind.descriptionRes()),
-                                style = flText(FLText.base, color = FigLock.colors.textSecondary),
-                            )
-                        }
+                COMMON_KINDS.forEach { kind ->
+                    KindRow(kind) { model.startNew(kind) }
+                    RowDivider(FLSpace.s4 + 44.dp + FLSpace.s3)
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .semantics { stateDescription = if (expanded) "expanded" else "collapsed" }
+                            .clickable { expanded = !expanded }
+                            .padding(horizontal = FLSpace.s4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
+                ) {
+                    Box(modifier = Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = FigLock.colors.textSecondary,
+                            modifier = Modifier.rotate(if (expanded) 90f else 0f),
+                        )
                     }
-                    if (index != ADDABLE_KINDS.lastIndex) RowDivider(FLSpace.s4 + 44.dp + FLSpace.s3)
+                    Text(
+                        stringResource(R.string.kind_picker_more),
+                        style = flText(FLText.md, FLWeight.medium, FigLock.colors.textSecondary),
+                    )
+                }
+            }
+            if (expanded) {
+                Text(
+                    stringResource(R.string.kind_picker_developer),
+                    style = flText(FLText.base, FLWeight.medium, FigLock.colors.textTertiary),
+                    modifier =
+                        Modifier
+                            .padding(top = FLSpace.s4, bottom = FLSpace.s2, start = FLSpace.s3)
+                            .semantics { heading() },
+                )
+                GroupCard {
+                    DEVELOPER_KINDS.forEachIndexed { index, kind ->
+                        KindRow(kind) { model.startNew(kind) }
+                        if (index != DEVELOPER_KINDS.lastIndex) RowDivider(FLSpace.s4 + 44.dp + FLSpace.s3)
+                    }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun KindRow(
+    kind: ItemKind,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .clickable(onClick = onClick)
+                .padding(horizontal = FLSpace.s4, vertical = FLSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FLSpace.s3),
+    ) {
+        IconTile(kind.icon(), size = 44.dp)
+        Column {
+            Text(stringResource(kind.menuTitleRes()), style = flText(FLText.md))
+            Text(
+                stringResource(kind.descriptionRes()),
+                style = flText(FLText.base, color = FigLock.colors.textSecondary),
+            )
+        }
+    }
+}
+
+private fun ItemKind.menuTitleRes(): Int =
+    when (this) {
+        ItemKind.Login -> R.string.kind_login_title
+        ItemKind.Note -> R.string.kind_note_title
+        ItemKind.Document -> R.string.kind_document_title
+        ItemKind.Token -> R.string.kind_token_title
+        ItemKind.Env -> R.string.kind_env_title
+        ItemKind.Ssh -> R.string.kind_ssh_title
+    }
 
 private fun ItemKind.descriptionRes(): Int =
     when (this) {
@@ -559,8 +625,8 @@ private fun ItemKind.descriptionRes(): Int =
         ItemKind.Ssh -> R.string.kind_ssh_description
     }
 
-private val ADDABLE_KINDS =
-    listOf(ItemKind.Login, ItemKind.Token, ItemKind.Note, ItemKind.Env, ItemKind.Ssh, ItemKind.Document)
+private val COMMON_KINDS = listOf(ItemKind.Login, ItemKind.Note, ItemKind.Document)
+private val DEVELOPER_KINDS = listOf(ItemKind.Token, ItemKind.Env, ItemKind.Ssh)
 
 @Composable
 fun DeleteDialog(model: AppViewModel) {

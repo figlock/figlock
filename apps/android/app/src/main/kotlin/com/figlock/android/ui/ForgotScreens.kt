@@ -11,18 +11,23 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -92,6 +97,7 @@ private fun ForgotIntro(model: AppViewModel) {
                     )
                 }
                 if (has == false) Footnote(stringResource(R.string.forgot_none_note))
+                RemoveVaultBlock(model)
             }
             Column(
                 modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
@@ -139,6 +145,7 @@ private fun ForgotStepScreen(
                     { scope.launch { flow.checkKey() } },
                     enabled = flow.recoveryKey.isNotBlank() && !flow.working,
                 )
+                RemoveVaultBlock(model)
             }
         }
 
@@ -275,6 +282,51 @@ private fun ForgotVerify(
             stringResource(R.string.forgot_finish),
             { scope.launch { flow.finish()?.let(model::recoveryFinished) } },
             enabled = flow.verification.trim().length >= VERIFY_TAIL_LENGTH && !flow.working,
+        )
+    }
+}
+
+/**
+ * For someone with no Recovery Key, or who lost it: remove the vault from this phone and set up again, as on iOS. The
+ * synced copies are not deleted.
+ */
+@Composable
+private fun RemoveVaultBlock(model: AppViewModel) {
+    var confirming by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.padding(top = FLSpace.s4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
+    ) {
+        Text(stringResource(R.string.forgot_lost_title), style = flText(FLText.base, FLWeight.semibold))
+        Text(
+            stringResource(R.string.forgot_lost_note),
+            style = flText(FLText.sm, color = FigLock.colors.textSecondary),
+        )
+        model.problem?.let { ErrorText(problemText(it)) }
+        TextButton(onClick = { confirming = true }, enabled = !model.busy) {
+            Text(stringResource(R.string.forgot_remove), color = FigLock.colors.danger)
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            icon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = FigLock.colors.danger) },
+            title = { Text(stringResource(R.string.remove_title)) },
+            text = { Text(stringResource(R.string.remove_message), style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirming = false
+                        model.removeVault()
+                    },
+                ) { Text(stringResource(R.string.forgot_remove_confirm), color = FigLock.colors.danger) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirming = false },
+                ) { Text(stringResource(R.string.form_cancel)) }
+            },
         )
     }
 }

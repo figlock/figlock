@@ -13,22 +13,22 @@
     <string name="existing_create_here">Create a new vault and keep it in this Drive</string>
     <string name="sync_syncing">Syncing</string>
     <string name="sync_synced">Synced</string>
-    <string name="sync_offline">Offline. Changes sync when you are back online.</string>
-    <string name="sync_turn_on">Keep this vault in Google Drive</string>
-    <string name="sync_sign_in_again">Google Drive needs you to sign in again.</string>
+    <string name="sync_offline">Offline</string>
+    <string name="sync_turn_on">Sync to Google Drive</string>
+    <string name="sync_sign_in_again">Google needs you to sign in again. Sync with Google Drive is paused.</string>
     <string name="sync_sign_in_action">Sign in</string>
-    <string name="sync_remote_lost">Google Drive no longer has your vault.</string>
-    <string name="sync_upload_again">Upload it again</string>
-    <string name="sync_foreign">Google Drive holds a different vault than this phone, so FigLock did not sync.</string>
-    <string name="sync_damaged">The vault file in Google Drive is damaged, so FigLock did not sync.</string>
-    <string name="sync_failed">FigLock could not sync with Google Drive. It will try again.</string>
+    <string name="sync_remote_lost">The copy of your vault in Google Drive is gone. Upload this phone\'s copy there again?</string>
+    <string name="sync_upload_again">Upload</string>
+    <string name="sync_foreign">Google Drive holds a different vault than this phone. Nothing was merged.</string>
+    <string name="sync_damaged">The vault file in Google Drive cannot be read. Nothing was changed.</string>
+    <string name="sync_failed">Something went wrong. FigLock tries again shortly.</string>
     <string name="existing_join">Join with a pairing code</string>
-    <string name="pair_title">Join with a code</string>
-    <string name="pair_subtitle">On a device that already has the vault, open Settings, Devices, Add device. Type the code it shows and your vault password.</string>
+    <string name="pair_title">Pair this phone</string>
+    <string name="pair_subtitle">On your other device, choose Settings, Devices, Add device. Enter the code and your password.</string>
     <string name="pair_code">Pairing code</string>
     <string name="pair_ask">Ask to join</string>
     <string name="pair_wait_title">Waiting for approval</string>
-    <string name="pair_wait_subtitle">Check that these words match the ones on your other device, then approve there.</string>
+    <string name="pair_wait_subtitle">Approve this phone on your other device. Check the codes match.</string>
     <string name="pair_waiting">Waiting for your other device</string>
     <string name="problem_invalid_code">That code is not valid, has expired, or belongs to a different vault.</string>
     <string name="problem_already_answered">Someone already answered that code. Ask for a new one on your other device.</string>
@@ -84,6 +84,14 @@
     <string name="filter_other">Other</string>
     <string name="detail_copied_short">Copied</string>
     <string name="vault_empty_filter">Nothing of this type</string>
+    <string name="kind_login_title">Password</string>
+    <string name="kind_note_title">Secure note</string>
+    <string name="kind_document_title">Document</string>
+    <string name="kind_token_title">API token</string>
+    <string name="kind_env_title">Env bundle</string>
+    <string name="kind_ssh_title">SSH key</string>
+    <string name="kind_picker_more">More</string>
+    <string name="kind_picker_developer">Developer</string>
     <string name="kind_login_description">A login for a site or app</string>
     <string name="kind_note_description">Private text, like a recovery code</string>
     <string name="kind_document_description">A PDF or scan, kept encrypted</string>
@@ -123,23 +131,23 @@
     <string name="form_tags">Tags</string>
     <string name="form_tags_help">Separate with commas. Letters, digits, - and _.</string>
     <string name="form_websites">Websites</string>
-    <string name="form_add_website">Add a website</string>
+    <string name="form_add_website">Add website</string>
     <string name="form_website">Website</string>
     <string name="form_allowed_hosts">Allowed hosts</string>
-    <string name="form_add_allowed_host">Add an allowed host</string>
+    <string name="form_add_allowed_host">Add host</string>
     <string name="form_host">Host</string>
-    <string name="form_variables">Environment variables</string>
-    <string name="form_add_variable">Add a variable</string>
+    <string name="form_variables">Variables</string>
+    <string name="form_add_variable">Add variable</string>
     <string name="form_variable_name">Variable name</string>
     <string name="form_variable_value">Value</string>
     <string name="form_custom_fields">Custom fields</string>
-    <string name="form_add_custom">Add a custom field</string>
+    <string name="form_add_custom">Add custom field</string>
     <string name="form_custom_name">Field name</string>
     <string name="form_custom_value">Secret value</string>
-    <string name="form_unchanged">Unchanged. Type to replace it.</string>
+    <string name="form_unchanged">Unchanged</string>
     <string name="form_remove_secret">Remove</string>
     <string name="form_keep_secret">Keep</string>
-    <string name="form_will_remove">Will be removed when you save.</string>
+    <string name="form_will_remove">Will be removed</string>
     <string name="form_save">Save</string>
     <string name="form_cancel">Cancel</string>
     <string name="form_saving">Saving</string>
@@ -162,7 +170,7 @@
     <string name="detail_edit">Edit</string>
     <string name="detail_delete">Delete</string>
     <string name="delete_title">Delete this item?</string>
-    <string name="delete_body">It moves to Recently deleted, where you can restore it.</string>
+    <string name="delete_body">You can restore it from Recently deleted.</string>
     <string name="deleted_title">Recently deleted</string>
     <string name="deleted_empty">Nothing was deleted.</string>
     <string name="deleted_restore">Restore</string>
@@ -175,12 +183,12 @@
     <string name="detail_show_secret">Show %1$s</string>
     <string name="detail_hide_secret">Hide %1$s</string>
     <string name="detail_secret_hidden">%1$s, hidden</string>
-    <string name="detail_secret_failed">FigLock could not read this secret.</string>
+    <string name="detail_secret_failed">Could not read this field.</string>
     <string name="detail_tags">Tags</string>
 
     <!-- Files -->
     <string name="form_files">Files</string>
-    <string name="form_attach_file">Attach a file</string>
+    <string name="form_attach_file">Add file</string>
     <string name="form_file_stored">Stored in the vault</string>
     <string name="form_file_new">Will be added when you save</string>
     <plurals name="form_file_too_many">
@@ -193,7 +201,7 @@
     <string name="detail_files">Files</string>
     <string name="detail_save_file">Save to device</string>
     <string name="detail_file_saved">Saved. The copy on your device is not encrypted.</string>
-    <string name="detail_file_save_failed">FigLock could not save that file.</string>
+    <string name="detail_file_save_failed">FigLock could not save the file.</string>
 
     <!-- Generator -->
     <string name="generator_open">Generate a password</string>
@@ -231,13 +239,16 @@
     <string name="unlock_title">Enter your password</string>
     <string name="unlock_subtitle">Unlocking your vault.</string>
     <string name="unlock_action">Unlock</string>
+    <string name="unlock_resting_title">Welcome back</string>
+    <string name="unlock_resting_subtitle">Unlock your vault to continue.</string>
+    <string name="unlock_fingerprint_instead">Use fingerprint instead</string>
     <string name="unlock_secret_key_field">Secret Key</string>
     <string name="unlock_secret_key_help" tools:ignore="Typos">This phone does not keep your Secret Key. Find it in your saved copy or on another device. It starts with FL1-.</string>
     <plurals name="unlock_tries_left">
-        <item quantity="one">%1$d try left before entry pauses.</item>
-        <item quantity="other">%1$d tries left before entry pauses.</item>
+        <item quantity="one">%1$d try left.</item>
+        <item quantity="other">%1$d tries left.</item>
     </plurals>
-    <string name="unlock_paused">Too many wrong passwords. Try again in %1$s.</string>
+    <string name="unlock_paused">Too many tries. Try again in %1$s.</string>
 
     <!-- Problems -->
     <string name="problem_passwords_differ">The passwords don\'t match.</string>
@@ -290,7 +301,7 @@
     <string name="devices_name_in_vault">Name in the vault</string>
     <string name="devices_fingerprint">Fingerprint</string>
     <string name="devices_rename_note">The new name shows on this phone only.</string>
-    <string name="devices_this_note">This is the phone you are holding. To take it off your vault, remove the vault in Settings.</string>
+    <string name="devices_this_note">This is the phone you are holding. To take it off your vault, use Remove this vault, then Remove from this phone, in Settings.</string>
     <string name="devices_rename_title">Rename device</string>
     <string name="devices_rename_field">Device name</string>
     <string name="devices_rename_help">Leave empty to use the original name.</string>
@@ -357,7 +368,7 @@
     <string name="security_save_pdf_note">Save the PDF with the Android file picker.</string>
     <string name="security_print">Print</string>
     <string name="security_print_note">Keep a paper copy somewhere safe.</string>
-    <string name="security_not_kept">This phone does not keep your Secret Key. Use the copy you saved when you made the vault.</string>
+    <string name="security_not_kept">This phone does not keep your Secret Key. Find it in your saved copy or on another device.</string>
     <string name="security_pdf_warning">The PDF holds your Secret Key. FigLock never copies it to the clipboard. Keep it printed or offline, away from this phone.</string>
     <string name="security_kit_saved">Done. Keep it printed or offline, away from this phone.</string>
     <string name="security_kit_failed">FigLock could not make or save the PDF. Try again.</string>
@@ -366,13 +377,13 @@
     <!-- Settings: Sync -->
     <string name="sync_title">Sync</string>
     <string name="sync_where">Where your vault is kept</string>
-    <string name="sync_phone_only">This vault is only on this phone. Keep an encrypted copy in Google Drive to open it on your other devices.</string>
-    <string name="sync_drive_footnote">Android keeps your vault in Google Drive. Other places, like an iCloud Drive folder, are not available on this phone. Google Drive only stores the encrypted vault and cannot read your items.</string>
+    <string name="sync_phone_only">This vault is only on this phone. Add a place to keep an encrypted copy.</string>
+    <string name="sync_drive_footnote">FigLock uploads only the encrypted vault, to its own hidden folder in your Drive. Stopping never deletes it.</string>
     <string name="sync_not_configured">Google sign-in is not set up in this build.</string>
     <string name="sync_row_account">%1$s - %2$s</string>
     <string name="sync_signed_in_as">Signed in as %1$s.</string>
     <string name="sync_status_on">On</string>
-    <string name="sync_status_last">Synced at %1$s</string>
+    <string name="sync_status_last">Last synced at %1$s.</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_stop">Stop syncing here</string>
     <string name="sync_stop_note">The copy in Google Drive is not deleted.</string>
@@ -417,9 +428,9 @@
     <string name="autolock_1m">After 1 minute</string>
     <string name="autolock_5m">After 5 minutes</string>
     <string name="autolock_15m">After 15 minutes</string>
-    <string name="remove_title">Remove this vault?</string>
-    <string name="remove_message">This removes the vault from this phone. Your other devices keep their copy. You need your password and Secret Key to open it again.</string>
-    <string name="remove_confirm">Remove vault</string>
+    <string name="remove_title">Remove this vault from this phone?</string>
+    <string name="remove_message">This removes the vault, its keys and fingerprint unlock from this phone. Your synced copies are not deleted. To add it again you need your Secret Key and password.</string>
+    <string name="remove_confirm">Remove from this phone</string>
     <string name="problem_could_not_remove">The vault could not be removed. Try again.</string>
 
     <!-- About -->
@@ -440,6 +451,10 @@
     <string name="forgot_key_off">Off on this vault</string>
     <string name="forgot_none_note">Without one, a forgotten password can\'t be recovered.</string>
     <string name="forgot_use_key">Use Recovery Key</string>
+    <string name="forgot_lost_title">I lost my Recovery Key</string>
+    <string name="forgot_lost_note">No Recovery Key? You can remove this vault from this phone and set up again.</string>
+    <string name="forgot_remove">Remove this vault from this phone</string>
+    <string name="forgot_remove_confirm">Remove vault</string>
     <string name="forgot_back">Back to unlock</string>
 
     <!-- Import (FIG-363) -->
@@ -459,11 +474,11 @@
         <item quantity="one">%d item found</item>
         <item quantity="other">%d items found</item>
     </plurals>
-    <string name="import_counts">Logins: %1$d. Notes: %2$d. API tokens: %3$d.</string>
-    <string name="import_skipped">Skipped: %d (empty, too large or not supported)</string>
+    <string name="import_counts" tools:ignore="PluralsCandidate">%1$d logins, %2$d notes, %3$d API tokens</string>
+    <string name="import_skipped" tools:ignore="PluralsCandidate">%d skipped (empty, too large or not supported)</string>
     <string name="import_tokens_detected">Tokens found in notes are saved as token items and removed from the note text.</string>
     <string name="import_nothing_yet">Nothing has been added yet.</string>
-    <string name="import_and_more">More items: %d</string>
+    <string name="import_and_more" tools:ignore="PluralsCandidate">and %d more</string>
     <plurals name="import_confirm">
         <item quantity="one">Import %d item</item>
         <item quantity="other">Import %d items</item>
@@ -474,7 +489,7 @@
         <item quantity="other">Imported %d items. They sync with your next sync.</item>
     </plurals>
     <string name="import_plain_text_warning">The file holds your passwords in plain text. Delete it now, and empty the trash in Files.</string>
-    <string name="import_stopped">The import stopped part way. Items added before it stopped: %d. They are in the vault, the rest are not.</string>
+    <string name="import_stopped" tools:ignore="PluralsCandidate">The import stopped after %d items were added. Those are in the vault, the rest are not.</string>
     <string name="import_not_written">Nothing was imported. FigLock could not write to its storage on this phone. Try again.</string>
     <string name="import_unreadable">That file could not be read.</string>
     <string name="import_failed">That file could not be imported.</string>
@@ -535,9 +550,9 @@
     <string name="quick_prompt_title">Unlock FigLock</string>
     <string name="quick_prompt_subtitle">Touch the fingerprint sensor</string>
     <string name="quick_prompt_password">Use password</string>
-    <string name="quick_ended_biometrics">A fingerprint was added to this phone, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
-    <string name="quick_ended_failures">Too many wrong fingers, so fingerprint unlock is off. Unlock with your password to turn it on again.</string>
-    <string name="quick_ended_damaged">Fingerprint unlock no longer works, for example after a password change. Unlock with your password to turn it on again.</string>
+    <string name="quick_ended_biometrics">Fingerprint changed. Enter your password.</string>
+    <string name="quick_ended_failures">Fingerprint failed too often. Enter your password.</string>
+    <string name="quick_ended_damaged">Your password changed on another device. Enter your new password.</string>
 
     <!-- Security: password and Recovery Key (FIG-372, FIG-373) -->
     <string name="security_password_section">Vault password</string>
@@ -549,23 +564,23 @@
     <string name="security_recovery_off_note">Without one, a forgotten password can\'t be recovered.</string>
     <string name="security_recovery_on_note">It can\'t be shown again. If you lost it, make a new one.</string>
     <string name="recovery_setup">Set up a Recovery Key</string>
-    <string name="recovery_replace">Make a new Recovery Key</string>
+    <string name="recovery_replace">Replace Recovery Key</string>
     <string name="recovery_turn_off">Turn off Recovery Key</string>
     <string name="recovery_title">Recovery Key</string>
-    <string name="recovery_show_lead">Write this Recovery Key down and keep it away from this phone. It opens your vault if you forget your password.</string>
-    <string name="recovery_show_warning">It is shown once. FigLock does not keep it and can\'t show it again.</string>
+    <string name="recovery_show_lead">Your Recovery Key. It opens your vault if you forget your password.</string>
+    <string name="recovery_show_warning">Shown once. Store it offline, not in this vault. Anyone with it can open your vault.</string>
     <string name="recovery_code_label">Recovery Key</string>
     <string name="recovery_save_pdf">Save as PDF</string>
     <string name="recovery_print">Print</string>
-    <string name="recovery_saved">I saved it</string>
+    <string name="recovery_saved">I saved it, continue</string>
     <string name="recovery_kit_name">FigLock Recovery Key</string>
     <string name="recovery_kit_failed">FigLock could not make or save the PDF. Try again.</string>
-    <string name="recovery_verify_lead">Type the last two groups of your Recovery Key from your copy.</string>
-    <string name="recovery_verify_field">Last two groups of your Recovery Key</string>
+    <string name="recovery_verify_lead">Type the last two groups of your Recovery Key.</string>
+    <string name="recovery_verify_field">Last two groups of the Recovery Key</string>
     <string name="recovery_confirm_lead">Type your password to turn the Recovery Key on. Any older Recovery Key stops working.</string>
     <string name="recovery_turn_on">Turn on Recovery Key</string>
     <string name="recovery_off_title">Turn off the Recovery Key?</string>
-    <string name="recovery_off_lead">Recovery Keys made earlier open nothing from then on. Type your password to turn it off.</string>
+    <string name="recovery_off_lead">Without a Recovery Key, a forgotten password cannot be recovered. The Recovery Key you saved opens nothing from now on.</string>
     <string name="recovery_off_confirm">Turn off</string>
     <string name="recovery_done_on">The Recovery Key is on.</string>
     <string name="recovery_done_replaced">You have a new Recovery Key. The old one no longer works.</string>
@@ -573,7 +588,7 @@
     <string name="recovery_working">Working</string>
 
     <string name="password_title">Change password</string>
-    <string name="password_lead">Other devices ask for the new password when they next unlock. Your Secret Key stays the same.</string>
+    <string name="password_lead">Your Secret Key stays the same. Your other devices ask for the new password the next time they unlock.</string>
     <string name="password_current">Current password</string>
     <string name="password_new">New password</string>
     <string name="password_new_hint">At least 8 characters.</string>
@@ -599,13 +614,13 @@
     <string name="biometric_note">It unlocks FigLock and AutoFill. You can always use your password.</string>
 
     <!-- Forgot password: use the Recovery Key (FIG-371) -->
-    <string name="forgot_key_title">Your Recovery Key</string>
-    <string name="forgot_key_lead" tools:ignore="Typos">Type the Recovery Key you saved. It starts with FLR1-.</string>
+    <string name="forgot_key_title">Enter your Recovery Key</string>
+    <string name="forgot_key_lead" tools:ignore="Typos">The code you saved when you turned it on. Starts with FLR1, then 14 groups of four characters.</string>
     <string name="forgot_key_field">Recovery Key</string>
-    <string name="forgot_key_check">Check Recovery Key</string>
+    <string name="forgot_key_check">Continue</string>
     <string name="forgot_checking">Checking the Recovery Key</string>
     <string name="forgot_password_title">Choose a new password</string>
-    <string name="forgot_password_lead">You use it to open FigLock from now on. FigLock also makes a new Secret Key for you.</string>
+    <string name="forgot_password_lead">Choose a new password.</string>
     <string name="forgot_working">Making your new Secret Key</string>
     <string name="forgot_opening">Opening your vault</string>
     <string name="forgot_finish">Open my vault</string>

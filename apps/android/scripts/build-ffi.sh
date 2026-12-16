@@ -40,7 +40,7 @@ rm -rf "$jni_out" "$kotlin_out"
 mkdir -p "$jni_out" "$kotlin_out"
 targets=()
 for abi in "${abis[@]}"; do targets+=(-t "$abi"); done
-cargo ndk "${targets[@]}" -P "$min_sdk" -o "$jni_out" build -p figlock-ffi "${flags[@]}"
+cargo ndk "${targets[@]}" -P "$min_sdk" -o "$jni_out" build -p figlock-ffi ${flags[@]+"${flags[@]}"}
 
 readelf="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf | head -1)"
 for abi in "${abis[@]}"; do
