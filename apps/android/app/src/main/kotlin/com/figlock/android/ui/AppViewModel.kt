@@ -163,10 +163,10 @@ class AppViewModel(
 ) : ViewModel() {
     var screen by mutableStateOf(Screen.Loading)
         private set
-    var busy by mutableStateOf(false)
 
     /** True while the system fingerprint prompt is up, before any unlocking work starts. */
     private var quickPrompting = false
+    var busy by mutableStateOf(false)
         private set
     var problem by mutableStateOf<Problem?>(null)
         private set
