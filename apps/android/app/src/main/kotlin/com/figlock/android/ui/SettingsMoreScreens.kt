@@ -216,7 +216,7 @@ internal fun SwitchRow(
     }
 }
 
-/** The AutoFill row: its switch shows whether FigLock is the phone's autofill service and opens the phone's setting. */
+/** Whether FigLock is the phone's autofill service; re-read each time the app resumes. */
 @Composable
 internal fun rememberAutofillOn(model: AppViewModel): Boolean {
     val context = LocalContext.current
