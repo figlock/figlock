@@ -69,10 +69,10 @@ class OnboardingFlowTest : AppFlowTest() {
         }
         typeInto(0, "wrong password 2")
         click("Unlock")
-        waitForText("Too many wrong passwords. Try again in")
+        waitForText("Too many tries. Try again in")
         // The app is killed and started again: the pause is kept.
         launch()
-        waitForText("Too many wrong passwords. Try again in")
+        waitForText("Too many tries. Try again in")
         assertFalse(
             "entry is paused, so no password gets through",
             compose.onAllNodesWithText("Your vault is empty").fetchSemanticsNodes().isNotEmpty(),

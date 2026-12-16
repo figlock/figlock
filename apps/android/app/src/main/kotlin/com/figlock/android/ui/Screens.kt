@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.figlock.android.R
 import com.figlock.android.theme.FLRadius
@@ -178,7 +179,11 @@ fun VerifyScreen(model: AppViewModel) {
     }
 }
 
-/** The unlock screen: the brand at the top left, the title, the password, the action at the foot (unlock B). */
+/**
+ * The unlock screen. With fingerprint unlock on it first shows a quiet screen, the logo in the middle as on the welcome
+ * screen, so the system prompt has nothing behind it. A miss, a cancel or "Use password" brings the password form, with
+ * the brand at the top left (unlock B).
+ */
 @Composable
 fun UnlockScreen(model: AppViewModel) {
     LaunchedEffect(model.passwordInput.text) { model.clearProblem() }
@@ -187,96 +192,151 @@ fun UnlockScreen(model: AppViewModel) {
     val now = rememberNow()
     val throttle = model.throttle
     val paused = throttle.isPaused(now)
+    val showPasswordForm = !model.quickOn || model.quickFellBack || paused || model.needsSecretKey
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = FLSpace.s4)
-                        .padding(top = FLSpace.s6),
-                verticalArrangement = Arrangement.spacedBy(FLSpace.s4),
+        if (showPasswordForm) {
+            UnlockPasswordForm(model, paused, now)
+        } else {
+            UnlockResting(model)
+        }
+    }
+}
+
+/** The screen as it first shows with fingerprint unlock on: the logo and name in the middle, the actions at the foot. */
+@Composable
+private fun UnlockResting(model: AppViewModel) {
+    Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = FLSpace.s4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FLSpace.s4, Alignment.CenterVertically),
+        ) {
+            FigLockLogo(88.dp)
+            Text(
+                stringResource(R.string.unlock_resting_title),
+                style = flText(FLText.xl3, FLWeight.bold),
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.unlock_resting_subtitle),
+                style = flText(FLText.md, color = FigLock.colors.textSecondary),
+                textAlign = TextAlign.Center,
+            )
+            model.problem?.let { ErrorText(problemText(it)) }
+            if (model.busy) BusyRow(stringResource(R.string.working_unlock))
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
+        ) {
+            PrimaryButton(stringResource(R.string.quick_unlock_action), model::quickUnlock, enabled = !model.busy)
+            SecondaryButton(
+                stringResource(R.string.quick_prompt_password),
+                model::showPasswordForm,
+                enabled = !model.busy,
+            )
+            PlainButton(stringResource(R.string.unlock_forgot), model::showForgot, enabled = !model.busy)
+        }
+    }
+}
+
+/** The password form: the brand at the top left, the title, the password, the action at the foot (unlock B). */
+@Composable
+private fun UnlockPasswordForm(
+    model: AppViewModel,
+    paused: Boolean,
+    now: Long,
+) {
+    val throttle = model.throttle
+    Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = FLSpace.s4)
+                    .padding(top = FLSpace.s6),
+            verticalArrangement = Arrangement.spacedBy(FLSpace.s4),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FLSpace.s2),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(FLSpace.s2),
-                ) {
-                    FigLockLogo(32.dp)
-                    Text(stringResource(R.string.unlock_brand), style = flText(FLText.lg, FLWeight.bold))
-                }
-                Column(
-                    modifier = Modifier.padding(top = FLSpace.s4),
-                    verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
-                ) {
+                FigLockLogo(32.dp)
+                Text(stringResource(R.string.unlock_brand), style = flText(FLText.lg, FLWeight.bold))
+            }
+            Column(
+                modifier = Modifier.padding(top = FLSpace.s4),
+                verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
+            ) {
+                Text(
+                    stringResource(R.string.unlock_title),
+                    style = flText(FLText.xl3, FLWeight.bold),
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(R.string.unlock_subtitle),
+                    style = flText(FLText.md, color = FigLock.colors.textSecondary),
+                )
+            }
+            if (paused) {
+                ErrorText(
+                    stringResource(R.string.unlock_paused, formatCountdown((throttle.pausedUntilMs ?: now) - now)),
+                )
+            } else {
+                model.problem?.let { ErrorText(problemText(it)) }
+                val left = throttle.triesLeft(now)
+                if (throttle.failures > 0 && left != null) {
                     Text(
-                        stringResource(R.string.unlock_title),
-                        style = flText(FLText.xl3, FLWeight.bold),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        stringResource(R.string.unlock_subtitle),
-                        style = flText(FLText.md, color = FigLock.colors.textSecondary),
-                    )
-                }
-                if (paused) {
-                    ErrorText(
-                        stringResource(R.string.unlock_paused, formatCountdown((throttle.pausedUntilMs ?: now) - now)),
-                    )
-                } else {
-                    model.problem?.let { ErrorText(problemText(it)) }
-                    val left = throttle.triesLeft(now)
-                    if (throttle.failures > 0 && left != null) {
-                        Text(
-                            pluralStringResource(R.plurals.unlock_tries_left, left, left),
-                            style = flText(FLText.sm, color = FigLock.colors.textSecondary),
-                        )
-                    }
-                }
-                if (model.needsSecretKey) {
-                    FilledField(
-                        value = model.typedSecretKey,
-                        onValueChange = {
-                            model.typedSecretKey = it
-                            model.clearProblem()
-                        },
-                        placeholder = stringResource(R.string.unlock_secret_key_field),
-                        mono = true,
-                        keyboardOptions =
-                            KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                autoCorrectEnabled = false,
-                                keyboardType = KeyboardType.Ascii,
-                            ),
-                    )
-                    Text(
-                        stringResource(R.string.unlock_secret_key_help),
+                        pluralStringResource(R.plurals.unlock_tries_left, left, left),
                         style = flText(FLText.sm, color = FigLock.colors.textSecondary),
                     )
                 }
-                PasswordField(stringResource(R.string.field_password), model.passwordInput, filled = true)
-                model.quickEnded?.let { ErrorText(stringResource(quickEndedRes(it))) }
-                if (model.busy) BusyRow(stringResource(R.string.working_unlock))
             }
-            Column(
-                modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
-            ) {
-                PrimaryButton(
-                    stringResource(R.string.unlock_action),
-                    model::unlock,
-                    enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
+            if (model.needsSecretKey) {
+                FilledField(
+                    value = model.typedSecretKey,
+                    onValueChange = {
+                        model.typedSecretKey = it
+                        model.clearProblem()
+                    },
+                    placeholder = stringResource(R.string.unlock_secret_key_field),
+                    mono = true,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters,
+                            autoCorrectEnabled = false,
+                            keyboardType = KeyboardType.Ascii,
+                        ),
                 )
-                if (model.quickOn) {
-                    SecondaryButton(
-                        stringResource(R.string.quick_unlock_action),
-                        model::quickUnlock,
-                        enabled = !model.busy,
-                    )
-                }
-                PlainButton(stringResource(R.string.unlock_forgot), model::showForgot, enabled = !model.busy)
+                Text(
+                    stringResource(R.string.unlock_secret_key_help),
+                    style = flText(FLText.sm, color = FigLock.colors.textSecondary),
+                )
             }
+            PasswordField(stringResource(R.string.field_password), model.passwordInput, filled = true)
+            model.quickEnded?.let { ErrorText(stringResource(quickEndedRes(it))) }
+            if (model.busy) BusyRow(stringResource(R.string.working_unlock))
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
+        ) {
+            PrimaryButton(
+                stringResource(R.string.unlock_action),
+                model::unlock,
+                enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
+            )
+            if (model.quickOn && !paused) {
+                SecondaryButton(
+                    stringResource(R.string.unlock_fingerprint_instead),
+                    model::quickUnlock,
+                    enabled = !model.busy,
+                )
+            }
+            PlainButton(stringResource(R.string.unlock_forgot), model::showForgot, enabled = !model.busy)
         }
     }
 }

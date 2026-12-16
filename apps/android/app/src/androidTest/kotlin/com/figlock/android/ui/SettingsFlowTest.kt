@@ -155,7 +155,7 @@ class SettingsFlowTest : AppFlowTest() {
         assertTrue(shown("This phone only"))
         click("Sync")
         waitForText("only on this phone")
-        click("Keep this vault in Google Drive")
+        click("Sync to Google Drive")
         waitForText("Stop syncing here")
         assertTrue(app.sync.enabled)
         compose.waitUntil(60_000) { File(driveFolder, "vault.json").exists() }
@@ -285,7 +285,7 @@ class SettingsFlowTest : AppFlowTest() {
         openSettings()
         click("Sync")
         waitForText("Signed in as ada@example.test.")
-        click("Keep this vault in Google Drive")
+        click("Sync to Google Drive")
         waitForText("ada@example.test - ")
         assertFalse(shown("Signed in as"))
     }
@@ -335,7 +335,7 @@ class SettingsFlowTest : AppFlowTest() {
         waitForText("This vault")
         gate.next = { GateResult.LockedOut }
         compose.onNode(hasText("Lock") and hasClickAction()).performScrollTo().performClick()
-        waitForText("Too many wrong fingers")
+        waitForText("Fingerprint failed too often")
         assertFalse(model().quickOn)
         compose.onNode(hasSetTextAction()).performTextInput(password)
         click("Unlock")

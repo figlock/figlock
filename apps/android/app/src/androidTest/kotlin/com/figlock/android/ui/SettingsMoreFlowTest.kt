@@ -198,11 +198,11 @@ class SettingsMoreFlowTest : AppFlowTest() {
         createVault(password)
         openSettings()
         click("Remove this vault")
-        waitForText("Remove this vault?")
+        waitForText("Remove this vault from this phone?")
         click("Cancel")
         assertTrue(app.vault.status() is VaultStatus.Ready)
         click("Remove this vault")
-        click("Remove vault")
+        click("Remove from this phone")
         compose.waitUntil(30_000) { model().screen == Screen.Welcome }
         assertEquals(VaultStatus.NoVault, app.vault.status())
         waitForText("Create a new vault")
