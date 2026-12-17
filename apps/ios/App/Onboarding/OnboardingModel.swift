@@ -209,9 +209,7 @@ final class OnboardingModel {
 
     var codeLooksValid: Bool { inviteCodeIsValid(code: code) }
 
-    func signInToDrive() async {
-        await run { try await drive.signIn() }
-    }
+    func signInToDrive() async { await run { try await drive.signIn() } }
 
     func beginPairing() async {
         guard codeLooksValid else {
@@ -259,10 +257,7 @@ final class OnboardingModel {
                 try await pairing.finish(password: password)
             } catch Onboarding.Failure.joinFailed {
                 // The answer cannot be used again: start over with a new code. A wrong password keeps the pairing.
-                pollTask?.cancel()
-                self.pairing = nil
-                closeFolder()
-                path = []
+                cancelPairing()
                 throw Onboarding.Failure.joinFailed
             }
             if faceID { await service.turnOnFaceID(password: password) }
