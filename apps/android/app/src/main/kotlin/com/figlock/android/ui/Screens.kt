@@ -42,6 +42,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.figlock.android.R
 import com.figlock.android.theme.FLRadius
 import com.figlock.android.theme.FLSpace
@@ -187,8 +190,13 @@ fun VerifyScreen(model: AppViewModel) {
 @Composable
 fun UnlockScreen(model: AppViewModel) {
     LaunchedEffect(model.passwordInput.text) { model.clearProblem() }
-    // The fingerprint prompt starts by itself; the button asks again after a cancel.
-    LaunchedEffect(model.quickOn) { if (model.quickOn) model.quickUnlock() }
+    // The fingerprint prompt starts by itself, on a cold start and when the app comes back from the background after
+    // locking (it cannot show while the app is out of sight, so it waits for the screen); the button asks again
+    // after a cancel.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model.quickOn, lifecycle) {
+        if (model.quickOn) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.quickUnlockIfNotDeclined() }
+    }
     val now = rememberNow()
     val throttle = model.throttle
     val paused = throttle.isPaused(now)
@@ -303,6 +311,7 @@ private fun UnlockPasswordForm(
                     },
                     placeholder = stringResource(R.string.unlock_secret_key_field),
                     mono = true,
+                    formatKey = true,
                     keyboardOptions =
                         KeyboardOptions(
                             capitalization = KeyboardCapitalization.Characters,

@@ -159,7 +159,8 @@ def generate(css: str) -> str:
         out.append(f"    public static let {n}: CGFloat = {fmt(number(root[f'radius-{n}'], n))}")
     out += ["}", "", "/// Type sizes in points (`--text-*`, 1 rem = 16 pt). Scale them with `FLFont`.", "public enum FLText {"]
     for n in TEXT_NAMES:
-        out.append(f"    public static let {re.sub(r'^(\d+)(.*)$', r'\2\1', n)}: CGFloat = {fmt(number(root[f'text-{n}'], n))}")
+        swift_name = re.sub(r"^(\d+)(.*)$", r"\2\1", n)
+        out.append(f"    public static let {swift_name}: CGFloat = {fmt(number(root[f'text-{n}'], n))}")
     out += ["}", "", "/// Line height multipliers (`--leading-*`).", "public enum FLLeading {"]
     for n in LEADING_NAMES:
         out.append(f"    public static let {n}: CGFloat = {fmt(number(root[f'leading-{n}'], n))}")

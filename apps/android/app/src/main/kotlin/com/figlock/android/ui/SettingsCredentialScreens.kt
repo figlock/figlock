@@ -82,6 +82,7 @@ internal fun SecretKeyField(
         value = value,
         onValueChange = onValueChange,
         mono = true,
+        formatKey = true,
         keyboardOptions = CODE_KEYBOARD_OPTIONS,
     )
     Text(

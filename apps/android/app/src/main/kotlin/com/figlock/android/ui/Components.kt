@@ -178,6 +178,7 @@ fun PasswordField(
     modifier: Modifier = Modifier,
     revealable: Boolean = true,
     supporting: String? = null,
+    extraAction: (@Composable () -> Unit)? = null,
     @Suppress("UNUSED_PARAMETER") filled: Boolean = false,
 ) {
     var shown by remember { mutableStateOf(false) }
@@ -189,15 +190,21 @@ fun PasswordField(
         label = { Text(label) },
         supportingText = supporting?.let { { Text(it, style = flText(FLText.sm, color = c.textSecondary)) } },
         trailingIcon =
-            if (revealable) {
+            if (revealable || extraAction != null) {
                 {
-                    val description = stringResource(if (shown) R.string.action_hide else R.string.action_show)
-                    RoundIconButton(
-                        icon = if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        label = description,
-                        onClick = { shown = !shown },
-                        tint = c.textSecondary,
-                    )
+                    Row {
+                        extraAction?.invoke()
+                        if (revealable) {
+                            val description =
+                                stringResource(if (shown) R.string.action_hide else R.string.action_show)
+                            RoundIconButton(
+                                icon = if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                label = description,
+                                onClick = { shown = !shown },
+                                tint = c.textSecondary,
+                            )
+                        }
+                    }
                 }
             } else {
                 null

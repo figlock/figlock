@@ -82,6 +82,55 @@ class ItemDraftTest {
     }
 
     @Test
+    fun aSeparatorTurnsTheTypedTagIntoAChipAndTheRestStaysPending() {
+        // What the field reports as the person types "work, ma": the pending text after each keystroke.
+        var draft = ItemDraft.new(ItemKind.Login)
+        var shown = ""
+        for (key in "work, ma") {
+            draft = draft.typingTag(shown + key)
+            shown = draft.pendingTag
+        }
+        assertEquals(listOf("work"), draft.finishedTags)
+        assertEquals("ma", draft.pendingTag)
+    }
+
+    @Test
+    fun aSpaceAndAHashAlsoFinishATag() {
+        val draft = ItemDraft.new(ItemKind.Login).typingTag("one two #three ")
+        assertEquals(listOf("one", "two", "three"), draft.finishedTags)
+        assertEquals("", draft.pendingTag)
+    }
+
+    @Test
+    fun aPastedListBecomesChipsWithoutRepeats() {
+        val draft = ItemDraft.new(ItemKind.Login).typingTag("Work, mail, work, ho")
+        assertEquals(listOf("work", "mail"), draft.finishedTags)
+        assertEquals("ho", draft.pendingTag)
+    }
+
+    @Test
+    fun removingAChipKeepsTheOthersAndThePendingText() {
+        val draft = ItemDraft.new(ItemKind.Login).typingTag("a, b, c, d").removeTag("b")
+        assertEquals(listOf("a", "c"), draft.finishedTags)
+        assertEquals("d", draft.pendingTag)
+    }
+
+    @Test
+    fun finishingTheTypedTagMakesItAChip() {
+        val draft = ItemDraft.new(ItemKind.Login).typingTag("a, bee").finishPendingTag()
+        assertEquals(listOf("a", "bee"), draft.finishedTags)
+        assertEquals("", draft.pendingTag)
+        assertEquals(draft.tags, draft.finishedTags)
+    }
+
+    @Test
+    fun aTagWithOtherCharactersIsNotValid() {
+        assertTrue(ItemDraft.isValidTag("fine-tag_1"))
+        assertTrue(!ItemDraft.isValidTag("bad!"))
+        assertTrue(!ItemDraft.isValidTag("a".repeat(41)))
+    }
+
+    @Test
     fun websitesAreWrittenRemovedAndLeftAloneByTheirIds() {
         val item = stored(ItemKind.Login, mapOf("title" to "Example", "url/aaa" to "one.test", "url/bbb" to "two.test"))
         val draft = ItemDraft.editing(item)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The FigLock padlock with its three fingerprint arches, from design/logo/app-icons/figlock-android-*.svg. The
+     arches are real cut-outs (even-odd), so the monochrome icon keeps them. Do not redraw it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.0652"
+        android:scaleY="0.0652"
+        android:translateX="20.8132"
+        android:translateY="20.9436">
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M274,440 H744 A64,64 0 0 1 808,504 V842 A64,64 0 0 1 744,906 H274 A64,64 0 0 1 210,842 V504 A64,64 0 0 1 274,440 Z M468,764 V712 A41,41 0 0 1 550,712 V764 A11,11 0 0 1 528,764 V712 A19,19 0 0 0 490,712 V764 A11,11 0 0 1 468,764 Z M438,764 V712 A71,71 0 0 1 580,712 V764 A11,11 0 0 1 558,764 V712 A49,49 0 0 0 460,712 V764 A11,11 0 0 1 438,764 Z M408,764 V712 A101,101 0 0 1 610,712 V764 A11,11 0 0 1 588,764 V712 A79,79 0 0 0 430,712 V764 A11,11 0 0 1 408,764 Z" />
+        <path
+            android:pathData="M328,460 V329 A179,179 0 0 1 686,329 V460"
+            android:strokeColor="#000000"
+            android:strokeWidth="84" />
+    </group>
+</vector>

@@ -50,6 +50,7 @@ import com.figlock.android.vault.UnlockException
 import com.figlock.android.vault.UnlockFailure
 import com.figlock.android.vault.VaultBrowser
 import com.figlock.android.vault.VaultEditor
+import com.figlock.android.vault.VaultItem
 import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
 import com.figlock.android.vault.VaultSync
@@ -1146,6 +1147,11 @@ class AppViewModel(
         }
     }
 
+    /** The unlock screen is in front: ask for the fingerprint, unless the person already chose the password form. */
+    fun quickUnlockIfNotDeclined() {
+        if (!quickFellBack) quickUnlock()
+    }
+
     /** Ask for the fingerprint and open the vault with it. Starts by itself on the unlock screen. */
     fun quickUnlock() {
         val fingerprint = gate
@@ -1431,6 +1437,14 @@ class AppViewModel(
         selectedId = id
     }
 
+    /** Copy the main secret of [item] from the list (the swipe action), as the detail screen would; nothing is shown. */
+    fun copyListSecret(item: VaultItem) {
+        val open = session ?: return
+        val field = item.copyableSecretField ?: return
+        val value = runCatching { open.revealField(item.id, field) }.getOrNull() ?: return
+        copier.copy(value, item.id + field)
+    }
+
     fun closeItem() {
         reveal?.hideAll()
         reveal = null
@@ -1469,6 +1483,7 @@ class AppViewModel(
         deleteDriveBusy = false
         keepsSecretKey = false
         quickOffer = false
+        quickFellBack = false
         quickAsking = false
         quickPasswordInput.clearText()
         pendingKey?.close()

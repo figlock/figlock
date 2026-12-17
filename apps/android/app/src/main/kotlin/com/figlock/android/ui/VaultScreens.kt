@@ -70,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -245,17 +246,28 @@ fun VaultTabs(
 
 @Composable
 fun VaultListScreen(model: AppViewModel) {
+    // The generator opens as a full screen over the list, which keeps its search and scroll position.
+    var generating by rememberSaveable { mutableStateOf(false) }
+    Box {
+        VaultList(model, onGenerator = { generating = true })
+        if (generating) GeneratorScreen(copier = model.copier, onDismiss = { generating = false })
+    }
+}
+
+@Composable
+private fun VaultList(
+    model: AppViewModel,
+    onGenerator: () -> Unit,
+) {
     val browser = model.browser ?: return
-    var generating by remember { mutableStateOf(false) }
     var filter by remember { mutableIntStateOf(0) }
-    if (generating) GeneratorSheet(copier = model.copier, onDismiss = { generating = false })
     val rows = browser.visible.filter { inFilter(filter, it) }
     val vaultIsEmpty = !browser.loading && browser.visible.isEmpty() && browser.query.isBlank()
     TabbedPage(
         model,
         inSettings = false,
         title = stringResource(R.string.vault_heading),
-        actions = { VaultOverflow(model, onGenerator = { generating = true }) },
+        actions = { VaultOverflow(model, onGenerator = onGenerator) },
         fab =
             if (!vaultIsEmpty) {
                 {
@@ -329,7 +341,19 @@ fun VaultListScreen(model: AppViewModel) {
                     item {
                         GroupCard(modifier = Modifier.padding(horizontal = FLSpace.s4)) {
                             rows.forEachIndexed { index, item ->
-                                ItemRow(item) { model.openItem(item.id) }
+                                val copyField = item.copyableSecretField
+                                SwipeActionRow(
+                                    actionLabel =
+                                        copyField?.let {
+                                            stringResource(
+                                                R.string.detail_copy_field,
+                                                item.labelForSecret(it).lowercase(),
+                                            )
+                                        },
+                                    onAction = { model.copyListSecret(item) },
+                                ) {
+                                    ItemRow(item) { model.openItem(item.id) }
+                                }
                                 if (index != rows.lastIndex) RowDivider(startIndent = 68.dp)
                             }
                         }
@@ -582,15 +606,7 @@ fun ItemDetailScreen(
                 model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
                 if (item.tags.isNotEmpty()) {
                     SectionTitleSmall(stringResource(R.string.detail_tags))
-                    Row(horizontalArrangement = Arrangement.spacedBy(FLSpace.s2)) {
-                        item.tags.forEach { tag ->
-                            SuggestionChip(
-                                onClick = {},
-                                label = { Text(tag, style = flText(FLText.base, color = c.text)) },
-                                shape = RoundedCornerShape(FLRadius.sm),
-                            )
-                        }
-                    }
+                    TagChips(item.tags)
                 }
             }
         }
