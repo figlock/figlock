@@ -9,6 +9,7 @@ import com.figlock.android.auth.GoogleOAuthConfig
 import com.figlock.android.auth.GoogleSession
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.autofill.LiveVault
+import com.figlock.android.ffi.keepCallbackThreadsAttached
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.DeviceNicknames
 import com.figlock.android.vault.KeyKeeper
@@ -94,6 +95,7 @@ class FigLockApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        keepCallbackThreadsAttached()
         // A phone that keeps its vault in Drive keeps syncing in the background, also after a restart or an update.
         if (syncSettings.driveEnabled) syncScheduler.ensurePeriodic()
     }
