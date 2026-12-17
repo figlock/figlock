@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -111,11 +113,11 @@ fun CreatePasswordScreen(model: AppViewModel) {
             ErrorText(stringResource(R.string.problem_passwords_differ))
         }
         model.problem?.let { ErrorText(problemText(it)) }
-        if (model.busy) BusyRow(stringResource(R.string.working_vault))
         PrimaryButton(
             stringResource(R.string.action_continue),
             model::startCreation,
-            enabled = model.canContinuePassword,
+            enabled = model.canContinuePassword && !model.busy,
+            loading = if (model.busy) stringResource(R.string.working_vault) else null,
         )
     }
 }
@@ -175,11 +177,11 @@ fun VerifyScreen(model: AppViewModel) {
                 ),
         )
         model.problem?.let { ErrorText(problemText(it)) }
-        if (model.busy) BusyRow(stringResource(R.string.working_vault))
         PrimaryButton(
             stringResource(R.string.action_continue),
             model::finishCreation,
             enabled = model.verification.trim().length >= VERIFY_LENGTH && !model.busy,
+            loading = if (model.busy) stringResource(R.string.working_vault) else null,
         )
     }
 }
@@ -233,14 +235,18 @@ private fun UnlockResting(model: AppViewModel) {
                 textAlign = TextAlign.Center,
             )
             model.problem?.let { ErrorText(problemText(it)) }
-            if (model.busy) BusyRow(stringResource(R.string.working_unlock))
         }
         Column(
             modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
         ) {
-            PrimaryButton(stringResource(R.string.quick_unlock_action), model::quickUnlock, enabled = !model.busy)
+            PrimaryButton(
+                stringResource(R.string.quick_unlock_action),
+                model::quickUnlock,
+                enabled = !model.busy,
+                loading = if (model.busy) stringResource(R.string.working_unlock) else null,
+            )
             SecondaryButton(
                 stringResource(R.string.quick_prompt_password),
                 model::showPasswordForm,
@@ -328,7 +334,6 @@ private fun UnlockPasswordForm(
             }
             PasswordField(stringResource(R.string.field_password), model.passwordInput, filled = true)
             model.quickEnded?.let { ErrorText(stringResource(quickEndedRes(it))) }
-            if (model.busy) BusyRow(stringResource(R.string.working_unlock))
         }
         Column(
             modifier = Modifier.padding(horizontal = FLSpace.s4).padding(bottom = FLSpace.s4),
@@ -339,6 +344,7 @@ private fun UnlockPasswordForm(
                 stringResource(R.string.unlock_action),
                 model::unlock,
                 enabled = !paused && !model.busy && model.passwordInput.text.isNotEmpty(),
+                loading = if (model.busy) stringResource(R.string.working_unlock) else null,
             )
             if (model.quickOn && !paused) {
                 SecondaryButton(
@@ -385,6 +391,7 @@ fun problemText(problem: Problem): String =
             Problem.NotAPairingQr -> R.string.pair_scan_failed
             Problem.AlreadyAnswered -> R.string.problem_already_answered
             Problem.JoinFailed -> R.string.problem_join_failed
+            Problem.JoinWrongPassword -> R.string.problem_join_wrong_password
             Problem.CouldNotRemove -> R.string.problem_could_not_remove
         },
     )
@@ -460,6 +467,11 @@ fun ExistingScreen(model: AppViewModel) {
 @Composable
 fun PairCodeScreen(model: AppViewModel) {
     val context = LocalContext.current
+    val passwordFocus = remember { FocusRequester() }
+    // A wrong password keeps the pairing, so the person fixes it right here: put the cursor back in the field.
+    LaunchedEffect(model.problem) {
+        if (model.problem == Problem.JoinWrongPassword) passwordFocus.requestFocus()
+    }
     PageScaffold(
         title = stringResource(R.string.pair_title),
         subtitle = stringResource(R.string.pair_subtitle),
@@ -488,7 +500,11 @@ fun PairCodeScreen(model: AppViewModel) {
             enabled = !model.busy,
             icon = Icons.Filled.QrCodeScanner,
         )
-        PasswordField(stringResource(R.string.field_password), model.passwordInput)
+        PasswordField(
+            stringResource(R.string.field_password),
+            model.passwordInput,
+            modifier = Modifier.focusRequester(passwordFocus),
+        )
         model.problem?.let { ErrorText(problemText(it)) }
         PrimaryButton(
             stringResource(R.string.pair_ask),
@@ -519,8 +535,13 @@ fun PairWaitScreen(model: AppViewModel) {
                 style = flText(FLText.xl, FLWeight.semibold).copy(fontFamily = FontFamily.Monospace),
             )
         }
-        BusyRow(stringResource(if (model.busy) R.string.working_existing else R.string.pair_waiting))
         model.problem?.let { ErrorText(problemText(it)) }
+        PrimaryButton(
+            stringResource(R.string.pair_waiting),
+            {},
+            enabled = false,
+            loading = stringResource(if (model.busy) R.string.pair_verifying else R.string.pair_waiting),
+        )
         SecondaryButton(stringResource(R.string.form_cancel), model::cancelPairing, enabled = !model.busy)
     }
 }

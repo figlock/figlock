@@ -119,6 +119,15 @@ Properties:
   files older than 24 hours are cleaned up by any device.
 - `N` MUST NOT accept a `.resp` whose `device_id` does not match its own, or a device record that does not
   verify against the authority key derived after unlock.
+- **A wrong password is retried in place.** `N` MUST tell two failures apart when it opens the answer with the
+  typed password. If the `.resp` does not open, is for another device, or the device record is missing or does not
+  verify, the answer is unusable: `N` drops the pairing and asks the user to get a new invite. If the `.resp`
+  opened but the password does not unlock the vault, `N` keeps the answer, says the password is not right and lets
+  the user type it again with no new invite and no second approval. Telling them apart is safe because the Secret
+  Key is not typed on `N` (it comes out of the answer), so this is not a password-versus-Secret-Key oracle
+  (`crypto.md` 10), and a storage attacker cannot open the answer to reach the second case. `N` cannot check the
+  password before the answer arrives: it has no Secret Key until then, and a password-only check in `vault.json`
+  would let anyone with the storage guess passwords offline without the Secret Key.
 - The `inbox/` directory is also used for shares in a later phase; those get their own file extension.
 
 ### 3.5 Pairing without a trusted device

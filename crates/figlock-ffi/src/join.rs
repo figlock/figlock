@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use figlock_core::{JoinAttempt, device_fingerprint, invite_code_format, invite_code_parse};
+use figlock_core::{
+    JoinAttempt, JoinError, device_fingerprint, invite_code_format, invite_code_parse,
+};
 use zeroize::Zeroizing;
 
 use crate::device::DeviceKeysHandle;
@@ -68,7 +70,11 @@ impl JoinHandle {
         let password = Zeroizing::new(password);
         let joined = self
             .attempt
-            .finish(&response, &vault_json, &records, &password, now_ms)?;
+            .finish(&response, &vault_json, &records, &password, now_ms)
+            .map_err(|e| match e {
+                JoinError::Password => FigLockError::WrongPassword,
+                JoinError::Answer => FigLockError::Failed,
+            })?;
         Ok(JoinOutcome {
             session: Arc::new(VaultSession::new(joined.vault)),
             secret_key_text: joined.secret_key.format().to_string(),

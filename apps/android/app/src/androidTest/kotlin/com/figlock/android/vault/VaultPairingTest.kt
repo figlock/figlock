@@ -93,7 +93,7 @@ class VaultPairingTest {
             pairing.finish("not the vault password")
             fail("a wrong password must not join")
         } catch (failure: OpenException) {
-            assertEquals(OpenFailure.JoinFailed, failure.failure)
+            assertEquals(OpenFailure.WrongPassword, failure.failure)
         }
         assertTrue(second.status() is VaultStatus.NoVault)
         assertFalse(second.keepsSecretKey())

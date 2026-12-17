@@ -19,8 +19,11 @@ public struct Onboarding: Sendable {
         case invalidCode
         /// Someone already answered that invite (the request file exists).
         case alreadyAnswered
-        /// The trusted device refused, or the answer is not valid, or the password is wrong.
+        /// The trusted device's answer would not open or is not for this phone: ask for a new code.
         case joinFailed
+        /// The answer opened but the password is not the vault's. The pairing stays, so the person types it
+        /// again with no new code.
+        case wrongPassword
         case offline
         /// iCloud lists the vault but has not downloaded it yet. Not missing: try again shortly.
         case waitingForDownload

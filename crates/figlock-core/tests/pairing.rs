@@ -7,8 +7,8 @@ mod common;
 use common::{T0, add_login, join, new_vault, pw, sk_copy, titles};
 use figlock_core::{
     DeviceKeys, INBOX_MAX_BYTES, INBOX_STALE_MS, INVITE_TTL_MS, InboxKind, Invite, InviteOffer,
-    JoinAttempt, JoinRequestFile, Key, SecretKey, Vault, device_fingerprint, inbox_is_stale,
-    parse_inbox_path, x25519_public,
+    JoinAttempt, JoinError, JoinRequestFile, Key, SecretKey, Vault, device_fingerprint,
+    inbox_is_stale, parse_inbox_path, x25519_public,
 };
 
 fn flip(bytes: &[u8], at: usize) -> Vec<u8> {
@@ -432,4 +432,49 @@ fn malformed_inbox_files_are_refused_and_classified() {
     }
     assert!(!inbox_is_stale(INBOX_STALE_MS));
     assert!(inbox_is_stale(INBOX_STALE_MS + 1));
+}
+
+/// A wrong password is told apart from a bad answer, and the same attempt takes the right password afterwards,
+/// so the person retries without a new invite or a second approval.
+#[test]
+fn a_wrong_password_is_not_an_invalid_answer_and_can_be_retried() {
+    let (mut a, c) = new_vault();
+    let sk = sk_copy(&c.secret_key);
+    let (att, resp, rec) = approved(&mut a, &sk);
+    let records = [c.device_record.clone(), rec];
+    let finish =
+        |resp: &[u8], password: &str| att.finish(resp, &c.vault_json, &records, password, T0 + 4);
+
+    assert_eq!(
+        finish(&resp, "not the password").err(),
+        Some(JoinError::Password)
+    );
+    assert_eq!(
+        finish(&resp, "still not it").err(),
+        Some(JoinError::Password)
+    );
+    assert!(finish(&resp, pw()).is_ok());
+
+    // An answer that does not open is the answer's fault whatever the password is.
+    let mut tampered = resp.clone();
+    *tampered.last_mut().unwrap() ^= 1;
+    assert_eq!(finish(&tampered, pw()).err(), Some(JoinError::Answer));
+    assert_eq!(
+        finish(&tampered, "not the password").err(),
+        Some(JoinError::Answer)
+    );
+
+    // A vault with no record for this device is refused as an answer problem, not a password one.
+    let (att2, resp2, _) = approved(&mut a, &sk);
+    assert_eq!(
+        att2.finish(
+            &resp2,
+            &c.vault_json,
+            std::slice::from_ref(&c.device_record),
+            pw(),
+            T0 + 4
+        )
+        .err(),
+        Some(JoinError::Answer)
+    );
 }

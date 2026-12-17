@@ -142,6 +142,7 @@ enum class Problem {
     NotAPairingQr,
     AlreadyAnswered,
     JoinFailed,
+    JoinWrongPassword,
     CouldNotRemove,
 }
 
@@ -931,7 +932,7 @@ class AppViewModel(
         if (failure != null) {
             busy = false
             val reason = (failure as? OpenException)?.failure ?: OpenFailure.Failed
-            if (reason != OpenFailure.JoinFailed) pairing = null
+            if (reason != OpenFailure.WrongPassword) pairing = null
             screen = Screen.PairCode
             problem = openProblem(reason)
             return
@@ -964,6 +965,7 @@ class AppViewModel(
             OpenFailure.InvalidCode -> Problem.InvalidCode
             OpenFailure.AlreadyAnswered -> Problem.AlreadyAnswered
             OpenFailure.JoinFailed -> Problem.JoinFailed
+            OpenFailure.WrongPassword -> Problem.JoinWrongPassword
             else -> openProblemOf(failure)
         }
 

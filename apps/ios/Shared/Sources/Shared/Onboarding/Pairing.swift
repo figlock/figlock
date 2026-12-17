@@ -55,6 +55,8 @@ extension Onboarding {
                     return try handle.finish(
                         response: response, vaultJson: vaultJson, records: records, password: password, nowMs: nowMs)
                 }.value
+            } catch FigLockError.WrongPassword {
+                throw Failure.wrongPassword
             } catch is FigLockError {
                 throw Failure.joinFailed
             } catch let failure as StoreFailure {

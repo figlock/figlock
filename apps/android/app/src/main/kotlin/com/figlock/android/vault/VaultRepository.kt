@@ -80,8 +80,11 @@ enum class OpenFailure {
     /** Someone already answered that code. */
     AlreadyAnswered,
 
-    /** The trusted device refused, the answer is not valid, or the password is wrong. */
+    /** The trusted device's answer would not open or is not for this phone: ask for a new code. */
     JoinFailed,
+
+    /** The answer opened but the password is not the vault's: type it again, no new code needed. */
+    WrongPassword,
 
     Failed,
 }

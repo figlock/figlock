@@ -6,6 +6,7 @@
 //! limited, parsed strictly, and only acted on after it opens under the keys derived from the invite code.
 
 use ciborium::Value;
+use core::fmt;
 use ed25519_dalek::VerifyingKey;
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
@@ -303,6 +304,37 @@ impl JoinRequest {
     }
 }
 
+/// Why [`JoinAttempt::finish`] failed. The two cases are told apart on purpose: the Secret Key comes out of
+/// the trusted device's answer, so once the answer has opened, a failed unlock can only be the typed password
+/// (or a vault file that no longer matches it). That gives the person a retry with no new invite and tells a
+/// stranger's file nothing, since they cannot open the answer. It is not an unlock oracle (`crypto.md` 10),
+/// because the Secret Key is never typed here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JoinError {
+    /// The answer would not open, is for another device, or the vault it leads to is not the one invited
+    /// to. Retrying with the same answer cannot work: ask for a new invite.
+    Answer,
+    /// The answer opened but the typed password does not unlock the vault. Try the password again.
+    Password,
+}
+
+impl fmt::Display for JoinError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            JoinError::Answer => "the answer is not valid",
+            JoinError::Password => "wrong password",
+        })
+    }
+}
+
+impl std::error::Error for JoinError {}
+
+impl From<JoinError> for Error {
+    fn from(_: JoinError) -> Self {
+        Error
+    }
+}
+
 /// The new device's side: its keys, and what it needs to read the answer.
 pub struct JoinAttempt {
     vault_id: [u8; 16],
@@ -396,21 +428,8 @@ impl JoinAttempt {
         records: &[Vec<u8>],
         password: &str,
         now_ms: u64,
-    ) -> Result<Joined> {
-        if resp.len() > INBOX_MAX_BYTES {
-            return Err(Error);
-        }
-        let plain = open(
-            &self.k_resp,
-            resp,
-            &aad("invite-resp", &[&self.vault_id, &self.invite_id]),
-        )?;
-        let m = decode_exact(&plain)?;
-        check_keys(&m, &["secret_key", "device_id"])?;
-        if m.len() != 2 || arr::<16>(get(&m, "device_id")?)? != self.device.device_id {
-            return Err(Error);
-        }
-        let secret_key = SecretKey::from_bytes(arr(get(&m, "secret_key")?)?);
+    ) -> core::result::Result<Joined, JoinError> {
+        let secret_key = self.open_answer(resp).map_err(|_| JoinError::Answer)?;
         let (vault, own_record) = Vault::unlock(
             vault_json,
             password,
@@ -424,10 +443,31 @@ impl JoinAttempt {
             &self.device_name,
             records,
             now_ms,
-        )?;
+        )
+        .map_err(|_| JoinError::Password)?;
         if own_record.is_some() || *vault.vault_id() != self.vault_id {
-            return Err(Error);
+            return Err(JoinError::Answer);
         }
         Ok(Joined { vault, secret_key })
+    }
+
+    /// Open the `.resp` and return the Secret Key it carries, after checking it is for this device. The key
+    /// only comes out of an answer sealed to this attempt, so a failure here is the answer's fault, not the
+    /// password's.
+    fn open_answer(&self, resp: &[u8]) -> Result<SecretKey> {
+        if resp.len() > INBOX_MAX_BYTES {
+            return Err(Error);
+        }
+        let plain = open(
+            &self.k_resp,
+            resp,
+            &aad("invite-resp", &[&self.vault_id, &self.invite_id]),
+        )?;
+        let m = decode_exact(&plain)?;
+        check_keys(&m, &["secret_key", "device_id"])?;
+        if m.len() != 2 || arr::<16>(get(&m, "device_id")?)? != self.device.device_id {
+            return Err(Error);
+        }
+        Ok(SecretKey::from_bytes(arr(get(&m, "secret_key")?)?))
     }
 }

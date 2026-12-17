@@ -7,6 +7,9 @@ use std::fmt;
 ///   tell a wrong password from a wrong Secret Key or a tampered file (`crypto.md` 10), nor an unknown
 ///   item from one it may not read.
 /// - `Locked`: the handle was locked or consumed; unlock again.
+/// - `WrongPassword`: only from `JoinHandle::finish`, when the trusted device's answer opened but the typed
+///   password does not unlock the vault. Safe to tell apart there because the Secret Key is not typed: it came
+///   out of the answer. Everywhere else a wrong password is `Failed`.
 /// - `InvalidInput`: the argument is malformed (bad hex, wrong length, unknown item type, bad Secret Key
 ///   format). Safe to show as "check what you typed".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Error)]
@@ -17,6 +20,7 @@ pub enum FigLockError {
     InvalidInput,
     /// This device was removed from the vault (revoked): it may read its copy but writes nothing more.
     DeviceRemoved,
+    WrongPassword,
 }
 
 impl fmt::Display for FigLockError {
@@ -26,6 +30,7 @@ impl fmt::Display for FigLockError {
             FigLockError::Locked => "vault is locked",
             FigLockError::InvalidInput => "invalid input",
             FigLockError::DeviceRemoved => "device was removed",
+            FigLockError::WrongPassword => "wrong password",
         })
     }
 }

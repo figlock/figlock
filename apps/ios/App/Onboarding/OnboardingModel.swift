@@ -255,7 +255,16 @@ final class OnboardingModel {
         guard let pairing else { return }
         await run {
             let password = self.password
-            try await pairing.finish(password: password)
+            do {
+                try await pairing.finish(password: password)
+            } catch Onboarding.Failure.joinFailed {
+                // The answer cannot be used again: start over with a new code. A wrong password keeps the pairing.
+                pollTask?.cancel()
+                self.pairing = nil
+                closeFolder()
+                path = []
+                throw Onboarding.Failure.joinFailed
+            }
             if faceID { await service.turnOnFaceID(password: password) }
             self.pairing = nil
             await openVault(password: password, secretKey: nil)
@@ -319,7 +328,8 @@ extension OnboardingModel {
         switch failure {
         case .invalidCode: "That code is not valid, has expired, or belongs to a different vault."
         case .alreadyAnswered: "Someone already answered that code. Ask for a new one on your other device."
-        case .joinFailed: "Could not join. The password may be wrong, or the answer is not valid."
+        case .joinFailed: "Could not join. Ask your other device for a new pairing code and try again."
+        case .wrongPassword: "That password is not right. Try again."
         case .signIn: "Google Drive refused the sign-in. Sign in again."
         case .damaged: "The vault file is damaged."
         case .alreadyHasVault: "This \(DeviceNoun.current) already has a vault."

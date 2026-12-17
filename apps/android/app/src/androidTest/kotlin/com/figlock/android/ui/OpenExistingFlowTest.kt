@@ -118,7 +118,7 @@ class OpenExistingFlowTest : AppFlowTest() {
         remote.putNew(files.response.path, files.response.bytes)
         files.remove.forEach(remote::delete)
         if (retryWith != null) {
-            waitForText("Could not join. The password may be wrong, or the answer is not valid.")
+            waitForText("That password is not right. Try again.")
             compose.onAllNodes(hasSetTextAction())[1].performTextClearance()
             typeInto(1, retryWith)
             click("Ask to join")

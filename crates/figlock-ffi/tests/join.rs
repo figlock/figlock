@@ -113,7 +113,7 @@ fn a_new_device_joins_through_the_exported_api() {
             "wrong-password"
         )
         .err(),
-        Some(FigLockError::Failed)
+        Some(FigLockError::WrongPassword)
     );
     let mut tampered = approval.response.bytes.clone();
     *tampered.last_mut().unwrap() ^= 1;
