@@ -98,9 +98,7 @@ impl Join {
             .finish(&resp, &vault_json, &records, password, now_ms)
             .map_err(|e| match e {
                 JoinError::Password => Fail::of(FailKind::WrongPassword, "wrong password"),
-                JoinError::Answer => Fail::new(
-                    "could not join: the answer is not valid; ask for a new invite code and run `figlock join` again",
-                ),
+                JoinError::Answer => Fail::new("could not join: the answer is not valid"),
             })?;
         Ok((
             joined,

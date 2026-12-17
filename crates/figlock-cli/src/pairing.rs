@@ -129,7 +129,12 @@ pub fn join(a: JoinArgs, json: bool) -> Res<()> {
                 eprintln!("{e}. Try again.");
                 tries += 1;
             }
-            Err(e) => return Err(e),
+            Err(e) if e.1 == FailKind::WrongPassword => return Err(e),
+            Err(e) => {
+                return Err(Fail::new(format!(
+                    "{e}; ask for a new invite code and run `figlock join` again"
+                )));
+            }
         }
     };
     settle(
