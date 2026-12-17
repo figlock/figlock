@@ -809,7 +809,16 @@ impl Desk {
             let inner = self.inner();
             let j = inner.joining.as_ref().ok_or_else(nothing_to_do)?;
             j.finish(password, now_ms())
-                .map_err(|f| CmdError::new("wrong_credentials", f.0))?
+                .map_err(|f| {
+                    CmdError::new(
+                        "wrong_credentials",
+                        if f.1 == FailKind::WrongPassword {
+                            "That password is not right. Try again."
+                        } else {
+                            "Could not join. Ask your other device for a new pairing code and try again."
+                        },
+                    )
+                })?
         };
         self.inner().joining = None;
         config::save(&cfg, joined.vault.device_keys())?;

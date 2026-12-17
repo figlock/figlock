@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use figlock_core::{DeviceKeys, Invite, Key, SecretKey, Vault};
 use figlock_session::config::{self, Config, Place};
-use figlock_session::error::{Fail, Res};
+use figlock_session::error::{Fail, FailKind, Res};
 use figlock_session::session::{Session, now_ms, peek_vault_id, wrong_credentials};
 use figlock_session::{join, secret_key_store, store, sync};
 use figlock_store::StoreError;
@@ -121,11 +121,20 @@ pub fn join(a: JoinArgs, json: bool) -> Res<()> {
         let password = prompt::password()?;
         match attempt.finish(&password, now_ms()) {
             Ok((joined, cfg)) => break (password, joined, cfg),
-            Err(e) if tries < MAX_PASSWORD_TRIES && prompt::can_retry_password() => {
+            Err(e)
+                if e.1 == FailKind::WrongPassword
+                    && tries < MAX_PASSWORD_TRIES
+                    && prompt::can_retry_password() =>
+            {
                 eprintln!("{e}. Try again.");
                 tries += 1;
             }
-            Err(e) => return Err(e),
+            Err(e) if e.1 == FailKind::WrongPassword => return Err(e),
+            Err(e) => {
+                return Err(Fail::new(format!(
+                    "{e}; ask for a new invite code and run `figlock join` again"
+                )));
+            }
         }
     };
     settle(

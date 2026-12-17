@@ -2,11 +2,11 @@
 //! trusted device to answer, then unlock with the password. Nothing is saved on this device until the
 //! answer has opened and the vault has unlocked, so an abandoned join leaves no trace but the request file.
 
-use figlock_core::{JoinAttempt, Joined, device_fingerprint, invite_path};
+use figlock_core::{JoinAttempt, JoinError, Joined, device_fingerprint, invite_path};
 use figlock_store::{BlobStore, StoreError};
 
 use crate::config::{Config, Place};
-use crate::error::{Fail, Res};
+use crate::error::{Fail, FailKind, Res};
 
 /// A join that has asked and is waiting for the trusted device to approve it.
 pub struct Join {
@@ -96,7 +96,10 @@ impl Join {
         let joined = self
             .attempt
             .finish(&resp, &vault_json, &records, password, now_ms)
-            .map_err(|_| Fail::new("could not join: wrong password, or the answer is not valid"))?;
+            .map_err(|e| match e {
+                JoinError::Password => Fail::of(FailKind::WrongPassword, "wrong password"),
+                JoinError::Answer => Fail::new("could not join: the answer is not valid"),
+            })?;
         Ok((
             joined,
             Config {

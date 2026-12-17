@@ -59,8 +59,8 @@ pub use import::{
 };
 pub use invite::{
     INBOX_MAX_BYTES, INBOX_STALE_MS, INVITE_TTL_MS, InboxKind, Invite, InviteOffer, JoinAttempt,
-    JoinRequest, JoinRequestFile, Joined, device_fingerprint, inbox_is_stale, invite_path,
-    parse_inbox_path,
+    JoinError, JoinRequest, JoinRequestFile, Joined, device_fingerprint, inbox_is_stale,
+    invite_path, parse_inbox_path,
 };
 pub use items::{open_field, seal_field, unwrap_item_key, wrap_item_key};
 pub use kdf::{KdfParams, derive_pw_key};

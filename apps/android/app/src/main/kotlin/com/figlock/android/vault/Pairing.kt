@@ -51,6 +51,8 @@ class Pairing internal constructor(
                 val vaultJson = remote.get("vault.json")
                 val records = remote.list("devices/").mapNotNull { runCatching { remote.get(it.path) }.getOrNull() }
                 handle.finish(response, vaultJson, records, password, System.currentTimeMillis().toULong())
+            } catch (_: FigLockException.WrongPassword) {
+                throw OpenException(OpenFailure.WrongPassword)
             } catch (_: FigLockException) {
                 throw OpenException(OpenFailure.JoinFailed)
             } catch (_: StoreFailure.Unauthorized) {

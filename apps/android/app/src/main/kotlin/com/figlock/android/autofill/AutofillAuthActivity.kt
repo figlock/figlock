@@ -45,7 +45,6 @@ import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 import com.figlock.android.theme.FigLockTheme
 import com.figlock.android.ui.ActivityBiometricGate
-import com.figlock.android.ui.BusyRow
 import com.figlock.android.ui.CenteredScaffold
 import com.figlock.android.ui.ErrorText
 import com.figlock.android.ui.FigLockLogo
@@ -352,11 +351,11 @@ class AutofillAuthActivity : ComponentActivity() {
             )
         }
         if (problem == true) ErrorText(stringResource(R.string.problem_wrong_credentials))
-        if (busy) BusyRow(stringResource(R.string.working_unlock))
         PrimaryButton(
             stringResource(R.string.autofill_unlock_action),
             ::submitPassword,
             enabled = !busy && password.text.isNotEmpty() && (!needsSecretKey || typedSecretKey.isNotBlank()),
+            loading = if (busy) stringResource(R.string.working_unlock) else null,
         )
         PlainButton(stringResource(R.string.autofill_cancel), ::cancel)
     }
