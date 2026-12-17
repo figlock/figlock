@@ -135,6 +135,7 @@ private fun ForgotStepScreen(
                         flow.clearProblem()
                     },
                     mono = true,
+                    formatKey = true,
                     singleLine = false,
                     keyboardOptions = CODE_KEYBOARD_OPTIONS,
                 )

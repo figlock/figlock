@@ -375,6 +375,7 @@ private fun RevokeDialog(
                             devices.clearFailure()
                         },
                         mono = true,
+                        formatKey = true,
                         keyboardOptions =
                             KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Characters,

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -155,7 +156,7 @@ class VaultEditFlowTest : AppFlowTest() {
         click("Password")
         waitForText("New Password")
         typeInto(0, "Generated Login")
-        clickScrolling("Generate a password")
+        click("Generate a password")
         waitForText("Use this password")
         click("Regenerate")
         click("Use this password")
@@ -168,6 +169,28 @@ class VaultEditFlowTest : AppFlowTest() {
         clickCd("Show")
         compose.waitUntil(15_000) { !shown("hidden") }
         assertFalse(shown("could not read"))
+    }
+
+    @Test
+    fun tagsBecomeChipsAfterACommaOrASpaceAndCanBeRemoved() {
+        launch()
+        createVault(password)
+        click("New secret")
+        waitForText("A login for a site or app")
+        click("Password")
+        waitForText("New Password")
+        typeInto(0, "Tagged Login")
+        val tags = compose.onNode(hasContentDescription("Tags") and hasSetTextAction())
+        runCatching { tags.performScrollTo() }
+        tags.performTextInput("work, mail ")
+        waitForText("Remove tag work")
+        waitForText("Remove tag mail")
+        // Half a word stays in the field until a separator, Done or leaving the field finishes it.
+        tags.performTextInput("ho")
+        assertFalse(shown("Remove tag ho"))
+        click("Remove tag work")
+        assertFalse(shown("Remove tag work"))
+        assertTrue(shown("Remove tag mail"))
     }
 
     @Test

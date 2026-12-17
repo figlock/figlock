@@ -29,7 +29,7 @@ class AccessibilityTest : AppFlowTest() {
         typeInto(0, "Accessible Login")
         typeInto(1, "ada")
         typeInto(2, "generated-a11y-secret")
-        clickScrolling("Generate a password")
+        click("Generate a password")
         waitForText("Use this password")
         click("Use this password")
         compose.waitUntil(15_000) {
@@ -102,7 +102,7 @@ class AccessibilityTest : AppFlowTest() {
     }
 
     @Test
-    fun theGeneratorSheetPassesTheAccessibilityChecks() {
+    fun theGeneratorScreenPassesTheAccessibilityChecks() {
         launch()
         compose.enableAccessibilityChecks()
         createVault("generated password a11y generator")

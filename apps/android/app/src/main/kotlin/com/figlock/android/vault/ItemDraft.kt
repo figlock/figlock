@@ -128,18 +128,40 @@ data class ItemDraft(
 
     /** The tags typed, lowercase, split at commas, spaces and `#`, without repeats. */
     val tags: List<String>
-        get() =
-            tagsText
-                .lowercase()
-                .split(',', ';', ' ', '#')
-                .filter { it.isNotEmpty() }
-                .distinct()
+        get() = tagsOf(tagsText)
+
+    private val lastSeparator: Int
+        get() = tagsText.indexOfLast { it in TAG_SEPARATORS }
+
+    /** The tags the person has finished with a comma, a space or `#`; each one is a chip in the editor. */
+    val finishedTags: List<String>
+        get() = tagsOf(tagsText.substring(0, lastSeparator + 1))
+
+    /** The text after the last separator: the tag still being typed. */
+    val pendingTag: String
+        get() = tagsText.substring(lastSeparator + 1)
+
+    /** This draft with [typed] as the tag being typed; whatever [typed] finishes with a separator becomes a chip. */
+    fun typingTag(typed: String): ItemDraft {
+        val merged = finishedText() + typed
+        val cut = merged.indexOfLast { it in TAG_SEPARATORS } + 1
+        return copy(tagsText = tagsOf(merged.substring(0, cut)).joinToString("") { "$it, " } + merged.substring(cut))
+    }
+
+    /** This draft with the tag being typed finished (the field lost focus, or the person pressed Done). */
+    fun finishPendingTag(): ItemDraft = copy(tagsText = tags.joinToString("") { "$it, " })
+
+    /** This draft without the finished tag [tag]. */
+    fun removeTag(tag: String): ItemDraft =
+        copy(tagsText = finishedTags.filter { it != tag }.joinToString("") { "$it, " } + pendingTag)
+
+    private fun finishedText(): String = finishedTags.joinToString("") { "$it, " }
 
     /** The first thing that stops the draft being saved, or null when it can be saved. */
     val problem: DraftProblem?
         get() {
             if (title.isBlank()) return DraftProblem.NeedsTitle
-            if (tags.any { it.length > MAX_TAG || !it.all(::isTagCharacter) }) return DraftProblem.BadTag
+            if (tags.any { !isValidTag(it) }) return DraftProblem.BadTag
             if (usesEnv) {
                 val seen = mutableSetOf<String>()
                 for (entry in env) {
@@ -312,6 +334,18 @@ data class ItemDraft(
         const val MAX_FILES = 8
         const val MAX_FILE_BYTES = 768 * 1024
         private const val MAX_TAG = 40
+        private val TAG_SEPARATORS = charArrayOf(',', ';', ' ', '#')
+
+        private fun tagsOf(text: String): List<String> =
+            text
+                .lowercase()
+                .split(*TAG_SEPARATORS)
+                .filter { it.isNotEmpty() }
+                .distinct()
+
+        /** True when [tag] can be saved: lowercase letters, digits, `-` and `_`, at most 40 characters. */
+        fun isValidTag(tag: String): Boolean = tag.length <= MAX_TAG && tag.all(::isTagCharacter)
+
         private const val ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
         private const val SUFFIX_LENGTH = 8
         private val random = SecureRandom()

@@ -1,12 +1,14 @@
 package com.figlock.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -14,22 +16,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,12 +59,11 @@ import com.figlock.android.vault.Rating
 private const val COPY_KEY = "generator"
 
 /**
- * The password generator as a bottom sheet. [onUse] fills the password field; without it the sheet only copies. The
- * value comes from the Rust generator and is dropped when the sheet closes.
+ * The password generator as a full screen over whatever opened it. [onUse] fills the password field; without it the
+ * screen only copies. The value comes from the Rust generator and is dropped when the screen closes.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GeneratorSheet(
+fun GeneratorScreen(
     copier: ClipboardCopier,
     onDismiss: () -> Unit,
     onUse: ((String) -> Unit)? = null,
@@ -76,58 +75,58 @@ fun GeneratorSheet(
         settings = next
         value = next.generate().orEmpty()
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(
-                    R.string.generator_title,
-                ),
-                style = flText(FLText.xl, FLWeight.medium),
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier.fillMaxWidth().semantics {
-                        heading()
-                    },
+    BackHandler(onBack = onDismiss)
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(modifier = Modifier.systemBarsPadding()) {
+            SmallTopBar(
+                title = stringResource(R.string.generator_title),
+                onBack = onDismiss,
+                backLabel = stringResource(R.string.action_back),
             )
-            Preview(settings, value, copier, onRegenerate = { update(settings) }, onUse = onUse, onDismiss = onDismiss)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                GeneratorMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = settings.mode == mode,
-                        onClick = { update(settings.copy(mode = mode)) },
-                        shape = SegmentedButtonDefaults.itemShape(index, GeneratorMode.entries.size),
-                        colors =
-                            SegmentedButtonDefaults.colors(
-                                activeContainerColor = FigLock.colors.primarySubtle,
-                                activeContentColor = FigLock.colors.text,
-                            ),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (mode == GeneratorMode.Password) {
-                                    R.string.generator_password
-                                } else {
-                                    R.string.generator_passphrase
-                                },
-                            ),
-                        )
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(FLSpace.s4),
+                verticalArrangement = Arrangement.spacedBy(FLSpace.s4),
+            ) {
+                Preview(
+                    settings,
+                    value,
+                    copier,
+                    onRegenerate = { update(settings) },
+                    onUse = onUse,
+                    onDismiss = onDismiss,
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    GeneratorMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = settings.mode == mode,
+                            onClick = { update(settings.copy(mode = mode)) },
+                            shape = SegmentedButtonDefaults.itemShape(index, GeneratorMode.entries.size),
+                            colors =
+                                SegmentedButtonDefaults.colors(
+                                    activeContainerColor = FigLock.colors.primarySubtle,
+                                    activeContentColor = FigLock.colors.text,
+                                ),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (mode == GeneratorMode.Password) {
+                                        R.string.generator_password
+                                    } else {
+                                        R.string.generator_passphrase
+                                    },
+                                ),
+                            )
+                        }
                     }
                 }
-            }
-            when (settings.mode) {
-                GeneratorMode.Password -> PasswordOptions(settings, ::update)
-                GeneratorMode.Passphrase -> PassphraseOptions(settings, ::update)
+                when (settings.mode) {
+                    GeneratorMode.Password -> PasswordOptions(settings, ::update)
+                    GeneratorMode.Passphrase -> PassphraseOptions(settings, ::update)
+                }
             }
         }
     }

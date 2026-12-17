@@ -45,7 +45,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -61,9 +63,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +81,7 @@ import com.figlock.android.theme.FLSpace
 import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
+import uniffi.figlock_ffi.formatKeyInput
 
 /*
  * The building blocks of the Android screens, built to the Material 3 reference design in
@@ -260,8 +265,24 @@ fun LabeledField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    formatKey: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    if (formatKey) {
+        KeyTextField(
+            label,
+            value,
+            onValueChange,
+            modifier,
+            hint,
+            placeholder,
+            singleLine,
+            enabled,
+            keyboardOptions,
+            trailing,
+        )
+        return
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -291,6 +312,7 @@ fun FilledField(
     mono: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    formatKey: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) = LabeledField(
     label = placeholder,
@@ -300,8 +322,62 @@ fun FilledField(
     mono = mono,
     keyboardOptions = keyboardOptions,
     visualTransformation = visualTransformation,
+    formatKey = formatKey,
     trailing = trailing,
 )
+
+/**
+ * The field for a Secret Key or Recovery Key: the dashes go in after every four characters as the key is typed
+ * or pasted, and the caret stays beside the character it was beside. The Rust core owns the rules
+ * (`formatKeyInput`), so Android formats like the iPhone, the iPad and the desktop app (FIG-323).
+ */
+@Composable
+private fun KeyTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier,
+    hint: String?,
+    placeholder: String?,
+    singleLine: Boolean,
+    enabled: Boolean,
+    keyboardOptions: KeyboardOptions,
+    trailing: (@Composable RowScope.() -> Unit)?,
+) {
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    // An outside change (the form is cleared, a key is filled in) replaces what is shown.
+    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+    OutlinedTextField(
+        value = field,
+        onValueChange = { typed ->
+            val formatted = formatKeyField(typed)
+            field = formatted
+            if (formatted.text != value) onValueChange(formatted.text)
+        },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        textStyle = fieldTextStyle(true),
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = hint?.let { { Text(it, style = flText(FLText.sm, color = FigLock.colors.textSecondary)) } },
+        trailingIcon = trailing?.let { content -> { Row(content = content) } },
+        keyboardOptions = keyboardOptions,
+        shape = RoundedCornerShape(FLRadius.xs),
+        colors = fieldColors(),
+    )
+}
+
+/** [typed] as the Rust core wants it shown: dashes added, upper case, the caret kept beside its character. */
+internal fun formatKeyField(typed: TextFieldValue): TextFieldValue {
+    val text = typed.text
+    val caret = typed.selection.end.coerceIn(0, text.length)
+    val out = formatKeyInput(text, text.codePointCount(0, caret).toUInt())
+    val shown = out.text
+    val at = shown.offsetByCodePoints(0, out.caret.toInt().coerceAtMost(shown.codePointCount(0, shown.length)))
+    return TextFieldValue(shown, TextRange(at))
+}
 
 @Composable
 internal fun fieldTextStyle(mono: Boolean): TextStyle =

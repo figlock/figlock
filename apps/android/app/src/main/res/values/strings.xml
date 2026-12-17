@@ -129,7 +129,10 @@
     <string name="form_name">Name</string>
     <string name="form_notes">Notes</string>
     <string name="form_tags">Tags</string>
-    <string name="form_tags_help">Separate with commas. Letters, digits, - and _.</string>
+    <string name="form_tags_help">Separate with commas or spaces. Letters, digits, - and _.</string>
+    <string name="form_tags_placeholder">work, mail</string>
+    <string name="form_tags_add">Add tag</string>
+    <string name="form_tag_remove">Remove tag %1$s</string>
     <string name="form_websites">Websites</string>
     <string name="form_add_website">Add website</string>
     <string name="form_website">Website</string>

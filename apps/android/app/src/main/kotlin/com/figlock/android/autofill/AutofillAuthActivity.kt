@@ -46,6 +46,7 @@ import com.figlock.android.theme.FigLock
 import com.figlock.android.theme.FigLockTheme
 import com.figlock.android.ui.ActivityBiometricGate
 import com.figlock.android.ui.BusyRow
+import com.figlock.android.ui.CenteredScaffold
 import com.figlock.android.ui.ErrorText
 import com.figlock.android.ui.FigLockLogo
 import com.figlock.android.ui.GroupCard
@@ -288,6 +289,21 @@ class AutofillAuthActivity : ComponentActivity() {
     private fun AuthScreen() {
         val current = phase
         if (current is Phase.Working) return
+        // A message with nothing to type: the logo, title and line in the middle and the one action at the foot, as on
+        // the welcome screen.
+        val message =
+            when (current) {
+                Phase.NoMatch -> R.string.autofill_none_title to R.string.autofill_none_lead
+                Phase.Unavailable -> R.string.autofill_unlock_title to R.string.autofill_unavailable
+                else -> null
+            }
+        if (message != null) {
+            CenteredScaffold(
+                title = stringResource(message.first),
+                subtitle = stringResource(message.second),
+            ) { PrimaryButton(stringResource(R.string.autofill_close), ::cancel) }
+            return
+        }
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier =
@@ -303,9 +319,7 @@ class AutofillAuthActivity : ComponentActivity() {
                 when (current) {
                     Phase.Password -> PasswordStep()
                     is Phase.Choose -> ChooseStep(current.items)
-                    Phase.NoMatch -> MessageStep(R.string.autofill_none_title, R.string.autofill_none_lead)
-                    Phase.Unavailable -> MessageStep(R.string.autofill_unlock_title, R.string.autofill_unavailable)
-                    Phase.Working -> Unit
+                    Phase.NoMatch, Phase.Unavailable, Phase.Working -> Unit
                 }
             }
         }
@@ -334,6 +348,7 @@ class AutofillAuthActivity : ComponentActivity() {
                 value = typedSecretKey,
                 onValueChange = { typedSecretKey = it },
                 mono = true,
+                formatKey = true,
             )
         }
         if (problem == true) ErrorText(stringResource(R.string.problem_wrong_credentials))
@@ -360,15 +375,6 @@ class AutofillAuthActivity : ComponentActivity() {
             }
         }
         PlainButton(stringResource(R.string.autofill_cancel), ::cancel)
-    }
-
-    @Composable
-    private fun MessageStep(
-        title: Int,
-        lead: Int,
-    ) {
-        Heading(title, lead)
-        PrimaryButton(stringResource(R.string.autofill_close), ::cancel)
     }
 
     companion object {
