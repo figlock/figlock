@@ -42,3 +42,25 @@ class KeyFieldFormatTest {
         assertEquals(8, typedInTheMiddle.selection.end)
     }
 }
+
+/** The pairing code field groups what is typed, pasted or scanned through the Rust core. */
+@RunWith(AndroidJUnit4::class)
+class CodeFieldFormatTest {
+    private fun typed(text: String) = formatCodeField(TextFieldValue(text, TextRange(text.length)))
+
+    @Test
+    fun aDashFollowsEveryFourCharactersAsTheCodeIsTyped() {
+        var shown = TextFieldValue("")
+        for (c in "abcdefgh") {
+            shown = formatCodeField(TextFieldValue(shown.text + c, TextRange(shown.text.length + 1)))
+        }
+        assertEquals("ABCD-EFGH", shown.text)
+        assertEquals(shown.text.length, shown.selection.end)
+    }
+
+    @Test
+    fun aPastedCodeWithoutDashesOrWithSpacesGetsItsDashes() {
+        assertEquals("ABCD-EFGH-JKMN-PQRS-TVWX", typed("abcdefghjkmnpqrstvwx").text)
+        assertEquals("ABCD-EFGH-JKMN", typed("abcd efgh jkmn").text)
+    }
+}

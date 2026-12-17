@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -81,6 +82,7 @@ import com.figlock.android.theme.FLSpace
 import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
+import uniffi.figlock_ffi.formatInviteInput
 import uniffi.figlock_ffi.formatKeyInput
 
 /*
@@ -118,7 +120,8 @@ fun PrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     fillWidth: Boolean = true,
-) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon, fillWidth)
+    loading: String? = null,
+) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon, fillWidth, loading)
 
 /** A tonal Material 3 button: a pill filled with the quiet fill. */
 @Composable
@@ -127,7 +130,8 @@ fun SecondaryButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-) = ActionButton(text, onClick, enabled, ActionKind.Secondary, icon)
+    loading: String? = null,
+) = ActionButton(text, onClick, enabled, ActionKind.Secondary, icon, loading = loading)
 
 /** A Material 3 text button: link coloured text, no fill. */
 @Composable
@@ -152,6 +156,7 @@ private fun ActionButton(
     kind: ActionKind,
     icon: ImageVector?,
     fillWidth: Boolean = true,
+    loading: String? = null,
 ) {
     val c = FigLock.colors
     val (fill, content) =
@@ -171,18 +176,25 @@ private fun ActionButton(
     // Material 3 buttons: a 52 dp tall pill, filled, tonal (secondary) or text only, with the system ripple.
     Button(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && loading == null,
         shape = CircleShape,
         colors = colors,
         elevation = null,
         contentPadding = PaddingValues(horizontal = FLSpace.s6, vertical = FLSpace.s3),
         modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier).heightIn(min = BUTTON_HEIGHT),
     ) {
-        if (icon != null) {
+        if (loading != null) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = content)
+            Spacer(Modifier.width(FLSpace.s2))
+        } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(FLSpace.s2))
         }
-        Text(text, style = flText(FLText.md, FLWeight.medium, Color.Unspecified), textAlign = TextAlign.Center)
+        Text(
+            loading ?: text,
+            style = flText(FLText.md, FLWeight.medium, Color.Unspecified),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -266,10 +278,12 @@ fun LabeledField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     formatKey: Boolean = false,
+    formatCode: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    if (formatKey) {
+    if (formatKey || formatCode) {
         KeyTextField(
+            if (formatCode) ::formatCodeField else ::formatKeyField,
             label,
             value,
             onValueChange,
@@ -333,6 +347,7 @@ fun FilledField(
  */
 @Composable
 private fun KeyTextField(
+    format: (TextFieldValue) -> TextFieldValue,
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -350,7 +365,7 @@ private fun KeyTextField(
     OutlinedTextField(
         value = field,
         onValueChange = { typed ->
-            val formatted = formatKeyField(typed)
+            val formatted = format(typed)
             field = formatted
             if (formatted.text != value) onValueChange(formatted.text)
         },
@@ -374,6 +389,16 @@ internal fun formatKeyField(typed: TextFieldValue): TextFieldValue {
     val text = typed.text
     val caret = typed.selection.end.coerceIn(0, text.length)
     val out = formatKeyInput(text, text.codePointCount(0, caret).toUInt())
+    val shown = out.text
+    val at = shown.offsetByCodePoints(0, out.caret.toInt().coerceAtMost(shown.codePointCount(0, shown.length)))
+    return TextFieldValue(shown, TextRange(at))
+}
+
+/** [typed] as a pairing code: dashes between groups of four, upper case, the caret kept beside its character. */
+internal fun formatCodeField(typed: TextFieldValue): TextFieldValue {
+    val text = typed.text
+    val caret = typed.selection.end.coerceIn(0, text.length)
+    val out = formatInviteInput(text, text.codePointCount(0, caret).toUInt())
     val shown = out.text
     val at = shown.offsetByCodePoints(0, out.caret.toInt().coerceAtMost(shown.codePointCount(0, shown.length)))
     return TextFieldValue(shown, TextRange(at))
