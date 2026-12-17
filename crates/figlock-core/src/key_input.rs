@@ -83,6 +83,42 @@ pub fn format_key_input(text: &str, caret: usize) -> (String, usize) {
     (out, out_caret)
 }
 
+const INVITE_LENGTH: usize = 20;
+
+/// Live formatting of a pairing code (`XXXX-XXXX-XXXX-XXXX-XXXX`) while it is typed, pasted or scanned: the same
+/// rules as [`format_key_input`] without a prefix. Only characters of the code alphabet are kept (`I` and `L`
+/// read as `1`, `O` as `0`), upper case, at most 20, with a dash between groups of four once a character follows
+/// it. Whether the result is a real code is for `invite_code_parse` to decide.
+pub fn format_invite_input(text: &str, caret: usize) -> (String, usize) {
+    let mut out = String::new();
+    let mut out_caret = 0usize;
+    let mut kept = 0usize;
+    let mut kept_before_caret = 0usize;
+    for (i, c) in text.chars().enumerate() {
+        if kept == INVITE_LENGTH {
+            break;
+        }
+        let Some(c) = body_char(c) else { continue };
+        if kept > 0 && kept.is_multiple_of(4) {
+            out.push('-');
+        }
+        out.push(c);
+        kept += 1;
+        if i < caret {
+            kept_before_caret += 1;
+        }
+        if kept <= kept_before_caret {
+            out_caret = out.chars().count();
+        }
+    }
+    // A dash typed right at a group boundary is kept, so a code typed with its dashes is not rewritten.
+    if text.ends_with('-') && kept > 0 && kept.is_multiple_of(4) && kept < INVITE_LENGTH {
+        out.push('-');
+        out_caret = out.chars().count();
+    }
+    (out, out_caret)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -235,5 +271,39 @@ mod tests {
         let (shown, _) = format_key_input(&plain, 0);
         assert_eq!(shown, rk.format().as_str());
         assert!(crate::RecoveryKey::parse(&shown).is_ok());
+    }
+
+    #[test]
+    fn a_pairing_code_gets_its_dashes_while_typed_and_pasted() {
+        let code = "ABCD-EFGH-JKMN-PQRS-TVWX";
+        let mut s = String::new();
+        for c in code.chars().filter(|c| *c != '-') {
+            s.push(c);
+            s = format_invite_input(&s, s.chars().count()).0;
+        }
+        assert_eq!(s, code);
+        assert_eq!(format_invite_input("abcdefghjkmnpqrstvwx", 20).0, code);
+        assert_eq!(format_invite_input("ABCD EFGH-jkmn pqrs tvwx", 24).0, code);
+    }
+
+    #[test]
+    fn a_pairing_code_has_no_dash_before_its_next_character_and_stops_at_twenty() {
+        assert_eq!(format_invite_input("ABCD", 4), ("ABCD".to_string(), 4));
+        assert_eq!(format_invite_input("ABCDE", 5), ("ABCD-E".to_string(), 6));
+        assert_eq!(format_invite_input("ABCD-", 5), ("ABCD-".to_string(), 5));
+        assert_eq!(
+            format_invite_input("ABCDEFGHJKMNPQRSTVWXYZ", 22).0,
+            "ABCD-EFGH-JKMN-PQRS-TVWX"
+        );
+        assert_eq!(format_invite_input("", 0), (String::new(), 0));
+    }
+
+    #[test]
+    fn a_pairing_code_keeps_the_caret_beside_its_character() {
+        // Typing a letter in the middle of "ABCD-EFGH": the caret follows it past the shifted dash.
+        assert_eq!(
+            format_invite_input("ABXCD-EFGH", 3),
+            ("ABXC-DEFG-H".to_string(), 3)
+        );
     }
 }

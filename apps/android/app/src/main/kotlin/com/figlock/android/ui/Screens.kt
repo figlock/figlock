@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -380,6 +382,7 @@ fun problemText(problem: Problem): String =
             Problem.DriveDamaged -> R.string.problem_drive_damaged
             Problem.CouldNotOpen -> R.string.problem_could_not_open
             Problem.InvalidCode -> R.string.problem_invalid_code
+            Problem.NotAPairingQr -> R.string.pair_scan_failed
             Problem.AlreadyAnswered -> R.string.problem_already_answered
             Problem.JoinFailed -> R.string.problem_join_failed
             Problem.CouldNotRemove -> R.string.problem_could_not_remove
@@ -431,16 +434,21 @@ fun ExistingScreen(model: AppViewModel) {
                 stringResource(R.string.existing_found),
                 style = flText(FLText.md, color = FigLock.colors.textSecondary),
             )
-            PrimaryButton(stringResource(R.string.existing_open), model::openFromDrive, enabled = !model.busy)
+            PrimaryButton(
+                stringResource(R.string.existing_open),
+                model::openFromDrive,
+                enabled = !model.busy,
+                loading = if (model.busy) stringResource(R.string.existing_opening) else null,
+            )
             SecondaryButton(stringResource(R.string.existing_join), model::beginJoin, enabled = !model.busy)
         } else {
             PrimaryButton(
                 stringResource(R.string.existing_sign_in),
                 { model.signInIntent()?.let(launcher::launch) },
                 enabled = !model.busy,
+                loading = if (model.busy) stringResource(R.string.existing_looking) else null,
             )
         }
-        if (model.busy) BusyRow(stringResource(R.string.working_existing))
         model.problem?.let { ErrorText(problemText(it)) }
         if (model.problem == Problem.NoVaultInDrive && model.signedInToDrive) {
             PrimaryButton(stringResource(R.string.existing_create_here), model::createInDrive)
@@ -451,6 +459,7 @@ fun ExistingScreen(model: AppViewModel) {
 /** Joining with the code a trusted device shows (Settings, Devices, Add device). */
 @Composable
 fun PairCodeScreen(model: AppViewModel) {
+    val context = LocalContext.current
     PageScaffold(
         title = stringResource(R.string.pair_title),
         subtitle = stringResource(R.string.pair_subtitle),
@@ -464,19 +473,28 @@ fun PairCodeScreen(model: AppViewModel) {
                 model.clearProblem()
             },
             mono = true,
+            formatCode = true,
+            enabled = !model.busy,
+            hint = stringResource(R.string.pair_code_hint),
             keyboardOptions =
                 KeyboardOptions(
                     autoCorrectEnabled = false,
                     capitalization = KeyboardCapitalization.Characters,
                 ),
         )
+        SecondaryButton(
+            stringResource(R.string.pair_scan),
+            { scanPairingCode(context, model::pairFromScan) { model.scanFailed() } },
+            enabled = !model.busy,
+            icon = Icons.Filled.QrCodeScanner,
+        )
         PasswordField(stringResource(R.string.field_password), model.passwordInput)
-        if (model.busy) BusyRow(stringResource(R.string.working_existing))
         model.problem?.let { ErrorText(problemText(it)) }
         PrimaryButton(
             stringResource(R.string.pair_ask),
             model::askToJoin,
             enabled = !model.busy && model.codeInput.isNotBlank() && model.passwordInput.text.isNotEmpty(),
+            loading = if (model.busy) stringResource(R.string.pair_verifying) else null,
         )
     }
 }

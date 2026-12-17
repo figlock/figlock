@@ -35,6 +35,12 @@
     <string name="problem_join_failed">Could not join. The password may be wrong, or the answer is not valid.</string>
     <string name="existing_open">Open this vault</string>
     <string name="working_existing">Working</string>
+    <string name="existing_opening">Opening your vault</string>
+    <string name="existing_looking">Looking for your vault</string>
+    <string name="pair_verifying">Verifying</string>
+    <string name="pair_scan">Scan QR code</string>
+    <string name="pair_code_hint">20 letters and numbers, like ABCD-EFGH-JKMN-PQRS-TVWX.</string>
+    <string name="pair_scan_failed">That QR code is not a FigLock pairing code. Scan the one in Settings, Devices, Add device.</string>
 
     <!-- Shared -->
     <string name="action_continue">Continue</string>

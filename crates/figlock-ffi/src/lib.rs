@@ -30,7 +30,8 @@ mod sync;
 
 pub use created::{
     CreatedVault, KdfSettings, KeyInputFormat, create_vault, default_kdf_settings,
-    format_key_input, minimum_kdf_settings, render_emergency_kit, secret_key_is_valid,
+    format_invite_input, format_key_input, minimum_kdf_settings, render_emergency_kit,
+    secret_key_is_valid,
 };
 pub use device::DeviceKeysHandle;
 pub use error::FigLockError;

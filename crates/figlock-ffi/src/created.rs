@@ -184,3 +184,15 @@ pub fn format_key_input(text: String, caret: u32) -> KeyInputFormat {
         caret: u32::try_from(caret).unwrap_or(u32::MAX),
     }
 }
+
+/// A pairing code as it should look in the field while it is typed, pasted or scanned: dashes between groups of
+/// four, upper case, at most 20 characters. `caret` is characters from the start of `text`. The same rules run on
+/// every app; this does not check the code (`invite_code_is_valid` does).
+#[uniffi::export]
+pub fn format_invite_input(text: String, caret: u32) -> KeyInputFormat {
+    let (out, caret) = figlock_core::format_invite_input(&text, caret as usize);
+    KeyInputFormat {
+        text: out,
+        caret: u32::try_from(caret).unwrap_or(u32::MAX),
+    }
+}

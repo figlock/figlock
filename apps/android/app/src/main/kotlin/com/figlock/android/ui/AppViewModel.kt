@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
 import uniffi.figlock_ffi.UnlockKey
 import uniffi.figlock_ffi.VaultSession
 import uniffi.figlock_ffi.deleteRemoteConfirmed
+import uniffi.figlock_ffi.inviteCodeCanonical
 import uniffi.figlock_ffi.inviteCodeIsValid
 import uniffi.figlock_ffi.syncBackoffSecs
 import uniffi.figlock_ffi.syncIntervalSecs
@@ -138,6 +139,7 @@ enum class Problem {
     DriveDamaged,
     CouldNotOpen,
     InvalidCode,
+    NotAPairingQr,
     AlreadyAnswered,
     JoinFailed,
     CouldNotRemove,
@@ -848,6 +850,21 @@ class AppViewModel(
         if (!foundInDrive) return
         clearProblem()
         screen = Screen.PairCode
+    }
+
+    /** A scanned QR code: only a pairing code is taken, and it fills the field in its canonical spelling. */
+    fun pairFromScan(scanned: String) {
+        val text = scanned.trim()
+        if (!inviteCodeIsValid(text)) {
+            scanFailed()
+            return
+        }
+        codeInput = runCatching { inviteCodeCanonical(text) }.getOrDefault(text)
+        clearProblem()
+    }
+
+    fun scanFailed() {
+        problem = Problem.NotAPairingQr
     }
 
     /** Ask to join: stores a request in Drive, then waits for the trusted device to approve it. */
