@@ -373,7 +373,7 @@ class SettingsFlowTest : AppFlowTest() {
     }
 
     @Test
-    fun theOfferAfterAPasswordUnlockIsAnsweredOnceAndNotNaggedAgain() {
+    fun aLaterPasswordUnlockNeverOffersTheFingerprint() {
         val gate = standInForSensor()
         launch()
         createVault(password)
@@ -382,16 +382,9 @@ class SettingsFlowTest : AppFlowTest() {
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         compose.onNode(hasSetTextAction()).performTextInput(password)
         click("Unlock")
-        waitForText("Unlock with your fingerprint?")
-        click("Not now")
-        compose.waitUntil(15_000) { !shown("Unlock with your fingerprint?") }
-        assertFalse(model().quickOn)
-        scenario!!.onActivity { it.model.lock() }
-        compose.waitUntil(15_000) { model().screen == Screen.Unlock }
-        compose.onNode(hasSetTextAction()).performTextInput(password)
-        click("Unlock")
         compose.waitUntil(30_000) { model().screen == Screen.Home }
-        assertFalse("not asked again after Not now", shown("Unlock with your fingerprint?"))
+        assertFalse("no offer on a later password login", shown("Unlock with your fingerprint?"))
+        assertFalse(model().quickOn)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.figlock.android.vault
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -128,6 +129,8 @@ class RecoveryKeySettingsModel(
     private val today: () -> String,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     private val onChanged: () -> Unit = {},
+    /** Onboarding only: the password just chosen, so a passed check turns the key on without asking for it again. */
+    private val knownPassword: String? = null,
 ) {
     var step by mutableStateOf(RecoveryStep.Overview)
         private set
@@ -185,6 +188,15 @@ class RecoveryKeySettingsModel(
     suspend fun kit(): ByteArray? {
         val made = draft ?: return null
         return withContext(worker) { runCatching { vault.recoveryKit(made, storage(), today()) }.getOrNull() }
+    }
+
+    /** Onboarding: the check, then turning the key on with the password already known. */
+    suspend fun verifyThenTurnOn() {
+        verify()
+        val known = knownPassword ?: return
+        if (step != RecoveryStep.Confirm) return
+        password.setTextAndPlaceCursorAtEnd(known)
+        apply()
     }
 
     fun askTurnOff() {

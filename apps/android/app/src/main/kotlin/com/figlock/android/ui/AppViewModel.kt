@@ -77,6 +77,7 @@ enum class Screen {
     CreatePassword,
     SecretKey,
     Verify,
+    Recovery,
     Existing,
     PairCode,
     PairWait,
@@ -98,6 +99,7 @@ enum class SettingsPage {
     Import,
     Export,
     About,
+    RemoveVault,
 }
 
 /** A question over Settings: pick the appearance or the auto-lock time, or confirm removing the vault. */
@@ -268,9 +270,22 @@ class AppViewModel(
     var quickFellBack by mutableStateOf(false)
         private set
 
-    /** After a password unlock: ask whether to turn fingerprint unlock on. The key waits in [pendingKey]. */
+    /**
+     * Ask whether to turn fingerprint unlock on. Only once, at the end of onboarding (FIG-398): never after a later
+     * password unlock. The key waits in [pendingKey], or is made from [onboardingPassword] when the answer is yes.
+     */
     var quickOffer by mutableStateOf(false)
         private set
+
+    /** The optional Recovery Key step that follows the Secret Key check (FIG-396); null outside onboarding. */
+    var onboardingRecovery by mutableStateOf<RecoveryKeySettingsModel?>(null)
+        private set
+
+    /** The password just chosen, kept in memory until the end of onboarding for the Recovery Key and fingerprint offer. */
+    private var onboardingPassword: String? = null
+
+    /** An existing vault was just downloaded: its first password unlock is the end of onboarding, so it may offer. */
+    private var offerQuickAfterUnlock = false
 
     /** Why fingerprint unlock turned itself off, shown once on the unlock screen. */
     var quickEnded by mutableStateOf<QuickEnd?>(null)
@@ -475,6 +490,7 @@ class AppViewModel(
                 throttle = withContext(worker) { throttleStore.load() }
                 needsSecretKey = true
                 typedSecretKey = ""
+                offerQuickAfterUnlock = true
                 screen = Screen.Unlock
             } else {
                 problem = openProblem((failure as? OpenException)?.failure ?: OpenFailure.Failed)
@@ -841,6 +857,17 @@ class AppViewModel(
         return withContext(worker) { vault.secretKeyKit(storage, created) }
     }
 
+    /**
+     * The Secret Key of the vault being made, as a PDF to save or print on the "Your Secret Key" step (FIG-399). The
+     * bytes hold the Secret Key: write them only where the person chose, and never log them.
+     */
+    suspend fun pendingSecretKeyPdf(): ByteArray? {
+        val made = pending ?: return null
+        val created = todayText()
+        val storage = if (keepInDrive) "Google Drive" else "This phone"
+        return withContext(worker) { runCatching { vault.pendingSecretKeyKit(made, storage, created) }.getOrNull() }
+    }
+
     /** The screen tells the model how saving or printing the PDF went. */
     fun kitDone(saved: Boolean) {
         settingsNotice = if (saved) SettingsNotice.KitSaved else SettingsNotice.KitFailed
@@ -947,8 +974,11 @@ class AppViewModel(
             clearSecrets()
             screen = Screen.Unlock
         } else {
+            val chosen = password
             clearSecrets()
             openVault(opened)
+            onboardingPassword = chosen
+            offerQuickOnboarding()
         }
     }
 
@@ -1073,10 +1103,42 @@ class AppViewModel(
                 throttle = PasswordThrottle()
                 withContext(worker) { throttleStore.save(throttle) }
                 needsSecretKey = false
+                offerQuickAfterUnlock = false
                 forgot = null
                 screen = Screen.Welcome
             } else {
                 problem = Problem.CouldNotRemove
+            }
+        }
+    }
+
+    /**
+     * Settings > Remove this vault > Delete everywhere (FIG-401): after the typed confirmation, delete the encrypted copy
+     * in Google Drive (when this phone uses it), then forget the vault on this phone. Nothing is removed from the phone
+     * unless the Drive copy went first.
+     */
+    fun deleteEverywhere() {
+        val typed = deleteDriveTyped ?: return
+        if (deleteDriveBusy || !deleteRemoteConfirmed(typed)) return
+        deleteDriveBusy = true
+        deleteDriveProblem = null
+        viewModelScope.launch {
+            try {
+                val inDrive = withContext(worker) { sync.signedIn }
+                val result =
+                    if (inDrive) withContext(worker) { sync.deleteDriveCopy(typed) } else DeleteResult.Deleted(0)
+                when (result) {
+                    is DeleteResult.Deleted -> {
+                        deleteDriveTyped = null
+                        removeVault()
+                    }
+
+                    is DeleteResult.Problem -> {
+                        deleteDriveProblem = result.problem
+                    }
+                }
+            } finally {
+                deleteDriveBusy = false
             }
         }
     }
@@ -1127,10 +1189,12 @@ class AppViewModel(
                 problem = Problem.CouldNotCreate
             } else {
                 pending = null
+                val chosen = password
                 clearSecrets()
                 if (keepInDrive) sync.enabled = true
                 keepInDrive = false
-                openVault(opened)
+                openVault(opened, landing = Screen.Recovery)
+                beginOnboardingRecovery(opened, chosen)
             }
         }
     }
@@ -1161,7 +1225,9 @@ class AppViewModel(
                 withContext(worker) { throttleStore.save(throttle) }
                 clearSecrets()
                 openVault(opened.session)
-                offerQuickUnlock(opened.key)
+                // The offer belongs to the end of onboarding, not to every password login (FIG-398).
+                if (offerQuickAfterUnlock) offerQuickUnlock(opened.key) else opened.key.close()
+                offerQuickAfterUnlock = false
             }
         }
     }
@@ -1242,22 +1308,79 @@ class AppViewModel(
         quickOffer = true
     }
 
+    /** The Recovery Key step: the vault is stored and open behind it; the model knows the password just chosen. */
+    private fun beginOnboardingRecovery(
+        opened: VaultSession,
+        chosen: String,
+    ) {
+        onboardingPassword = chosen
+        onboardingRecovery =
+            RecoveryKeySettingsModel(
+                vault,
+                opened,
+                keepsSecretKey = true,
+                storage = ::storageLabel,
+                today = ::todayText,
+                worker = worker,
+                onChanged = { requestSync() },
+                knownPassword = chosen,
+            )
+    }
+
+    /**
+     * The Recovery Key step ended (skipped, or turned on): the vault opens. The fingerprint offer comes now, the one
+     * prompt of the end of onboarding. AutoFill has no prompt of its own, it stays a row in Settings, so the two never
+     * stack.
+     */
+    fun finishOnboarding() {
+        onboardingRecovery?.wipe()
+        onboardingRecovery = null
+        screen = Screen.Home
+        offerQuickOnboarding()
+    }
+
+    private fun offerQuickOnboarding() {
+        val ids = vault.quickUnlockIds()
+        if (quick == null || ids == null || quickOn || !quickAvailable() || quick.declined(ids.first)) {
+            onboardingPassword = null
+            return
+        }
+        quickOffer = true
+    }
+
     fun answerQuickOffer(accept: Boolean) {
         val key = pendingKey
         pendingKey = null
+        val chosen = onboardingPassword
+        onboardingPassword = null
         quickOffer = false
-        if (key == null) return
         val ids = vault.quickUnlockIds()
         if (!accept) {
-            key.close()
+            key?.close()
             if (ids != null) viewModelScope.launch { withContext(worker) { quick?.decline(ids.first) } }
             return
         }
         viewModelScope.launch {
-            turnOnQuick(key)
-            key.close()
+            val unlockKey = key ?: chosen?.let { keyFromPassword(it) }
+            if (unlockKey == null) {
+                settingsNotice = SettingsNotice.QuickFailed
+                return@launch
+            }
+            turnOnQuick(unlockKey)
+            unlockKey.close()
         }
     }
+
+    /** The unlock key for the password just chosen, made when fingerprint unlock is accepted at the end of onboarding. */
+    private suspend fun keyFromPassword(chosen: String): UnlockKey? =
+        withContext(worker) {
+            runCatching { vault.unlockKeeping(chosen) }
+                .getOrNull()
+                ?.let { unlocked ->
+                    unlocked.session.close()
+                    unlocked.key
+                }
+        }
 
     private suspend fun turnOnQuick(key: UnlockKey): QuickOn {
         val fingerprint = gate
@@ -1340,7 +1463,10 @@ class AppViewModel(
         }
     }
 
-    private fun openVault(opened: VaultSession) {
+    private fun openVault(
+        opened: VaultSession,
+        landing: Screen = Screen.Home,
+    ) {
         session = opened
         val opening = VaultBrowser(opened, vault.log())
         browser = opening
@@ -1351,7 +1477,7 @@ class AppViewModel(
                 requestSync()
                 sync.noteChange()
             }
-        screen = Screen.Home
+        screen = landing
         reloadJob = viewModelScope.launch { opening.reload() }
         if (sync.enabled) {
             requestSync()
@@ -1502,6 +1628,9 @@ class AppViewModel(
         deleteDriveBusy = false
         keepsSecretKey = false
         quickOffer = false
+        onboardingRecovery?.wipe()
+        onboardingRecovery = null
+        onboardingPassword = null
         quickFellBack = false
         quickAsking = false
         quickPasswordInput.clearText()

@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -279,11 +281,17 @@ fun LabeledField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     formatKey: Boolean = false,
     formatCode: Boolean = false,
+    formatTail: Boolean = false,
+    onFilled: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    if (formatKey || formatCode) {
+    if (formatKey || formatCode || formatTail) {
         KeyTextField(
-            if (formatCode) ::formatCodeField else ::formatKeyField,
+            when {
+                formatTail -> ::formatTailField
+                formatCode -> ::formatCodeField
+                else -> ::formatKeyField
+            },
             label,
             value,
             onValueChange,
@@ -294,6 +302,7 @@ fun LabeledField(
             enabled,
             keyboardOptions,
             trailing,
+            if (formatTail) onFilled else null,
         )
         return
     }
@@ -358,6 +367,7 @@ private fun KeyTextField(
     enabled: Boolean,
     keyboardOptions: KeyboardOptions,
     trailing: (@Composable RowScope.() -> Unit)?,
+    onFilled: (() -> Unit)? = null,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     // An outside change (the form is cleared, a key is filled in) replaces what is shown.
@@ -366,8 +376,11 @@ private fun KeyTextField(
         value = field,
         onValueChange = { typed ->
             val formatted = format(typed)
+            val wasFilled = tailIsFilled(field.text)
             field = formatted
             if (formatted.text != value) onValueChange(formatted.text)
+            // Typing or pasting the last character moves on by itself, once; editing a full field does not.
+            if (onFilled != null && !wasFilled && tailIsFilled(formatted.text)) onFilled()
         },
         modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
         enabled = enabled,
@@ -378,10 +391,39 @@ private fun KeyTextField(
         placeholder = placeholder?.let { { Text(it) } },
         supportingText = hint?.let { { Text(it, style = flText(FLText.sm, color = FigLock.colors.textSecondary)) } },
         trailingIcon = trailing?.let { content -> { Row(content = content) } },
-        keyboardOptions = keyboardOptions,
+        keyboardOptions =
+            if (onFilled != null) keyboardOptions.copy(imeAction = ImeAction.Done) else keyboardOptions,
+        keyboardActions =
+            if (onFilled != null) {
+                KeyboardActions(onDone = { if (tailIsFilled(field.text)) onFilled() })
+            } else {
+                KeyboardActions.Default
+            },
         shape = RoundedCornerShape(FLRadius.xs),
         colors = fieldColors(),
     )
+}
+
+/** The last two groups of a key: eight characters, shown as `XXXX-XXXX`. */
+internal const val TAIL_LENGTH = 8
+
+private fun tailIsFilled(text: String): Boolean = text.count { it.isLetterOrDigit() } >= TAIL_LENGTH
+
+/** [typed] as the last two groups of a key: upper case, a dash after four characters, no more than eight characters. */
+internal fun formatTailField(typed: TextFieldValue): TextFieldValue {
+    val text = typed.text
+    val caret = typed.selection.end.coerceIn(0, text.length)
+    val kept = StringBuilder()
+    var keptCaret = 0
+    text.forEachIndexed { index, c ->
+        if (c.isLetterOrDigit() && kept.length < TAIL_LENGTH) {
+            kept.append(c.uppercaseChar())
+            if (index < caret) keptCaret = kept.length
+        }
+    }
+    val shown = if (kept.length > 4) kept.substring(0, 4) + "-" + kept.substring(4) else kept.toString()
+    val at = if (keptCaret > 4) keptCaret + 1 else keptCaret
+    return TextFieldValue(shown, TextRange(at.coerceAtMost(shown.length)))
 }
 
 /** [typed] as the Rust core wants it shown: dashes added, upper case, the caret kept beside its character. */

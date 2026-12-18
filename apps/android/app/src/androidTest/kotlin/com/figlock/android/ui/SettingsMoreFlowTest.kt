@@ -1,8 +1,11 @@
 package com.figlock.android.ui
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.figlock.android.vault.Appearance
@@ -17,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import uniffi.figlock_ffi.deleteRemotePhrase
 
 /**
  * The General settings, Import, Export, About, Remove this vault and Forgot password (FIG-363 to FIG-369), through the
@@ -192,20 +196,61 @@ class SettingsMoreFlowTest : AppFlowTest() {
         listOf("How FigLock protects your data", "Privacy policy", "Terms", "Support").forEach { waitForText(it) }
     }
 
+    private fun inDialog(text: String) = hasText(text) and hasAnyAncestor(isDialog())
+
     @Test
-    fun removingTheVaultAsksFirstAndThenForgetsItOnThisPhone() {
+    fun removeOpensAScreenWithBothOptions() {
         launch()
         createVault(password)
         openSettings()
         click("Remove this vault")
-        waitForText("Remove this vault from this phone?")
-        click("Cancel")
+        waitForText("Remove from this phone")
+        waitForText("Delete everywhere")
+        waitForText("Your items stay in Google Drive and on your other devices.")
+        waitForText("This cannot be undone.")
         assertTrue(app.vault.status() is VaultStatus.Ready)
+    }
+
+    @Test
+    fun removingFromThisPhoneAsksFirstAndThenForgetsItOnThisPhone() {
+        launch()
+        createVault(password)
+        openSettings()
         click("Remove this vault")
+        waitForText("Remove from this phone")
         click("Remove from this phone")
+        waitForText("Remove this vault from this phone?")
+        compose.onNode(inDialog("Cancel")).performClick()
+        assertTrue(app.vault.status() is VaultStatus.Ready)
+        click("Remove from this phone")
+        compose.onNode(inDialog("Remove from this phone")).performClick()
         compose.waitUntil(30_000) { model().screen == Screen.Welcome }
         assertEquals(VaultStatus.NoVault, app.vault.status())
         waitForText("Create a new vault")
+    }
+
+    @Test
+    fun deleteEverywhereNeedsTheTypedPhraseAndThenRemovesTheVault() {
+        launch()
+        createVault(password)
+        openSettings()
+        click("Remove this vault")
+        waitForText("Delete everywhere")
+        click("Delete everywhere")
+        waitForText("Delete this vault everywhere?")
+        // Nothing was uploaded to Drive from this test phone, so only this phone's copy goes.
+        waitForText("It was never uploaded to Google Drive")
+        compose.onNode(inDialog("Delete everywhere")).assertIsNotEnabled()
+        typeInto(0, "wrong phrase")
+        compose.onNode(inDialog("Delete everywhere")).assertIsNotEnabled()
+        compose.onNode(inDialog("Cancel")).performClick()
+        assertTrue(app.vault.status() is VaultStatus.Ready)
+        click("Delete everywhere")
+        typeInto(0, deleteRemotePhrase())
+        compose.onNode(inDialog("Delete everywhere")).assertIsEnabled()
+        compose.onNode(inDialog("Delete everywhere")).performClick()
+        compose.waitUntil(30_000) { model().screen == Screen.Welcome }
+        assertEquals(VaultStatus.NoVault, app.vault.status())
     }
 
     @Test

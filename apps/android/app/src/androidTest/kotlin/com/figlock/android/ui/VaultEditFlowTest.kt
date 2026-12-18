@@ -200,7 +200,11 @@ class VaultEditFlowTest : AppFlowTest() {
         openMore("Password generator")
         waitForText("Regenerate")
         assertFalse(shown("Use this"))
+        // The resting label is Copy; Copied is only feedback for a moment after the tap (FIG-402).
+        assertFalse(shown("Copied"))
         click("Copy")
         waitForText("Copied")
+        compose.waitUntil(10_000) { !shown("Copied") }
+        assertTrue(shown("Copy"))
     }
 }

@@ -438,6 +438,17 @@ class VaultRepository(
     }
 
     /**
+     * The Secret Key of a vault not stored yet as a one page PDF, for the "Your Secret Key" step of onboarding. The
+     * bytes hold the Secret Key: the caller writes them only where the person chose and never copies, logs or uploads
+     * them.
+     */
+    fun pendingSecretKeyKit(
+        pending: PendingVault,
+        storage: String,
+        created: String,
+    ): ByteArray = renderEmergencyKit(pending.secretKeyText(), KIT_VAULT_NAME, storage, created)
+
+    /**
      * Open the vault with the password. The Secret Key is the typed one, or the kept one. Call from a background
      * thread: Argon2id is memory hard.
      */
