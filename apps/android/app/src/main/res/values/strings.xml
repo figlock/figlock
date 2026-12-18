@@ -47,7 +47,7 @@
     <string name="action_back">Back</string>
     <string name="action_show">Show</string>
     <string name="action_hide">Hide</string>
-    <string name="working_vault">Making your vault</string>
+    <string name="working_vault">Creating</string>
     <string name="working_unlock">Unlocking</string>
 
     <!-- Create: password -->
@@ -70,6 +70,10 @@
     <string name="secret_key_label">Secret Key</string>
     <string name="secret_key_hidden_label">Secret Key, hidden</string>
     <string name="secret_key_continue">I wrote it down</string>
+    <string name="secret_key_download">Download Secret Key</string>
+    <string name="secret_key_download_note">Save the PDF with the Android file picker.</string>
+    <string name="secret_key_print">Print Secret Key</string>
+    <string name="secret_key_download_failed">FigLock could not make or save the PDF. Try again.</string>
 
     <!-- Create: verify -->
     <string name="verify_title">Check that you saved it</string>
@@ -440,6 +444,15 @@
     <string name="remove_title">Remove this vault from this phone?</string>
     <string name="remove_message">This removes the vault, its keys and fingerprint unlock from this phone. Your synced copies are not deleted. To add it again you need your Secret Key and password.</string>
     <string name="remove_confirm">Remove from this phone</string>
+    <string name="remove_here">Remove from this phone</string>
+    <string name="remove_here_note">Your items stay in Google Drive and on your other devices.</string>
+    <string name="remove_everywhere">Delete everywhere</string>
+    <string name="remove_everywhere_note">Permanently deletes the vault from this phone and from Google Drive. This cannot be undone.</string>
+    <string name="remove_everywhere_title">Delete this vault everywhere?</string>
+    <string name="remove_everywhere_explain">This permanently deletes your vault and every item in it from this phone and from Google Drive. It cannot be undone, and FigLock cannot get it back. Your other devices will find the vault missing and ask before they upload it again.</string>
+    <string name="remove_everywhere_explain_local">This permanently deletes your vault and every item in it from this phone. It was never uploaded to Google Drive. It cannot be undone, and FigLock cannot get it back.</string>
+    <string name="remove_everywhere_keep">To keep the vault in Google Drive and on your other devices, cancel and choose Remove from this phone instead.</string>
+    <string name="remove_everywhere_working">Deleting everywhere</string>
     <string name="problem_could_not_remove">The vault could not be removed. Try again.</string>
 
     <!-- About -->
@@ -573,6 +586,12 @@
     <string name="security_recovery_off_note">Without one, a forgotten password can\'t be recovered.</string>
     <string name="security_recovery_on_note">It can\'t be shown again. If you lost it, make a new one.</string>
     <string name="recovery_setup">Set up a Recovery Key</string>
+    <string name="onboarding_recovery_title">Set up a Recovery Key</string>
+    <string name="onboarding_recovery_subtitle">A way back in if you lose both your password and your Secret Key. You can skip this.</string>
+    <string name="onboarding_recovery_create">Create Recovery Key</string>
+    <string name="onboarding_recovery_skip">Skip for now</string>
+    <string name="onboarding_recovery_later">You can turn it on later in Settings.</string>
+    <string name="onboarding_recovery_retry">Try again</string>
     <string name="recovery_replace">Replace Recovery Key</string>
     <string name="recovery_turn_off">Turn off Recovery Key</string>
     <string name="recovery_title">Recovery Key</string>

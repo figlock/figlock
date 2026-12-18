@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +60,13 @@ import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.QuickEnd
+import com.figlock.android.vault.RecoveryStep
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private const val CREATE_STEPS = 3
+private const val CREATE_STEPS = 4
 
 @Composable
 fun WelcomeScreen(model: AppViewModel) {
@@ -148,7 +155,50 @@ fun SecretKeyScreen(model: AppViewModel) {
             stringResource(if (shown) R.string.secret_key_hide else R.string.secret_key_show),
             { model.secretKeyShown = !shown },
         )
+        SecretKeyDownload(model)
         PrimaryButton(stringResource(R.string.secret_key_continue), model::continueToVerify)
+    }
+}
+
+/**
+ * Save or print the Secret Key as a PDF before the vault exists (FIG-399), as on the iPhone. The key stays hidden on
+ * the screen until the person shows it; the PDF goes only where they choose and nothing is logged.
+ */
+@Composable
+private fun SecretKeyDownload(model: AppViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val kitName = stringResource(R.string.security_kit_name)
+    var failed by remember { mutableStateOf(false) }
+    val saver =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val pdf = model.pendingSecretKeyPdf()
+                    failed = !(pdf != null && withContext(Dispatchers.IO) { writeSecretKeyPdf(context, uri, pdf) })
+                }
+            }
+        }
+    if (failed) Notice(stringResource(R.string.secret_key_download_failed), isError = true)
+    GroupCard {
+        SettingsRow(
+            title = stringResource(R.string.secret_key_download),
+            value = stringResource(R.string.secret_key_download_note),
+            icon = Icons.Filled.Download,
+            onClick = { saver.launch("$kitName.pdf") },
+        )
+        RowDivider(SETTINGS_INDENT)
+        SettingsRow(
+            title = stringResource(R.string.secret_key_print),
+            value = stringResource(R.string.security_print_note),
+            icon = Icons.Filled.Print,
+            onClick = {
+                scope.launch {
+                    val pdf = model.pendingSecretKeyPdf()
+                    if (pdf == null) failed = true else printSecretKeyPdf(context, kitName, pdf)
+                }
+            },
+        )
     }
 }
 
@@ -169,19 +219,81 @@ fun VerifyScreen(model: AppViewModel) {
             },
             placeholder = stringResource(R.string.verify_placeholder),
             mono = true,
-            keyboardOptions =
-                KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Ascii,
-                ),
+            // Same input handling as the Secret Key box of an existing vault: upper case, a dash after four
+            // characters, and on to the check by itself once the eighth is typed (FIG-397).
+            formatTail = true,
+            onFilled = model::finishCreation,
+            keyboardOptions = CODE_KEYBOARD_OPTIONS,
         )
         model.problem?.let { ErrorText(problemText(it)) }
         PrimaryButton(
             stringResource(R.string.action_continue),
             model::finishCreation,
-            enabled = model.verification.trim().length >= VERIFY_LENGTH && !model.busy,
+            enabled = model.verification.count { it.isLetterOrDigit() } >= TAIL_LENGTH && !model.busy,
             loading = if (model.busy) stringResource(R.string.working_vault) else null,
+        )
+    }
+}
+
+/**
+ * The optional Recovery Key step that follows the Secret Key check (FIG-396). The vault is already stored and open
+ * behind it; Skip leaves it without a Recovery Key, and the same flow stays in Settings > Security.
+ */
+@Composable
+fun OnboardingRecoveryScreen(model: AppViewModel) {
+    val flow = model.onboardingRecovery
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val kitName = stringResource(R.string.recovery_kit_name)
+    var failed by remember { mutableStateOf(false) }
+    val saver =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+            if (uri != null && flow != null) {
+                scope.launch {
+                    val pdf = flow.kit()
+                    failed = !(pdf != null && withContext(Dispatchers.IO) { writeSecretKeyPdf(context, uri, pdf) })
+                }
+            }
+        }
+    LaunchedEffect(flow?.outcome) { if (flow?.outcome != null) model.finishOnboarding() }
+    PageScaffold(
+        title = stringResource(R.string.onboarding_recovery_title),
+        subtitle = stringResource(R.string.onboarding_recovery_subtitle),
+        step = stringResource(R.string.step_of, CREATE_STEPS, CREATE_STEPS),
+    ) {
+        if (flow == null) return@PageScaffold
+        when (flow.step) {
+            RecoveryStep.Overview -> {
+                PrimaryButton(stringResource(R.string.onboarding_recovery_create), flow::begin)
+                Text(
+                    stringResource(R.string.onboarding_recovery_later),
+                    style = flText(FLText.sm, color = FigLock.colors.textTertiary),
+                )
+            }
+
+            RecoveryStep.Show -> {
+                RecoveryShow(flow, failed, saver::launch, kitName, scope, context)
+            }
+
+            RecoveryStep.Verify -> {
+                RecoveryVerify(flow) { scope.launch { flow.verifyThenTurnOn() } }
+            }
+
+            else -> {
+                // The check passed and turning it on did not work; the password is already known, so try again.
+                flow.problem?.let { ErrorText(formProblemText(it)) }
+                PrimaryButton(
+                    stringResource(R.string.onboarding_recovery_retry),
+                    { scope.launch { flow.apply() } },
+                    enabled = flow.canConfirm,
+                    loading = if (flow.working) stringResource(R.string.recovery_working) else null,
+                )
+            }
+        }
+        SecondaryButton(
+            stringResource(R.string.onboarding_recovery_skip),
+            model::finishOnboarding,
+            enabled = !flow.working,
         )
     }
 }
@@ -420,7 +532,6 @@ fun formatCountdown(remainingMs: Long): String {
 }
 
 internal const val HIDDEN_KEY = "FL1-••••-••••-••••-••••-••••-••••-••••-••••"
-private const val VERIFY_LENGTH = 8
 private const val GROUPS_PER_ROW = 3
 private const val TICK_MS = 1000L
 

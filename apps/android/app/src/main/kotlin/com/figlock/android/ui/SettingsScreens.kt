@@ -99,6 +99,7 @@ fun SettingsScreen(model: AppViewModel) {
         SettingsPage.Import -> ImportPage(model)
         SettingsPage.Export -> ExportPage(model)
         SettingsPage.About -> AboutPage(model)
+        SettingsPage.RemoveVault -> RemoveVaultPage(model)
         else -> SettingsMain(model)
     }
     SettingsDialogs(model)
@@ -204,7 +205,7 @@ private fun SettingsMain(model: AppViewModel) {
                     title = stringResource(R.string.settings_remove),
                     value = null,
                     icon = Icons.Filled.Delete,
-                    onClick = { model.showDialog(SettingsDialog.RemoveVault) },
+                    onClick = { model.showSettings(SettingsPage.RemoveVault) },
                     destructive = true,
                 )
                 RowDivider(SETTINGS_INDENT)
@@ -601,7 +602,7 @@ private fun DeleteDriveDialog(model: AppViewModel) {
     )
 }
 
-private fun deleteProblemRes(problem: DeleteProblem): Int =
+internal fun deleteProblemRes(problem: DeleteProblem): Int =
     when (problem) {
         DeleteProblem.SignIn -> R.string.sync_delete_sign_in
         DeleteProblem.Offline -> R.string.sync_delete_offline

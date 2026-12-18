@@ -247,7 +247,7 @@ private fun RecoveryOverview(flow: RecoveryKeySettingsModel) {
 }
 
 @Composable
-private fun RecoveryShow(
+internal fun RecoveryShow(
     flow: RecoveryKeySettingsModel,
     failed: Boolean,
     save: (String) -> Unit,
@@ -286,7 +286,10 @@ private fun RecoveryShow(
 }
 
 @Composable
-private fun RecoveryVerify(flow: RecoveryKeySettingsModel) {
+internal fun RecoveryVerify(
+    flow: RecoveryKeySettingsModel,
+    onContinue: () -> Unit = flow::verify,
+) {
     Text(
         stringResource(R.string.recovery_verify_lead),
         style = flText(FLText.md, color = FigLock.colors.textSecondary),
@@ -297,13 +300,15 @@ private fun RecoveryVerify(flow: RecoveryKeySettingsModel) {
         onValueChange = { flow.typedTail = it },
         placeholder = stringResource(R.string.verify_placeholder),
         mono = true,
+        formatTail = true,
+        onFilled = onContinue,
         keyboardOptions = CODE_KEYBOARD_OPTIONS,
     )
     flow.problem?.let { ErrorText(formProblemText(it)) }
     PrimaryButton(
         stringResource(R.string.action_continue),
-        flow::verify,
-        enabled = flow.typedTail.trim().length >= VERIFY_TAIL_LENGTH,
+        onContinue,
+        enabled = flow.typedTail.count { it.isLetterOrDigit() } >= TAIL_LENGTH,
     )
 }
 
@@ -357,4 +362,4 @@ private fun RecoveryCredentials(flow: RecoveryKeySettingsModel) {
 }
 
 /** The last two groups of a Recovery Key, typed without the dash, are 8 characters. */
-internal const val VERIFY_TAIL_LENGTH = 8
+internal const val VERIFY_TAIL_LENGTH = TAIL_LENGTH

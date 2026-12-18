@@ -31,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,8 +56,12 @@ import com.figlock.android.vault.GeneratorMode
 import com.figlock.android.vault.GeneratorSeparator
 import com.figlock.android.vault.GeneratorSettings
 import com.figlock.android.vault.Rating
+import kotlinx.coroutines.delay
 
 private const val COPY_KEY = "generator"
+
+/** How long "Copied" shows on the Copy button after a tap. */
+private const val COPIED_FEEDBACK_MS = 2_000L
 
 /**
  * The password generator as a full screen over whatever opened it. [onUse] fills the password field; without it the
@@ -170,22 +175,23 @@ private fun Preview(
                 OutlinedButton(onClick = onRegenerate, enabled = value.isNotEmpty(), modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.generator_regenerate))
                 }
+                // The resting label is Copy; "Copied" only shows for a moment after the tap.
+                var justCopied by remember(value) { mutableStateOf(false) }
+                LaunchedEffect(justCopied) {
+                    if (justCopied) {
+                        delay(COPIED_FEEDBACK_MS)
+                        justCopied = false
+                    }
+                }
                 OutlinedButton(
-                    onClick = { copier.copy(value, COPY_KEY) },
+                    onClick = {
+                        copier.copy(value, COPY_KEY)
+                        justCopied = true
+                    },
                     enabled = value.isNotEmpty(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        stringResource(
-                            if (copier.copiedKey ==
-                                COPY_KEY
-                            ) {
-                                R.string.generator_copied
-                            } else {
-                                R.string.detail_copy
-                            },
-                        ),
-                    )
+                    Text(stringResource(if (justCopied) R.string.generator_copied else R.string.detail_copy))
                 }
             }
         }

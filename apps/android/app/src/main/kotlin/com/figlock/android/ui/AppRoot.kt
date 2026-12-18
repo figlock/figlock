@@ -26,6 +26,7 @@ fun AppRoot(model: AppViewModel) {
         Screen.CreatePassword -> CreatePasswordScreen(model)
         Screen.SecretKey -> SecretKeyScreen(model)
         Screen.Verify -> VerifyScreen(model)
+        Screen.Recovery -> OnboardingRecoveryScreen(model)
         Screen.Existing -> ExistingScreen(model)
         Screen.PairCode -> PairCodeScreen(model)
         Screen.PairWait -> PairWaitScreen(model)

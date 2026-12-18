@@ -122,6 +122,18 @@ open class AppFlowTest {
         node.performClick()
     }
 
+    /** The Secret Key on the "Your Secret Key" step, once shown. */
+    protected fun shownSecretKey(): String = describedText("Secret Key")
+
+    /** The text of the node whose content description is [description]. */
+    protected fun describedText(description: String): String =
+        compose
+            .onNode(hasContentDescription(description))
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.Text)!!
+            .joinToString("")
+
     /** Create a vault through the screens and return its Secret Key. Ends on the "vault is open" screen. */
     protected fun createVault(password: String): String {
         waitForText("Create a new vault")
@@ -147,7 +159,9 @@ open class AppFlowTest {
         click("I wrote it down")
         waitForText("Check that you saved it")
         typeInto(0, key.takeLast(9))
-        click("Continue")
+        // The eighth character moves on by itself (FIG-397); the Recovery Key step follows (FIG-396).
+        waitForText("Set up a Recovery Key")
+        click("Skip for now")
         waitForText("Your vault is empty")
         return key
     }
