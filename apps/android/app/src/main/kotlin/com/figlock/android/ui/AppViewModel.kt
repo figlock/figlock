@@ -1103,6 +1103,7 @@ class AppViewModel(
                 throttle = PasswordThrottle()
                 withContext(worker) { throttleStore.save(throttle) }
                 needsSecretKey = false
+                offerQuickAfterUnlock = false
                 forgot = null
                 screen = Screen.Welcome
             } else {
