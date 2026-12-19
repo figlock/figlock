@@ -78,7 +78,7 @@ fun DevicesPage(model: AppViewModel) {
                 modifier = Modifier.padding(vertical = FLSpace.s2),
             )
         }
-        AddDeviceBanner(onAdd = model::openAddDevice)
+        AddDeviceBanner(canAdd = model.syncEnabled && model.signedInToDrive, onAdd = model::openAddDevice)
         SectionHeader(stringResource(R.string.devices_your))
         GroupCard {
             devices.rows.forEachIndexed { index, row ->

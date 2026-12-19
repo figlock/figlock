@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Credential Manager provider exists on Android 14 and later only (values-v34 turns it on). -->
+    <bool name="credential_provider_enabled">false</bool>
+</resources>

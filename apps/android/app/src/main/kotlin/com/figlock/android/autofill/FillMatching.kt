@@ -72,3 +72,16 @@ fun candidates(
         .take(limit)
 
 const val MAX_OFFERED = 5
+
+/**
+ * Who is asking a Credential Manager request: the web origin when the caller is a browser the platform trusts to say
+ * (its allow-list matched, so [origin] is set), else the app's package. An origin that is not a web address gets no
+ * target, so nothing is offered. A package name is never matched to a website (ADR-0055 decision 7).
+ */
+fun targetFor(
+    packageName: String,
+    origin: String?,
+): FillTarget? {
+    if (origin == null) return FillTarget.App(packageName)
+    return hostOf(origin)?.let(FillTarget::Web)
+}

@@ -331,6 +331,7 @@
     <string name="devices_revoke_failed">FigLock could not revoke the device. Nothing was changed.</string>
     <string name="devices_add_intro">You can add other devices to your vault. Each one is approved here and keeps the vault encrypted.</string>
     <string name="devices_add">Add device</string>
+    <string name="devices_add_needs_sync_hint">Turn on Sync in Settings first. The new device finds your vault in Google Drive.</string>
     <string name="devices_add_title">Add a device</string>
     <string name="devices_add_close">Close</string>
     <string name="devices_add_done">Done</string>
@@ -696,5 +697,20 @@
     <string name="autofill_none_title">No login for this site</string>
     <string name="autofill_none_lead">FigLock has no login saved for it. Add one in FigLock, with this site as its website.</string>
     <string name="autofill_close">Close</string>
+    <string name="autofill_save_title">Save this login?</string>
+    <string name="autofill_save_lead">FigLock keeps it in your vault with the website and your username.</string>
+    <string name="autofill_save_action">Save</string>
+    <string name="autofill_save_not_now">Not now</string>
+    <string name="autofill_save_username">Username</string>
+    <string name="autofill_save_no_username">None</string>
+    <string name="autofill_save_hidden">Saved with the login, not shown</string>
+    <string name="autofill_update_title">Update this login?</string>
+    <string name="autofill_update_lead">The password you just used is different from the one FigLock has.</string>
+    <string name="autofill_update_action">Update password</string>
+    <string name="autofill_saving_title">Saving</string>
+    <string name="autofill_saving_lead">Adding the login to your vault.</string>
+    <string name="autofill_saved">Saved to FigLock</string>
+    <string name="autofill_save_failed_title">Not saved</string>
+    <string name="autofill_save_failed">FigLock could not save the login. Nothing was changed. Try again from the app.</string>
     <string name="autofill_unavailable">FigLock could not open the vault. Try again from the app.</string>
 </resources>
