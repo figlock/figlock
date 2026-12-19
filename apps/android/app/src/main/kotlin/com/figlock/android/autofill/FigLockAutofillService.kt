@@ -8,6 +8,7 @@ import android.service.autofill.FillCallback
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.view.View
 import android.view.autofill.AutofillId
@@ -22,6 +23,9 @@ class LoginForm(
     val usernameId: AutofillId?,
     val passwordId: AutofillId?,
     val target: FillTarget?,
+    /** What was typed, only when the form was read for a save; a fill never reads the values. */
+    val username: String? = null,
+    val password: String? = null,
 ) {
     val ids: List<AutofillId> get() = listOfNotNull(usernameId, passwordId)
 }
@@ -53,23 +57,91 @@ class FigLockAutofillService : AutofillService() {
         }
         val app = application as FigLockApp
         val open = app.liveVault.browser
-        val response =
-            if (open == null) {
-                if (app.vault.status() is VaultStatus.Ready) lockedResponse(form, target) else null
-            } else {
-                openResponse(open.liveItems, form, target)
+        val ready = open != null || app.vault.status() is VaultStatus.Ready
+        // Nothing to fill from and nowhere to save to: no vault on this phone.
+        val builder =
+            when {
+                open == null && ready -> lockedResponse(form, target)
+                open != null -> openResponse(open.liveItems, form, target) ?: FillResponse.Builder()
+                else -> null
             }
         if (cancellationSignal.isCanceled) return
-        callback.onSuccess(response)
+        callback.onSuccess(builder?.let { finish(it, form) })
     }
 
-    /** Saving a new login from a form is not offered: no [android.service.autofill.SaveInfo] is ever sent. */
+    /**
+     * Ask the system to call [onSaveRequest] when the person submits a form with a password field, so a new login can
+     * be offered for saving (FIG-375). A form with no password field (the first step of a sign-in) is not offered. A
+     * response with nothing to fill still carries it. Null when there is neither a dataset nor something to save.
+     */
+    private fun finish(
+        builder: FillResponse.Builder,
+        form: LoginForm,
+    ): FillResponse? {
+        val password = form.passwordId
+        if (password != null) {
+            val info = SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PASSWORD, arrayOf(password))
+            form.usernameId?.let { info.setOptionalIds(arrayOf(it)) }
+            builder.setSaveInfo(info.build())
+        }
+        return runCatching { builder.build() }.getOrNull()
+    }
+
+    /**
+     * The person submitted a form we offered to save. The login is held for the confirm screen, which asks first: the
+     * vault may be locked, and nothing is written without a yes. When the open vault already holds exactly this login
+     * there is nothing to ask. The password never goes through an intent.
+     */
     override fun onSaveRequest(
         request: SaveRequest,
         callback: SaveCallback,
     ) {
-        callback.onSuccess()
+        val structure = request.fillContexts.lastOrNull()?.structure
+        val form = structure?.let { readForm(it, withValues = true) }
+        val target = form?.target
+        val password = form?.password.orEmpty()
+        if (target == null || password.isBlank() || (target as? FillTarget.App)?.packageName == packageName) {
+            callback.onSuccess()
+            return
+        }
+        val username = form?.username.orEmpty().trim()
+        val app = application as FigLockApp
+        val open = app.liveVault.browser
+        if (open != null) {
+            val decision =
+                decideSave(open.liveItems, target, username, password) { id ->
+                    runCatching { open.session.revealField(id, "password") }.getOrNull()
+                }
+            if (decision == SaveDecision.Same) {
+                callback.onSuccess()
+                return
+            }
+        } else if (app.vault.status() !is VaultStatus.Ready) {
+            callback.onSuccess()
+            return
+        }
+        app.liveVault.offerSave(PendingSave(target, username, password, titleFor(target)))
+        callback.onSuccess(AutofillAuthActivity.saveIntent(this).intentSender)
     }
+
+    /** The name a new login starts with: the site, or the app's name when the phone tells it. */
+    private fun titleFor(target: FillTarget): String =
+        when (target) {
+            is FillTarget.Web -> {
+                target.host
+            }
+
+            is FillTarget.App -> {
+                runCatching {
+                    packageManager.getApplicationLabel(
+                        packageManager.getApplicationInfo(target.packageName, 0),
+                    )
+                }.getOrNull()
+                    ?.toString()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: target.packageName
+            }
+        }
 
     /**
      * The vault is locked: one entry that opens the unlock screen, which fills and returns the answer. It is a dataset
@@ -79,7 +151,7 @@ class FigLockAutofillService : AutofillService() {
     private fun lockedResponse(
         form: LoginForm,
         target: FillTarget,
-    ): FillResponse {
+    ): FillResponse.Builder {
         val view = RemoteViews(packageName, R.layout.autofill_item)
         view.setTextViewText(R.id.autofill_title, getString(R.string.autofill_unlock_entry))
         view.setTextViewText(R.id.autofill_subtitle, getString(R.string.autofill_unlock_entry_note))
@@ -87,7 +159,7 @@ class FigLockAutofillService : AutofillService() {
         // The values are not the real ones: the unlock screen returns the login that replaces them.
         for (id in form.ids) dataset.setValue(id, null)
         dataset.setAuthentication(AutofillAuthActivity.pending(this, form, target, itemId = null).intentSender)
-        return FillResponse.Builder().addDataset(dataset.build()).build()
+        return FillResponse.Builder().addDataset(dataset.build())
     }
 
     /** The vault is open: one entry per matching login, each opening the fill for that login only. */
@@ -95,7 +167,7 @@ class FigLockAutofillService : AutofillService() {
         items: List<VaultItem>,
         form: LoginForm,
         target: FillTarget,
-    ): FillResponse? {
+    ): FillResponse.Builder? {
         val found = candidates(items, target)
         if (found.isEmpty()) return null
         val response = FillResponse.Builder()
@@ -109,12 +181,15 @@ class FigLockAutofillService : AutofillService() {
             dataset.setAuthentication(AutofillAuthActivity.pending(this, form, target, item.id).intentSender)
             response.addDataset(dataset.build())
         }
-        return response.build()
+        return response
     }
 }
 
 /** Find the username and password fields in [structure], and who is asking. */
-internal fun readForm(structure: AssistStructure): LoginForm {
+internal fun readForm(
+    structure: AssistStructure,
+    withValues: Boolean = false,
+): LoginForm {
     val fields = mutableListOf<FormField>()
     var focusedPassword: FormField? = null
     for (index in 0 until structure.windowNodeCount) {
@@ -123,7 +198,16 @@ internal fun readForm(structure: AssistStructure): LoginForm {
             if (id != null && node.autofillType == View.AUTOFILL_TYPE_TEXT) {
                 val role = classify(infoOf(node))
                 if (role != FieldRole.Other) {
-                    val field = FormField(id, role, node.webDomain?.takeIf { it.isNotBlank() })
+                    val typed =
+                        if (withValues) {
+                            node.autofillValue
+                                ?.takeIf { it.isText }
+                                ?.textValue
+                                ?.toString()
+                        } else {
+                            null
+                        }
+                    val field = FormField(id, role, node.webDomain?.takeIf { it.isNotBlank() }, typed)
                     fields += field
                     if (role == FieldRole.Password && node.isFocused) focusedPassword = field
                 }
@@ -140,7 +224,7 @@ internal fun readForm(structure: AssistStructure): LoginForm {
         }
     val target =
         targetOf(listOfNotNull(username, password).map { it.webDomain }, structure.activityComponent?.packageName)
-    return LoginForm(username?.id, password?.id, target)
+    return LoginForm(username?.id, password?.id, target, username?.value, password?.value)
 }
 
 /** A classified field and the web origin its own node reports. */
@@ -148,6 +232,7 @@ internal class FormField(
     val id: AutofillId,
     val role: FieldRole,
     val webDomain: String?,
+    val value: String? = null,
 )
 
 /**

@@ -1556,6 +1556,7 @@ class AppViewModel(
                 requestSync()
                 sync.noteChange()
             }
+        live.editor = editor
         screen = landing
         reloadJob = viewModelScope.launch { opening.reload() }
         if (sync.enabled) {
@@ -1756,6 +1757,7 @@ class AppViewModel(
         reloadJob?.cancel()
         reloadJob = null
         live.browser = null
+        live.editor = null
         session?.close()
         session = null
     }

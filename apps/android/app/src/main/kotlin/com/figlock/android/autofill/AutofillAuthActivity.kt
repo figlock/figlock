@@ -3,11 +3,13 @@ package com.figlock.android.autofill
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.service.autofill.Dataset
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -36,6 +38,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.PasswordCredential
+import androidx.credentials.provider.BeginGetCredentialResponse
+import androidx.credentials.provider.BeginGetPasswordOption
+import androidx.credentials.provider.PendingIntentHandler
 import androidx.lifecycle.lifecycleScope
 import com.figlock.android.FigLockApp
 import com.figlock.android.R
@@ -57,6 +64,8 @@ import com.figlock.android.ui.SecureWindow
 import com.figlock.android.ui.SettingsRow
 import com.figlock.android.ui.flText
 import com.figlock.android.vault.Appearance
+import com.figlock.android.vault.ItemDraft
+import com.figlock.android.vault.ItemKind
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.QuickOpen
 import com.figlock.android.vault.UnlockException
@@ -78,8 +87,17 @@ import java.util.concurrent.atomic.AtomicInteger
  *   several) and returns it.
  *
  * A vault it opened itself is closed again as soon as the answer is given. It never returns more than one login.
+ *
+ * The same screen answers the Android 14 credential sheet (FIG-383). Its first step unlocks and answers with one entry
+ * per matching login, handing the open vault to its second step, which returns the one login that was tapped, so the
+ * person unlocks once. It also answers one save (FIG-375): after the person submits a form, the same unlock steps run, then the screen asks
+ * whether to add the login (or update the one with the same user and a new password) and writes it through the vault.
+ * The password is never shown, and nothing is written before the person says yes.
  */
 class AutofillAuthActivity : ComponentActivity() {
+    /** What this screen was opened for. */
+    private enum class Mode { Fill, Save, CredentialUnlock, CredentialPick }
+
     private sealed interface Phase {
         data object Working : Phase
 
@@ -88,6 +106,15 @@ class AutofillAuthActivity : ComponentActivity() {
         data class Choose(
             val items: List<VaultItem>,
         ) : Phase
+
+        /** Ask whether to save the submitted login; [existing] is the login to update, or null for a new one. */
+        data class Confirm(
+            val existing: VaultItem?,
+        ) : Phase
+
+        data object Saving : Phase
+
+        data object SaveFailed : Phase
 
         data object NoMatch : Phase
 
@@ -101,6 +128,12 @@ class AutofillAuthActivity : ComponentActivity() {
     private var typedSecretKey by mutableStateOf("")
     private val password = TextFieldState()
 
+    /** Set when the screen was opened to save a submitted login instead of filling one. */
+    private var save: PendingSave? = null
+    private var saveTitle by mutableStateOf("")
+    private var saveSession: VaultSession? = null
+
+    private var mode = Mode.Fill
     private var usernameId: AutofillId? = null
     private var passwordId: AutofillId? = null
     private lateinit var target: FillTarget
@@ -118,11 +151,29 @@ class AutofillAuthActivity : ComponentActivity() {
         itemId = intent.getStringExtra(EXTRA_ITEM_ID)
         val kind = intent.getStringExtra(EXTRA_TARGET_KIND)
         val value = intent.getStringExtra(EXTRA_TARGET)
-        if (value == null || (usernameId == null && passwordId == null)) {
-            cancel()
-            return
+        mode = Mode.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_MODE) } ?: Mode.Fill
+        if (mode == Mode.CredentialUnlock || mode == Mode.CredentialPick) {
+            if (value == null) {
+                cancel()
+                return
+            }
+            target = if (kind == KIND_APP) FillTarget.App(value) else FillTarget.Web(value)
+        } else if (mode == Mode.Save) {
+            val pending = (application as FigLockApp).liveVault.takeSave()
+            if (pending == null) {
+                cancel()
+                return
+            }
+            save = pending
+            saveTitle = pending.title
+            target = pending.target
+        } else {
+            if (value == null || (usernameId == null && passwordId == null)) {
+                cancel()
+                return
+            }
+            target = if (kind == KIND_APP) FillTarget.App(value) else FillTarget.Web(value)
         }
-        target = if (kind == KIND_APP) FillTarget.App(value) else FillTarget.Web(value)
         val appearance = (application as FigLockApp).appSettings.appearance
         setContent {
             val dark =
@@ -143,6 +194,14 @@ class AutofillAuthActivity : ComponentActivity() {
         val app = application as FigLockApp
         val live = app.liveVault.browser
         if (live != null && answerFrom(live)) return
+        if (mode == Mode.CredentialPick) {
+            // The unlock step of the credential sheet left the open vault for this one tap.
+            app.liveVault.takeHandoff()?.let {
+                opened = it.session
+                browser = it.browser
+                if (answer(it.browser.liveItems, it.session)) return
+            }
+        }
         // Locked: the fingerprint first, then the password.
         val ids = withContext(Dispatchers.IO) { app.vault.quickUnlockIds() }
         val gate = ActivityBiometricGate(this)
@@ -214,6 +273,8 @@ class AutofillAuthActivity : ComponentActivity() {
         items: List<VaultItem>,
         session: VaultSession,
     ): Boolean {
+        if (mode == Mode.Save) return askToSave(items, session)
+        if (mode == Mode.CredentialUnlock) return offerCredentials(items, session)
         val wanted = itemId
         val pool =
             if (wanted != null) {
@@ -237,6 +298,99 @@ class AutofillAuthActivity : ComponentActivity() {
         return true
     }
 
+    /**
+     * The credential sheet asked for logins and the vault is open now: answer with one entry per match. A vault this
+     * screen opened stays open for [LiveVault.HANDOFF_WINDOW_MS] for the tap that picks one.
+     */
+    private fun offerCredentials(
+        items: List<VaultItem>,
+        session: VaultSession,
+    ): Boolean {
+        val pool = candidates(items, target)
+        if (pool.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            phase = Phase.NoMatch
+            return true
+        }
+        val request = PendingIntentHandler.retrieveBeginGetCredentialRequest(intent)
+        val options = request?.beginGetCredentialOptions.orEmpty().filterIsInstance<BeginGetPasswordOption>()
+        val entries = entriesFor(this, pool, target, options)
+        if (entries.isEmpty()) {
+            phase = Phase.Unavailable
+            return true
+        }
+        val app = application as FigLockApp
+        val opening = browser
+        if (opened != null && opening != null) {
+            app.liveVault.hand(LiveVault.Handoff(session, opening))
+            // The next screen closes it now; this one must not.
+            opened = null
+            browser = null
+        }
+        val result = Intent()
+        PendingIntentHandler.setBeginGetCredentialResponse(
+            result,
+            BeginGetCredentialResponse(credentialEntries = entries),
+        )
+        setResult(RESULT_OK, result)
+        finish()
+        return true
+    }
+
+    /** The vault is open: see whether the submitted login is new, a changed password, or already there. */
+    private suspend fun askToSave(
+        items: List<VaultItem>,
+        session: VaultSession,
+    ): Boolean {
+        val pending = save ?: return false
+        saveSession = session
+        val decision =
+            withContext(Dispatchers.IO) {
+                decideSave(items, pending.target, pending.username, pending.password) { id ->
+                    runCatching { session.revealField(id, "password") }.getOrNull()
+                }
+            }
+        when (decision) {
+            SaveDecision.Same -> cancel()
+            SaveDecision.New -> phase = Phase.Confirm(null)
+            is SaveDecision.Update -> phase = Phase.Confirm(decision.item)
+        }
+        return true
+    }
+
+    /** The person said yes: write the new login, or the new password of the existing one. */
+    private fun confirmSave(existing: VaultItem?) {
+        val pending = save ?: return
+        val session = saveSession ?: return
+        val app = application as FigLockApp
+        phase = Phase.Saving
+        lifecycleScope.launch {
+            val written =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val editor =
+                            app.liveVault.editor
+                                ?: app.vault.editor(session) { path ->
+                                    browser?.didWrite(path)
+                                    app.sync.noteChange()
+                                }
+                        if (existing == null) {
+                            editor.create(newLogin(pending, saveTitle))
+                        } else {
+                            editor.update(ItemDraft.editing(existing).withValue("password", pending.password))
+                        }
+                    }.isSuccess
+                }
+            if (!written) {
+                phase = Phase.SaveFailed
+                return@launch
+            }
+            // The list the app shows picks the change up now, not at the next sync.
+            app.liveVault.browser?.refresh()
+            Toast.makeText(this@AutofillAuthActivity, R.string.autofill_saved, Toast.LENGTH_SHORT).show()
+            cancel()
+        }
+    }
+
     /** Return the one login to the app that asked. */
     private suspend fun deliver(
         item: VaultItem,
@@ -245,6 +399,17 @@ class AutofillAuthActivity : ComponentActivity() {
         val secret =
             withContext(Dispatchers.IO) { runCatching { session.revealField(item.id, "password") }.getOrNull() }
                 ?: return false
+        if (mode == Mode.CredentialPick) {
+            val result = Intent()
+            val username = item.fields["username"].orEmpty().ifEmpty { item.title }
+            PendingIntentHandler.setGetCredentialResponse(
+                result,
+                GetCredentialResponse(PasswordCredential(username, secret)),
+            )
+            setResult(RESULT_OK, result)
+            finish()
+            return true
+        }
         val dataset = Dataset.Builder()
         usernameId?.let { dataset.setValue(it, AutofillValue.forText(item.fields["username"].orEmpty())) }
         passwordId?.let { dataset.setValue(it, AutofillValue.forText(secret)) }
@@ -268,6 +433,11 @@ class AutofillAuthActivity : ComponentActivity() {
         password.setTextAndPlaceCursorAtEnd(text)
     }
 
+    /** For tests: type a name for the login being saved. */
+    internal fun nameForTest(text: String) {
+        saveTitle = text
+    }
+
     private fun cancel() {
         setResult(RESULT_CANCELED)
         finish()
@@ -280,6 +450,8 @@ class AutofillAuthActivity : ComponentActivity() {
         }
         opened = null
         browser = null
+        save = null
+        saveSession = null
         password.clearText()
         super.onDestroy()
     }
@@ -294,6 +466,7 @@ class AutofillAuthActivity : ComponentActivity() {
             when (current) {
                 Phase.NoMatch -> R.string.autofill_none_title to R.string.autofill_none_lead
                 Phase.Unavailable -> R.string.autofill_unlock_title to R.string.autofill_unavailable
+                Phase.SaveFailed -> R.string.autofill_save_failed_title to R.string.autofill_save_failed
                 else -> null
             }
         if (message != null) {
@@ -318,7 +491,9 @@ class AutofillAuthActivity : ComponentActivity() {
                 when (current) {
                     Phase.Password -> PasswordStep()
                     is Phase.Choose -> ChooseStep(current.items)
-                    Phase.NoMatch, Phase.Unavailable, Phase.Working -> Unit
+                    is Phase.Confirm -> SaveStep(current.existing)
+                    Phase.Saving -> SavingStep()
+                    Phase.NoMatch, Phase.Unavailable, Phase.SaveFailed, Phase.Working -> Unit
                 }
             }
         }
@@ -360,6 +535,43 @@ class AutofillAuthActivity : ComponentActivity() {
         PlainButton(stringResource(R.string.autofill_cancel), ::cancel)
     }
 
+    /** Title, website and username of the login to save. The password is never shown. */
+    @Composable
+    private fun SaveStep(existing: VaultItem?) {
+        val pending = save ?: return
+        if (existing == null) {
+            Heading(R.string.autofill_save_title, R.string.autofill_save_lead)
+            LabeledField(
+                label = stringResource(R.string.form_name),
+                value = saveTitle,
+                onValueChange = { saveTitle = it },
+            )
+        } else {
+            Heading(R.string.autofill_update_title, R.string.autofill_update_lead)
+        }
+        GroupCard {
+            if (existing != null) SettingsRow(stringResource(R.string.form_name), existing.title, null)
+            SettingsRow(stringResource(R.string.form_website), pending.target.label(), null)
+            SettingsRow(
+                stringResource(R.string.autofill_save_username),
+                pending.username.ifEmpty { stringResource(R.string.autofill_save_no_username) },
+                null,
+            )
+            SettingsRow(stringResource(R.string.field_password), stringResource(R.string.autofill_save_hidden), null)
+        }
+        PrimaryButton(
+            stringResource(if (existing == null) R.string.autofill_save_action else R.string.autofill_update_action),
+            { confirmSave(existing) },
+            enabled = existing != null || saveTitle.isNotBlank(),
+        )
+        PlainButton(stringResource(R.string.autofill_save_not_now), ::cancel)
+    }
+
+    @Composable
+    private fun SavingStep() {
+        Heading(R.string.autofill_saving_title, R.string.autofill_saving_lead)
+    }
+
     @Composable
     private fun ChooseStep(items: List<VaultItem>) {
         Heading(R.string.autofill_choose_title, R.string.autofill_choose_lead)
@@ -382,6 +594,7 @@ class AutofillAuthActivity : ComponentActivity() {
         private const val EXTRA_TARGET_KIND = "figlock.autofill.kind"
         private const val EXTRA_TARGET = "figlock.autofill.target"
         private const val EXTRA_ITEM_ID = "figlock.autofill.item"
+        private const val EXTRA_MODE = "figlock.autofill.mode"
         private const val KIND_APP = "app"
         private const val KIND_WEB = "web"
         private val requests = AtomicInteger()
@@ -406,6 +619,72 @@ class AutofillAuthActivity : ComponentActivity() {
                     },
                 )
 
+        /** What the system opens after a form was submitted: the confirm screen. Nothing secret rides in it. */
+        fun saveIntent(context: Context): PendingIntent =
+            PendingIntent.getActivity(
+                context,
+                requests.incrementAndGet(),
+                saveRequest(context),
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        internal fun saveRequest(context: Context): Intent =
+            Intent(context, AutofillAuthActivity::class.java).putExtra(EXTRA_MODE, Mode.Save.name)
+
+        /** The "Unlock FigLock" action of the credential sheet: unlock, then answer with the matching logins. */
+        fun credentialUnlock(
+            context: Context,
+            target: FillTarget,
+        ): PendingIntent = credential(context, credentialUnlockRequest(context, target))
+
+        /** The entry of one login in the credential sheet: opening it returns that login. */
+        fun credentialPick(
+            context: Context,
+            target: FillTarget,
+            itemId: String,
+        ): PendingIntent = credential(context, credentialPickRequest(context, target, itemId))
+
+        internal fun credentialUnlockRequest(
+            context: Context,
+            target: FillTarget,
+        ): Intent = credentialRequest(context, Mode.CredentialUnlock, target, null)
+
+        internal fun credentialPickRequest(
+            context: Context,
+            target: FillTarget,
+            itemId: String,
+        ): Intent = credentialRequest(context, Mode.CredentialPick, target, itemId)
+
+        private fun credentialRequest(
+            context: Context,
+            mode: Mode,
+            target: FillTarget,
+            itemId: String?,
+        ): Intent =
+            Intent(context, AutofillAuthActivity::class.java)
+                .putExtra(EXTRA_MODE, mode.name)
+                .putExtra(EXTRA_ITEM_ID, itemId)
+                .putExtra(EXTRA_TARGET_KIND, if (target is FillTarget.App) KIND_APP else KIND_WEB)
+                .putExtra(
+                    EXTRA_TARGET,
+                    when (target) {
+                        is FillTarget.App -> target.packageName
+                        is FillTarget.Web -> target.host
+                    },
+                )
+
+        // Mutable: the system adds the credential request to the intent it sends.
+        private fun credential(
+            context: Context,
+            intent: Intent,
+        ): PendingIntent =
+            PendingIntent.getActivity(
+                context,
+                requests.incrementAndGet(),
+                intent,
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+
         fun pending(
             context: Context,
             form: LoginForm,
@@ -421,3 +700,22 @@ class AutofillAuthActivity : ComponentActivity() {
             )
     }
 }
+
+/** The login a submitted form becomes: the title the person confirmed, the site or app, the user and the password. */
+internal fun newLogin(
+    pending: PendingSave,
+    title: String,
+): ItemDraft {
+    val base = ItemDraft.new(ItemKind.Login).addUrl()
+    return base
+        .copy(title = title.trim(), urls = base.urls.map { it.copy(value = websiteFor(pending.target)) })
+        .withValue("username", pending.username)
+        .withValue("password", pending.password)
+}
+
+/** The site or app as a person reads it. */
+private fun FillTarget.label(): String =
+    when (this) {
+        is FillTarget.Web -> host
+        is FillTarget.App -> packageName
+    }

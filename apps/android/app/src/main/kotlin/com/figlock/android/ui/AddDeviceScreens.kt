@@ -62,9 +62,15 @@ import com.figlock.android.vault.AddPhase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The top of Settings > Devices: what adding a device means, and the button that starts it. */
+/**
+ * The top of Settings > Devices: what adding a device means, and the button that starts it. The new device finds the
+ * vault in Google Drive, so the button is off, with the reason under it, while sync is off ([canAdd] false).
+ */
 @Composable
-fun AddDeviceBanner(onAdd: () -> Unit) {
+fun AddDeviceBanner(
+    canAdd: Boolean,
+    onAdd: () -> Unit,
+) {
     GroupCard {
         Column(
             modifier = Modifier.padding(FLSpace.s5),
@@ -77,7 +83,14 @@ fun AddDeviceBanner(onAdd: () -> Unit) {
                 style = flText(FLText.md, color = FigLock.colors.textSecondary),
                 textAlign = TextAlign.Center,
             )
-            PrimaryButton(stringResource(R.string.devices_add), onAdd)
+            PrimaryButton(stringResource(R.string.devices_add), onAdd, enabled = canAdd)
+            if (!canAdd) {
+                Text(
+                    stringResource(R.string.devices_add_needs_sync_hint),
+                    style = flText(FLText.sm, color = FigLock.colors.textSecondary),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

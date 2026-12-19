@@ -226,6 +226,7 @@ dependencies {
     implementation(libs.appauth)
     implementation(libs.play.code.scanner)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.credentials)
     implementation(libs.jna) { artifact { type = "aar" } }
     debugImplementation(libs.androidx.compose.ui.tooling)
 

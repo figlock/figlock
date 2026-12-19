@@ -270,3 +270,30 @@ fingerprint).** The decision 6 key failed the "never a software key" rule on thi
 Superseded by this amendment: the `PURPOSE_AGREE_KEY` key, the 5 second window and the ephemeral-ECDH blob (`seal_for_quick_unlock`
 and `open_quick_unlock`, which stay for iOS and macOS only). The alternatives entry "AES-GCM Keystore key with per-use
 `CryptoObject(Cipher)`" is now the chosen design.
+
+## Amendment: saving logins and the Credential Manager provider (FIG-375, FIG-383)
+
+Decision 7 says what both autofill surfaces share. What was settled when they were built:
+
+- **Save after a form.** Every `FillResponse` for a form with a password field carries `SaveInfo`, so the system calls
+  `onSaveRequest` when the form is submitted. The service reads the submitted values there (a fill never reads them) and
+  holds one login in memory (`LiveVault.offerSave`, taken once, dropped after 5 minutes). **No password travels in an
+  intent.** With the app's vault open the service compares first and asks nothing when the same login (same site or
+  app, same user, same password) is already stored. Otherwise the system opens the confirm screen (the same
+  `AutofillAuthActivity`, so locked vaults use the same fingerprint then password steps) which shows the name (editable),
+  website and user and never the password, and says "Save" or, when the same user has another password, "Update
+  password". Nothing is written before the person says yes. The item is written through the app's `VaultEditor` when
+  the vault is open (list and sync follow), else through a one-off editor on the vault the screen opened and then
+  closed. A web form is saved with `https://host`, an app with `androidapp://package`, which is what matching finds
+  again. A form with no password field is never offered.
+- **Credential Manager, passwords only.** `FigLockCredentialService` (declared in the manifest enabled only on API 34
+  and up, through a `values-v34` bool) answers `BeginGetPasswordOption`. With the vault open it lists one entry per
+  matching login; locked, one "Unlock FigLock" authentication action. The sheet unlocks in one screen and answers in
+  another, so the unlock screen **hands the open vault to the answer screen** (`LiveVault.hand`, taken once, closed
+  after 60 seconds if nobody takes it) and a person unlocks once, not twice. The answer is the one login that was
+  tapped. Creating credentials through the sheet and clearing state do nothing; passkeys stay a spike.
+- **Who is asking.** A browser's origin is used only when the platform reports it, which needs the caller on Google's
+  list of privileged apps (bundled as `assets/privileged_browsers.json`, refreshed by hand from
+  `gstatic.com/gpm-passkeys-privileged-apps/apps.json`). Any other caller is its package name, which matches only
+  `androidapp://` items. The rule from decision 7 is unchanged: a package is never matched to a domain.
+

@@ -1,7 +1,9 @@
 package com.figlock.android.ui
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import com.figlock.android.FolderDrive
 import com.figlock.android.auth.KeystoreSealer
 import com.figlock.android.vault.FileSyncState
@@ -57,16 +59,13 @@ class AddDeviceFlowTest : AppFlowTest() {
         ).also { app.overrideDrive(it) }
 
     @Test
-    fun withoutSyncTheSheetSaysTheVaultMustBeInDriveFirst() {
+    fun withoutSyncTheAddDeviceButtonIsOffAndSaysWhy() {
         standInForDrive()
         launch()
         createVault(password)
         openDevices()
-        click("Add device")
-        waitForText("needs your vault in Google Drive")
-        assertTrue(shown("Make a new code"))
-        click("Close")
-        waitForText("Your devices")
+        compose.onNodeWithText("Add device").assertIsNotEnabled()
+        assertTrue(shown("Turn on Sync in Settings first"))
     }
 
     @Test
@@ -74,9 +73,8 @@ class AddDeviceFlowTest : AppFlowTest() {
         val drive = standInForDrive()
         launch()
         createVault(password)
-        app.sync.enabled = true
-        model().requestSync()
-        compose.waitUntil(60_000) { File(driveFolder, "vault.json").exists() }
+        assertTrue(model().resumeDriveSync())
+        compose.waitUntil(60_000) { File(driveFolder, "vault.json").exists() && model().syncEnabled }
         model().presence = PresenceCheck { true }
         openDevices()
         click("Add device")
@@ -110,9 +108,8 @@ class AddDeviceFlowTest : AppFlowTest() {
         val drive = standInForDrive()
         launch()
         createVault(password)
-        app.sync.enabled = true
-        model().requestSync()
-        compose.waitUntil(60_000) { File(driveFolder, "vault.json").exists() }
+        assertTrue(model().resumeDriveSync())
+        compose.waitUntil(60_000) { File(driveFolder, "vault.json").exists() && model().syncEnabled }
         model().presence = PresenceCheck { false }
         openDevices()
         click("Add device")
