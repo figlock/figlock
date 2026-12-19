@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -283,6 +285,8 @@ internal fun SettingsRow(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    /** A small spinner at the end, for a row whose state is being found out. */
+    busy: Boolean = false,
 ) {
     val c = FigLock.colors
     Row(
@@ -317,6 +321,9 @@ internal fun SettingsRow(
             )
             if (value != null) Text(value, style = flText(FLText.base, color = c.textSecondary))
         }
+        if (busy) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
         if (onClick != null && icon != null) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.textTertiary)
         }
@@ -330,6 +337,7 @@ internal fun NoticeLine(model: AppViewModel) {
     val (text, failed) =
         when (notice) {
             SettingsNotice.SyncStopped -> R.string.sync_stopped to false
+            SettingsNotice.SyncForeign -> R.string.sync_foreign_off to true
             SettingsNotice.DriveCopyDeleted -> R.string.sync_deleted to false
             SettingsNotice.KitSaved -> R.string.security_kit_saved to false
             SettingsNotice.KitFailed -> R.string.security_kit_failed to true
@@ -455,11 +463,27 @@ private fun SyncPage(model: AppViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             model.turnOnDriveSync(result.data)
         }
-    val signIn = { model.driveSignInIntentForSync()?.let(launcher::launch) ?: Unit }
+    val signIn = {
+        model.driveSignInIntentForSync()?.let {
+            // Google's sign-in is another app's screen: leaving for it must not lock the vault and lose the result.
+            model.systemScreenOpening()
+            launcher.launch(it)
+        } ?: Unit
+    }
     SettingsSubPage(model, stringResource(R.string.sync_title)) {
         NoticeLine(model)
         SectionHeader(stringResource(R.string.sync_where))
-        if (model.syncEnabled) {
+        if (model.syncVerifying) {
+            GroupCard {
+                SettingsRow(
+                    title = stringResource(R.string.settings_sync_drive),
+                    value = stringResource(R.string.sync_checking),
+                    icon = Icons.Filled.Cloud,
+                    onClick = null,
+                    busy = true,
+                )
+            }
+        } else if (model.syncEnabled) {
             GroupCard {
                 SettingsRow(
                     title = stringResource(R.string.settings_sync_drive),

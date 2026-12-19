@@ -140,6 +140,8 @@ class VaultSyncTest {
         other.repo.commit(other.repo.startCreation(password))
         assertTrue(other.sync.run() is SyncResult.Done)
         assertEquals(SyncResult.Problem(SyncProblem.ForeignVault), a.sync.run())
+        assertFalse("sync is off after a different vault was found", a.sync.enabled)
+        assertFalse("and Google is signed out", a.drive.signedIn)
     }
 
     private fun driveFiles() = File(temp.root, "drive").walkTopDown().filter { it.isFile }.toList()

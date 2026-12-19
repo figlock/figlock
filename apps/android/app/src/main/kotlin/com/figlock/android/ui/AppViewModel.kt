@@ -110,6 +110,7 @@ enum class SettingsDialog { Appearance, AutoLock, RemoveVault }
 /** A short confirmation shown at the top of a Settings page. */
 enum class SettingsNotice {
     SyncStopped,
+    SyncForeign,
     DriveCopyDeleted,
     KitSaved,
     KitFailed,
@@ -233,6 +234,13 @@ class AppViewModel(
     var syncLine by mutableStateOf(SyncLine.None)
         private set
     var syncProblem by mutableStateOf<SyncProblem?>(null)
+        private set
+
+    /**
+     * Sync was just turned on and the first sync has not said yet whether this Drive can be used. The screens show a
+     * short "checking" state instead of the synced controls, which would flash up before a different vault is found.
+     */
+    var syncVerifying by mutableStateOf(false)
         private set
 
     /** True when the vault is kept in Google Drive. */
@@ -515,13 +523,10 @@ class AppViewModel(
 
     /** Sign in to Google from the vault screen, to turn Drive sync on. */
     fun turnOnDriveSync(result: android.content.Intent?) {
+        systemScreenClosed()
         drive.complete(result) { failure ->
             if (failure == null) {
-                sync.enabled = true
-                syncEnabled = true
-                syncProblem = null
-                startAutoSync()
-                requestSync()
+                beginDriveSync()
             } else {
                 syncLine = SyncLine.Attention
                 syncProblem = SyncProblem.SignIn
@@ -553,7 +558,7 @@ class AppViewModel(
                         confirm = false
                         again = syncAgain
                         applySyncResult(result)
-                    } while (again && session != null)
+                    } while (again && session != null && sync.enabled)
                 } finally {
                     if (syncJob === coroutineContext[Job]) syncRunning = false
                 }
@@ -561,6 +566,12 @@ class AppViewModel(
     }
 
     private suspend fun applySyncResult(result: SyncResult) {
+        if (syncVerifying && !(result is SyncResult.Problem && result.problem == SyncProblem.ForeignVault)) {
+            // The first sync reached Drive's answer (or could not reach Drive): the vault is kept there now.
+            syncVerifying = false
+            syncEnabled = true
+            startAutoSync()
+        }
         when (result) {
             is SyncResult.Done -> {
                 failures = 0
@@ -575,11 +586,30 @@ class AppViewModel(
             }
 
             is SyncResult.Problem -> {
+                if (result.problem == SyncProblem.ForeignVault) {
+                    driveHoldsOtherVault()
+                    return
+                }
                 failures++
                 syncProblem = result.problem
                 syncLine = if (result.problem == SyncProblem.Offline) SyncLine.Offline else SyncLine.Attention
             }
         }
+    }
+
+    /** Drive holds another vault: sync goes off (the engine merged nothing) and the screens say so. */
+    private fun driveHoldsOtherVault() {
+        syncVerifying = false
+        sync.enabled = false
+        syncEnabled = false
+        autoSyncJob?.cancel()
+        syncAgain = false
+        syncLine = SyncLine.None
+        syncProblem = null
+        failures = 0
+        accountEmail = null
+        // Said once, on the Sync page, and gone when the page is left; the vault list stays quiet.
+        if (settingsPage == SettingsPage.Sync) settingsNotice = SettingsNotice.SyncForeign
     }
 
     /** Sync again every few minutes while the vault is open, backing off after failures. */
@@ -598,17 +628,27 @@ class AppViewModel(
     /** Turn Drive sync back on without asking Google again, when this phone is still signed in. False when it is not. */
     fun resumeDriveSync(): Boolean {
         if (!sync.signedIn) return false
-        sync.enabled = true
-        syncEnabled = true
-        syncProblem = null
         settingsNotice = null
-        startAutoSync()
-        requestSync()
+        beginDriveSync()
         return true
+    }
+
+    /** Turn sync on and run the first sync; the synced controls appear once Drive proved to be usable. */
+    private fun beginDriveSync() {
+        sync.enabled = true
+        syncProblem = null
+        if (session == null) {
+            syncEnabled = true
+            startAutoSync()
+            return
+        }
+        syncVerifying = true
+        requestSync()
     }
 
     /** Stop syncing with Drive on this phone. The copy in Drive stays, and so does the Google sign-in. */
     fun stopSync() {
+        syncVerifying = false
         sync.enabled = false
         syncEnabled = false
         autoSyncJob?.cancel()
@@ -1652,6 +1692,11 @@ class AppViewModel(
         showingDeleted = false
         settingsPage = null
         settingsNotice = null
+        if (syncVerifying) {
+            // Locked mid-check: the first sync is dropped with the session; sync stays on and shows as such.
+            syncVerifying = false
+            syncEnabled = sync.enabled
+        }
         closeAddDevice()
         devices = null
         health = null
