@@ -51,6 +51,9 @@
     <string name="action_hide">Hide</string>
     <string name="working_vault">Creating</string>
     <string name="working_unlock">Unlocking</string>
+    <string name="working_quick_unlock">Opening your vault</string>
+    <string name="password_working">Updating</string>
+    <string name="password_same_as_current">The new password must be different from the current one.</string>
 
     <!-- Create: password -->
     <string name="create_password_title">Choose a password</string>

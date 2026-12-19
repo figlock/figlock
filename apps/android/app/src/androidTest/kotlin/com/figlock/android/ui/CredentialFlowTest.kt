@@ -114,6 +114,24 @@ class CredentialFlowTest : AppFlowTest() {
     }
 
     @Test
+    fun aNewPasswordEqualToTheCurrentOneIsNotAccepted() {
+        launch()
+        createVault(password)
+        openSecurity()
+        click("Change password")
+        compose.waitUntil(15_000) { model().passwordChange != null }
+        val form = model().passwordChange!!
+        onUi {
+            form.current.setTextAndPlaceCursorAtEnd(password)
+            form.newPassword.setTextAndPlaceCursorAtEnd(password)
+            form.confirmation.setTextAndPlaceCursorAtEnd(password)
+        }
+        assertTrue(form.sameAsCurrent)
+        assertFalse(form.canSubmit)
+        waitForText("must be different from the current one")
+    }
+
+    @Test
     fun theRecoveryKeyIsMadeShownCheckedAndTurnedOnThenOff() {
         launch()
         createVault(password)

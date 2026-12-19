@@ -123,7 +123,8 @@ fun PrimaryButton(
     icon: ImageVector? = null,
     fillWidth: Boolean = true,
     loading: String? = null,
-) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon, fillWidth, loading)
+    spinner: Boolean = true,
+) = ActionButton(text, onClick, enabled, ActionKind.Primary, icon, fillWidth, loading, spinner)
 
 /** A tonal Material 3 button: a pill filled with the quiet fill. */
 @Composable
@@ -159,6 +160,7 @@ private fun ActionButton(
     icon: ImageVector?,
     fillWidth: Boolean = true,
     loading: String? = null,
+    spinner: Boolean = true,
 ) {
     val c = FigLock.colors
     val (fill, content) =
@@ -186,8 +188,8 @@ private fun ActionButton(
         modifier = (if (fillWidth) Modifier.fillMaxWidth() else Modifier).heightIn(min = BUTTON_HEIGHT),
     ) {
         if (loading != null) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = content)
-            Spacer(Modifier.width(FLSpace.s2))
+            if (spinner) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = content)
+            if (spinner) Spacer(Modifier.width(FLSpace.s2))
         } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(FLSpace.s2))
