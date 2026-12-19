@@ -243,3 +243,13 @@ and every window covers itself (`SceneCover`) when it is inactive, captured, or 
 `ScreenExposureMonitor` masks revealed secrets, the Secret Key and a new Recovery Key while the
 screen is recorded, mirrored or an external display is attached. Debug builds take `-figlock-simulate-capture` and
 `-figlock-simulate-external-display` for the UI tests. Biometric words come from `Biometry` (Face ID, Touch ID).
+
+## Capture builds (marketing recordings)
+
+The shipped app hides itself from screenshots and recordings. For the website recordings (FIG-410, `docs/capture-script.md`)
+build a capture variant with a demo vault, never a release:
+
+```sh
+xcodebuild build -project FigLock.xcodeproj -scheme FigLock ... OTHER_SWIFT_FLAGS='$(inherited) -DFIGLOCK_CAPTURE'
+# the recording and mirroring cover is off; the build is a compile error unless DEBUG is set
+```

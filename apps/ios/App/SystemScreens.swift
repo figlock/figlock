@@ -1,17 +1,32 @@
 import Shared
 import UIKit
 
+#if FIGLOCK_CAPTURE && !DEBUG
+    #error("FIGLOCK_CAPTURE turns off the recording and mirroring cover and is for marketing recordings (FIG-410) only")
+#endif
+
 /// The system's answer. Capture comes from each scene's own state (`sceneCaptureState`, iOS 17) with the screen's
 /// `isCaptured` as a second signal; an external display is a scene on a screen that is not the device's own.
 @MainActor
 struct SystemScreens: ScreenSource {
     init() {}
 
+    /// A capture build (`OTHER_SWIFT_FLAGS=-DFIGLOCK_CAPTURE`, debug only) never reports a recording or a second
+    /// display, so the screen can be recorded for the website with a demo vault.
+    static var captureBuild: Bool {
+        #if FIGLOCK_CAPTURE
+            true
+        #else
+            false
+        #endif
+    }
+
     private var scenes: [UIWindowScene] {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     }
 
     var isCaptured: Bool {
+        if Self.captureBuild { return false }
         #if DEBUG
             if let forced = Self.forced { return forced.captured }
         #endif
@@ -19,6 +34,7 @@ struct SystemScreens: ScreenSource {
     }
 
     var hasExternalDisplay: Bool {
+        if Self.captureBuild { return false }
         #if DEBUG
             if let forced = Self.forced { return forced.external }
         #endif
@@ -39,6 +55,7 @@ struct SystemScreens: ScreenSource {
 
     /// The scene is being recorded, mirrored or AirPlayed (`UIScreen.isCaptured` is deprecated for this trait).
     static func isCaptured(_ scene: UIWindowScene) -> Bool {
+        if Self.captureBuild { return false }
         #if DEBUG
             if let forced { return forced.captured }
         #endif
@@ -47,6 +64,7 @@ struct SystemScreens: ScreenSource {
 
     /// A scene that shows on a display other than the device's own.
     static func isExternal(_ scene: UIWindowScene) -> Bool {
+        if Self.captureBuild { return false }
         #if DEBUG
             if let forced { return forced.external }
         #endif
