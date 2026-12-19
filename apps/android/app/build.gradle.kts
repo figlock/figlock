@@ -103,8 +103,13 @@ android {
         // scheme on). A client ID is public and has no secret. A build signed with another key is not recognised.
         val googleClientId = providers.gradleProperty("figlock.googleClientId").get()
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
-        // Marketing recordings only (FIG-410): -Pfiglock.capture=true lets the screen be recorded. Release builds refuse it.
-        buildConfigField("boolean", "CAPTURE_BUILD", (providers.gradleProperty("figlock.capture").orNull == "true").toString())
+        // Marketing recordings only (FIG-410): -Pfiglock.capture=true lets the screen be recorded.
+        // Release builds refuse it.
+        buildConfigField(
+            "boolean",
+            "CAPTURE_BUILD",
+            (providers.gradleProperty("figlock.capture").orNull == "true").toString(),
+        )
         // Google's redirect scheme for a client is its id, reversed: the part before .apps.googleusercontent.com.
         manifestPlaceholders["appAuthRedirectScheme"] =
             "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com")
@@ -254,7 +259,11 @@ dependencies {
 
 gradle.taskGraph.whenReady {
     val capture = providers.gradleProperty("figlock.capture").orNull == "true"
-    if (capture && allTasks.any { it.name.contains("Release") && (it.name.startsWith("assemble") || it.name.startsWith("bundle")) }) {
-        throw GradleException("figlock.capture=true turns off screenshot protection and must never be used for a release build")
+    if (capture &&
+        allTasks.any { it.name.contains("Release") && (it.name.startsWith("assemble") || it.name.startsWith("bundle")) }
+    ) {
+        throw GradleException(
+            "figlock.capture=true turns off screenshot protection and must never be used for a release build",
+        )
     }
 }
