@@ -21,7 +21,10 @@ import com.figlock.android.vault.BiometricGate
 import com.figlock.android.vault.GateResult
 import com.figlock.android.vault.KeyKeeper
 import com.figlock.android.vault.QuickUnlock
+import com.figlock.android.vault.SyncSettings
+import com.figlock.android.vault.VaultRepository
 import com.figlock.android.vault.VaultStatus
+import com.figlock.android.vault.VaultSync
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import uniffi.figlock_ffi.deleteRemotePhrase
+import uniffi.figlock_ffi.minimumKdfSettings
 import java.io.File
 import javax.crypto.Cipher
 
@@ -86,6 +90,8 @@ class SettingsFlowTest : AppFlowTest() {
                 hasText(text, substring = true) or hasContentDescription(text, substring = true),
             ).fetchSemanticsNodes()
             .isNotEmpty()
+
+    private fun driveListing() = driveFiles().map { "${it.relativeTo(driveFolder).path}:${it.length()}" }.sorted()
 
     private fun driveFiles() = driveFolder.walkTopDown().filter { it.isFile }.toList()
 
@@ -165,6 +171,41 @@ class SettingsFlowTest : AppFlowTest() {
         assertFalse(app.sync.enabled)
         assertEquals("the Drive copy stays", uploaded, driveFiles().size)
         waitForText("only on this phone")
+    }
+
+    /** FIG-404: another phone's vault is already in the Drive this phone turns sync on for. */
+    private fun putAnotherVaultInDrive() {
+        val repo =
+            VaultRepository(
+                File(temp.root, "other/vault"),
+                KeyKeeper(File(temp.root, "other/keys")) { KeystoreSealer("figlock-test-sealer-other", it) },
+                "Other phone",
+                kdf = ::minimumKdfSettings,
+            )
+        repo.commit(repo.startCreation("another generated password"))
+        val drive = FolderDrive(driveFolder, File(temp.root, "other/state.properties"))
+        val settings = SyncSettings(File(temp.root, "other/settings.properties")).also { it.driveEnabled = true }
+        VaultSync(repo, { drive }, settings).run()
+        assertTrue(File(driveFolder, "vault.json").exists())
+    }
+
+    @Test
+    fun turningOnSyncForADriveWithAnotherVaultSaysSoAndKeepsBothVaultsUntouched() {
+        standInForDrive()
+        putAnotherVaultInDrive()
+        val before = driveListing()
+        launch()
+        createVault(password)
+        openSettings()
+        click("Sync")
+        waitForText("only on this phone")
+        click("Sync to Google Drive")
+        waitForText("holds a different vault")
+        assertEquals("nothing was merged into Drive", before, driveListing())
+        back()
+        click("Vault")
+        waitForText("holds a different vault")
+        assertEquals("still nothing merged after the vault list showed it", before, driveListing())
     }
 
     @Test

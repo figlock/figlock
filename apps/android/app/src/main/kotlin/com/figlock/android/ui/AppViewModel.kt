@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.figlock.android.auth.DriveAccess
 import com.figlock.android.auth.SignInFailure
 import com.figlock.android.autofill.LiveVault
+import com.figlock.android.vault.AddDeviceModel
 import com.figlock.android.vault.AppSettings
 import com.figlock.android.vault.Appearance
 import com.figlock.android.vault.AutoLock
@@ -36,6 +37,7 @@ import com.figlock.android.vault.PasswordHealthModel
 import com.figlock.android.vault.PasswordRule
 import com.figlock.android.vault.PasswordThrottle
 import com.figlock.android.vault.PendingVault
+import com.figlock.android.vault.PresenceCheck
 import com.figlock.android.vault.PwnedRangeService
 import com.figlock.android.vault.QuickEnd
 import com.figlock.android.vault.QuickOn
@@ -308,6 +310,13 @@ class AppViewModel(
     var devices by mutableStateOf<DevicesModel?>(null)
         private set
     var health by mutableStateOf<PasswordHealthModel?>(null)
+        private set
+
+    /** The system prompt that proves it is the person (fingerprint, face or screen lock); null while no activity shows. */
+    var presence: PresenceCheck? = null
+
+    /** The Add device sheet over Settings > Devices; null while it is closed. */
+    var addDevice by mutableStateOf<AddDeviceModel?>(null)
         private set
 
     /** Settings > General: the colors and how long the app may stay out of sight before the vault locks. */
@@ -618,6 +627,8 @@ class AppViewModel(
         deleteDriveTyped = null
         deleteDriveProblem = null
         keyReveal.hideAll()
+        addDevice?.end()
+        addDevice = null
         devices = null
         health = null
         importer?.drop()
@@ -692,6 +703,34 @@ class AppViewModel(
             .atZone(java.time.ZoneOffset.UTC)
             .toLocalDate()
             .toString()
+
+    /** Open the Add device sheet: it makes an invite in Drive and waits for the new device. */
+    fun openAddDevice() {
+        val open = session ?: return
+        addDevice?.end()
+        val model =
+            AddDeviceModel(
+                scope = viewModelScope,
+                session = open,
+                openRemote = { if (sync.enabled && drive.signedIn) drive.remote() else null },
+                local = { vault.openStore() },
+                keptSecretKey = { vault.keptSecretKey() },
+                presence = { presence },
+                worker = worker,
+                onAdded = { requestSync() },
+            )
+        addDevice = model
+        viewModelScope.launch { model.start() }
+    }
+
+    /** The sheet was closed, or the vault locked: take the invite out of Drive. */
+    fun closeAddDevice() {
+        val model = addDevice ?: return
+        addDevice = null
+        model.end()
+        val list = devices ?: return
+        viewModelScope.launch { list.reload(withContext(worker) { vault.keepsSecretKey() }) }
+    }
 
     private fun openDevices() {
         val open = session ?: return
@@ -1613,6 +1652,7 @@ class AppViewModel(
         showingDeleted = false
         settingsPage = null
         settingsNotice = null
+        closeAddDevice()
         devices = null
         health = null
         importer?.drop()
