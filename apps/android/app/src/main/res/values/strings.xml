@@ -19,6 +19,8 @@
     <string name="sync_sign_in_action">Sign in</string>
     <string name="sync_remote_lost">The copy of your vault in Google Drive is gone. Upload this phone\'s copy there again?</string>
     <string name="sync_upload_again">Upload</string>
+    <string name="sync_checking">Checking Google Drive</string>
+    <string name="sync_foreign_off">Google Drive holds a different vault than this phone. Nothing was merged, so sync is off and this phone is signed out of that Google account.</string>
     <string name="sync_foreign">Google Drive holds a different vault than this phone. Nothing was merged.</string>
     <string name="sync_damaged">The vault file in Google Drive cannot be read. Nothing was changed.</string>
     <string name="sync_failed">Something went wrong. FigLock tries again shortly.</string>

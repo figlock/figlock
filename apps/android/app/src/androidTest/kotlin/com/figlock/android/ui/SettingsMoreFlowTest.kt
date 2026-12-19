@@ -114,6 +114,20 @@ class SettingsMoreFlowTest : AppFlowTest() {
     }
 
     @Test
+    fun theGoogleSignInResultEndsTheSystemScreenSoTheVaultLocksAgainWhenTheAppLeaves() {
+        launch()
+        createVault(password)
+        onUi {
+            model().chooseAutoLock(AutoLock.Immediately)
+            // The sign-in opens Google's page (the sync screens say so), and its result comes back.
+            model().systemScreenOpening()
+            model().turnOnDriveSync(null)
+            model().appStopped()
+        }
+        compose.waitUntil(15_000) { model().screen == Screen.Unlock }
+    }
+
+    @Test
     fun importShowsAPreviewAndAddsTheItemsOnlyOnConfirm() {
         launch()
         createVault(password)

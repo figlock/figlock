@@ -177,12 +177,34 @@ class VaultSync(
         } catch (failure: SyncFailure) {
             SyncResult.Problem(
                 when (failure) {
-                    is SyncFailure.SignIn -> SyncProblem.SignIn
-                    is SyncFailure.Offline, is SyncFailure.NotDownloaded -> SyncProblem.Offline
-                    is SyncFailure.ForeignVault -> SyncProblem.ForeignVault
-                    is SyncFailure.RemoteLost -> SyncProblem.RemoteLost
-                    is SyncFailure.Damaged -> SyncProblem.Damaged
-                    else -> SyncProblem.Failed
+                    is SyncFailure.SignIn -> {
+                        SyncProblem.SignIn
+                    }
+
+                    is SyncFailure.Offline, is SyncFailure.NotDownloaded -> {
+                        SyncProblem.Offline
+                    }
+
+                    is SyncFailure.ForeignVault -> {
+                        // Nothing was merged and a retry cannot change that. Stop, and sign this phone out of that Google
+                        // account, so no sync, background run or Delete from Google Drive can touch the other vault.
+                        enabled = false
+                        access.signOut()
+                        access.forgetSyncState()
+                        SyncProblem.ForeignVault
+                    }
+
+                    is SyncFailure.RemoteLost -> {
+                        SyncProblem.RemoteLost
+                    }
+
+                    is SyncFailure.Damaged -> {
+                        SyncProblem.Damaged
+                    }
+
+                    else -> {
+                        SyncProblem.Failed
+                    }
                 },
             )
         } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {

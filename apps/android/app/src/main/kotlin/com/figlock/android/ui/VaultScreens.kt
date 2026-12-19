@@ -712,7 +712,13 @@ private fun SyncStatusLine(model: AppViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             model.turnOnDriveSync(result.data)
         }
-    val signIn = { model.driveSignInIntentForSync()?.let(launcher::launch) ?: Unit }
+    val signIn = {
+        model.driveSignInIntentForSync()?.let {
+            // Google's sign-in is another app's screen: leaving for it must not lock the vault and lose the result.
+            model.systemScreenOpening()
+            launcher.launch(it)
+        } ?: Unit
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -720,6 +726,10 @@ private fun SyncStatusLine(model: AppViewModel) {
     ) {
         val muted = flText(FLText.base, FLWeight.medium, FigLock.colors.textSecondary)
         when {
+            model.syncVerifying -> {
+                Text(stringResource(R.string.sync_checking), style = muted)
+            }
+
             !model.syncEnabled -> {
                 if (model.driveSignInIntentForSync() != null) {
                     Text(
