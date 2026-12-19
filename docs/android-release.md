@@ -34,10 +34,10 @@ Never put a key, password or the service account file in git, issues, logs or sc
    keytool -genkeypair -v -storetype PKCS12 -keystore figlock-upload.jks -alias figlock \
      -keyalg RSA -keysize 4096 -validity 9125 -dname "CN=FigLock upload key"
    ```
-4. **Service account for CI.** In Google Cloud (a project of yours), enable the *Google Play Android Developer API*,
+4. **Service account for CI.** In Google Cloud, in any project owned by the Google account that owns the Play Console (it does not have to be the project that holds the Drive OAuth client), enable the *Google Play Android Developer API*,
    create a service account and download a JSON key. In Play Console, Users and permissions, Invite new users, add the
    service account's email with permission on the FigLock app to **Release to testing tracks** (and view app
-   information). It can take a while to take effect.
+   information; for a draft app also *Edit and delete draft apps*), scoped to the FigLock app only. It can take a while to take effect.
 5. **GitHub secrets.** In the `release` environment (the one the other release workflows use):
 
    ```sh
