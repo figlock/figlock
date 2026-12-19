@@ -78,6 +78,7 @@ fun DevicesPage(model: AppViewModel) {
                 modifier = Modifier.padding(vertical = FLSpace.s2),
             )
         }
+        AddDeviceBanner(onAdd = model::openAddDevice)
         SectionHeader(stringResource(R.string.devices_your))
         GroupCard {
             devices.rows.forEachIndexed { index, row ->
@@ -107,6 +108,7 @@ fun DevicesPage(model: AppViewModel) {
             )
         }
     }
+    model.addDevice?.let { AddDeviceSheet(it, onClose = model::closeAddDevice) }
     devices.open?.let { row ->
         DeviceSheet(
             row,

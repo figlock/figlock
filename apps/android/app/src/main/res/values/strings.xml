@@ -327,6 +327,35 @@
     <string name="devices_revoke_wrong">That password or Secret Key is not right.</string>
     <string name="devices_revoke_not_allowed">This device cannot be revoked from here.</string>
     <string name="devices_revoke_failed">FigLock could not revoke the device. Nothing was changed.</string>
+    <string name="devices_add_intro">You can add other devices to your vault. Each one is approved here and keeps the vault encrypted.</string>
+    <string name="devices_add">Add device</string>
+    <string name="devices_add_title">Add a device</string>
+    <string name="devices_add_close">Close</string>
+    <string name="devices_add_done">Done</string>
+    <string name="devices_add_instructions">On the new device, choose Join my vault by pairing, then scan this code or type it.</string>
+    <string name="devices_add_qr">QR code for the pairing code</string>
+    <string name="devices_add_valid">Valid for %1$d:%2$02d</string>
+    <string name="devices_add_waiting">Waiting for the new device</string>
+    <string name="devices_add_ask">Add \"%1$s\"?</string>
+    <string name="devices_add_compare">Check that this fingerprint is the one on the new device.</string>
+    <string name="devices_add_secret_key" tools:ignore="Typos">Secret Key (FL1-…)</string>
+    <string name="devices_add_approve">Add this device</string>
+    <string name="devices_add_decline">Not now</string>
+    <string name="devices_add_approving">Adding the device</string>
+    <string name="devices_add_prompt">Add %1$s to your vault</string>
+    <string name="devices_add_added">%1$s was added</string>
+    <string name="devices_add_added_note">It can finish setting up now. It will ask for your password.</string>
+    <string name="devices_add_again">Make a new code</string>
+    <string name="devices_add_retry_upload">Try again</string>
+    <string name="devices_add_expired">The code ran out. Make a new one.</string>
+    <string name="devices_add_needs_sync">Adding a device needs your vault in Google Drive, so the new device can find it. Turn on Sync in Settings first.</string>
+    <string name="devices_add_no_storage">FigLock could not open the place your vault is kept. Check Sync in Settings, then try again.</string>
+    <string name="devices_add_not_allowed">This phone cannot add devices right now. It may have been removed from the vault.</string>
+    <string name="devices_add_storage">FigLock could not reach where your vault is kept. Check your connection and try again.</string>
+    <string name="devices_add_upload_pending">The device was added, but its answer has not reached where your vault is kept yet. Try again.</string>
+    <string name="devices_add_failed">FigLock could not add the device. Nothing was changed. Try again with a new code.</string>
+    <string name="devices_add_not_you">FigLock could not confirm it is you.</string>
+    <string name="devices_add_illustration">A laptop and a phone with a lock between them</string>
     <string name="devices_revoked">%1$s is revoked. It loses access everywhere once this phone syncs.</string>
 
     <!-- Settings: Password health -->

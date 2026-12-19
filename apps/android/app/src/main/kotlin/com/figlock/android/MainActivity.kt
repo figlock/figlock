@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.figlock.android.theme.FigLockTheme
 import com.figlock.android.ui.ActivityBiometricGate
+import com.figlock.android.ui.ActivityPresenceCheck
 import com.figlock.android.ui.AppRoot
 import com.figlock.android.ui.AppViewModel
 import com.figlock.android.vault.Appearance
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         model.gate = ActivityBiometricGate(this)
+        model.presence = ActivityPresenceCheck(this)
         setContent {
             val dark =
                 when (model.appearance) {
@@ -81,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         model.gate = null
+        model.presence = null
         super.onDestroy()
     }
 }
