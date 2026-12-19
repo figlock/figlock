@@ -71,9 +71,13 @@ class PasswordChangeModel(
     val newLongEnough: Boolean get() = PasswordRule.isLongEnough(newPassword.text.toString())
     val passwordsMatch: Boolean get() = newPassword.text.toString() == confirmation.text.toString()
 
+    /** The new password is the one already in use: nothing would change, so the form refuses it. */
+    val sameAsCurrent: Boolean
+        get() = newPassword.text.isNotEmpty() && newPassword.text.toString() == current.text.toString()
+
     val canSubmit: Boolean
         get() =
-            !working && !changed && current.text.isNotEmpty() && newLongEnough && passwordsMatch &&
+            !working && !changed && current.text.isNotEmpty() && newLongEnough && passwordsMatch && !sameAsCurrent &&
                 (!needsSecretKey || typedSecretKey.isNotBlank())
 
     fun clearProblem() {

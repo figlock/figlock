@@ -108,7 +108,8 @@ mod tests {
     fn a_child_started_by_a_relative_path_still_reports_an_absolute_one() {
         // The case that showed a relative path on the approval card: the program was started as `./true`.
         let dir = tempfile::tempdir().unwrap();
-        std::fs::copy("/bin/sleep", dir.path().join("napper")).unwrap();
+        // A symlink, not a copy: a freshly copied system binary can be killed by code signing checks under load.
+        std::os::unix::fs::symlink("/bin/sleep", dir.path().join("napper")).unwrap();
         let mut child = std::process::Command::new("./napper")
             .arg("5")
             .current_dir(dir.path())
@@ -118,6 +119,6 @@ mod tests {
         child.kill().unwrap();
         child.wait().unwrap();
         assert!(path.starts_with('/'), "{path}");
-        assert!(path.ends_with("/napper"), "{path}");
+        assert!(path.ends_with("/sleep"), "{path}");
     }
 }

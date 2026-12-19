@@ -357,7 +357,8 @@ private fun UnlockResting(model: AppViewModel) {
                 stringResource(R.string.quick_unlock_action),
                 model::quickUnlock,
                 enabled = !model.busy,
-                loading = if (model.busy) stringResource(R.string.working_unlock) else null,
+                loading = if (model.busy) stringResource(R.string.working_quick_unlock) else null,
+                spinner = false,
             )
             SecondaryButton(
                 stringResource(R.string.quick_prompt_password),

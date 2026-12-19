@@ -167,6 +167,7 @@ internal fun ChangePasswordPage(model: AppViewModel) {
             if (form.confirmation.text.isNotEmpty() && !form.passwordsMatch) {
                 ErrorText(stringResource(R.string.problem_passwords_differ))
             }
+            if (form.sameAsCurrent) ErrorText(stringResource(R.string.password_same_as_current))
             if (form.needsSecretKey) {
                 SecretKeyField(form.typedSecretKey) {
                     form.typedSecretKey = it
@@ -174,13 +175,13 @@ internal fun ChangePasswordPage(model: AppViewModel) {
                 }
             }
             form.problem?.let { ErrorText(formProblemText(it)) }
-            if (form.working) BusyRow(stringResource(R.string.working_unlock))
             PrimaryButton(
                 stringResource(R.string.password_action),
                 {
                     scope.launch { if (form.submit()) model.passwordChanged() }
                 },
                 enabled = form.canSubmit,
+                loading = if (form.working) stringResource(R.string.password_working) else null,
             )
         }
     }
