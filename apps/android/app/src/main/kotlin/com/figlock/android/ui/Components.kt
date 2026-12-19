@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.figlock.android.BuildConfig
 import com.figlock.android.R
 import com.figlock.android.theme.FLRadius
 import com.figlock.android.theme.FLSpace
@@ -52,13 +53,17 @@ import com.figlock.android.theme.FLText
 import com.figlock.android.theme.FLWeight
 import com.figlock.android.theme.FigLock
 
-/** Blocks screenshots, screen recording and the Overview card while a screen that shows secrets is up. */
+/**
+ * Blocks screenshots, screen recording and the Overview card while a screen that shows secrets is up. A capture build
+ * (`-Pfiglock.capture=true`, FIG-410, marketing recordings with a demo vault, never a release) leaves the window open.
+ */
 @Composable
 fun SecureWindow(enabled: Boolean = true) {
     val window = LocalActivity.current?.window
-    DisposableEffect(window, enabled) {
-        if (enabled) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { if (enabled) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    val protect = enabled && !BuildConfig.CAPTURE_BUILD
+    DisposableEffect(window, protect) {
+        if (protect) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { if (protect) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 }
 

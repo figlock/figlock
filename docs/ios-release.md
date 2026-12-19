@@ -57,6 +57,12 @@ TestFlight only, and nothing public is released. Approve the `release` environme
 the Actions tab and pick the tag. After a few minutes, App Store Connect shows the build as processing, then it
 appears in TestFlight; open the TestFlight app on the iPhone and install it.
 
+### Capture build (temporary, FIG-410, revert in FIG-411)
+
+For the website recordings, start `Release (iOS)` by hand with **capture** ticked. The build has no recording or mirroring
+cover, so it shows secrets on screen while recording. Install it only on your own devices with the demo vault, and never
+submit it to the App Store; expire it in App Store Connect when the recordings are done.
+
 ## Export compliance
 
 The app declares `ITSAppUsesNonExemptEncryption` as `false`, as App Store Connect's export questionnaire advises for
