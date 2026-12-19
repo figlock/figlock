@@ -46,6 +46,7 @@ with `app/proguard-rules.pro`.
 | `just android-build` | debug app and R8 release app |
 | `just android-uitest` | instrumented tests on the running emulator or phone |
 | `just android-release` | R8 release APK signed with your local release key (see Release signing) |
+| `just android-bundle` | the signed R8 `.aab` Play takes; needs `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` set (see `docs/android-release.md`) |
 | `just android-smoke-release` | the instrumented tests against the R8 build, signed with the debug key, without the `ui` package (Compose's test library cannot run against minified Compose) |
 | `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
 
@@ -59,7 +60,7 @@ On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
 `~/.gradle/gradle.properties`. Without them the release build is unsigned, so CI and contributors still build. Keep
 the keystore and passwords outside the repo. Google's OAuth Android client is bound to the package name and the
 signing certificate SHA-1 (`keytool -list -v -keystore <jks>`), so each key you sign with needs its own client. The
-Play upload key and Play App Signing come with FIG-188.
+Play upload key and Play App Signing are set up in `docs/android-release.md`.
 
 ## Theme
 
