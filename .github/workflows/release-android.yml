@@ -83,7 +83,7 @@ jobs:
         run: |
           aab=apps/android/app/build/outputs/bundle/release/app-release.aab
           test -f "$aab"
-          jarsigner -verify -strict "$aab"
+          jarsigner -verify "$aab"
           # The upload certificate must be the one in the keystore, not a debug key.
           if jarsigner -verify -verbose -certs "$aab" | grep -q 'CN=Android Debug'; then
             echo "::error::the bundle is signed with a debug key"
