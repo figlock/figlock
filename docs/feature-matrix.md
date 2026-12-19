@@ -38,7 +38,7 @@ at the end and is not ticked anywhere.
 | 1.15 | Clear-search button | ✅ | ✅ | ✅ | ❌ | |
 | 1.16 | Password visibility toggle on password fields | ✅ | ✅ | ✅ | ❌ | |
 | 1.17 | Light / dark theme following the system | ✅ | ✅ | ✅ | ❌ | |
-| 1.18 | Appearance setting (System / Light / Dark) | ❌ | ✅ | ✅ | ❌ | iPhone Settings > Appearance. Android: Settings > Appearance: System, Light, Dark |
+| 1.18 | Appearance setting (System / Light / Dark) | ✅ | ✅ | ✅ | ❌ | iPhone Settings > Appearance. Android: Settings > Appearance: System, Light, Dark. Mac: Settings > General > Appearance: System, Light, Dark |
 | 1.19 | Design tokens shared from `design/tokens.css` | ✅ | ✅ | ✅ | ❌ | Same colors, type, spacing on both apps |
 | 1.20 | Dynamic Type, 44 pt touch targets, Reduce Motion | ❌ | ✅ | 🔸 | ❌ | Android: Material 3 text scaling and 48 dp targets |
 | 1.21 | Accessibility labels and screen-reader support | ✅ | ✅ | ✅ | ❌ | Mac has an automated a11y E2E test |
@@ -108,8 +108,8 @@ at the end and is not ticked anywhere.
 | 5.4 | Delete to trash | ✅ | ✅ | ✅ | ✅ | |
 | 5.5 | Recently deleted list | ✅ | ✅ | ✅ | 🔸 | CLI: `find` does not list the trash, but `export --include-deleted` does |
 | 5.6 | Restore one deleted item | ✅ | ✅ | ✅ | ✅ | |
-| 5.7 | Recover all deleted items at once | ❌ | ✅ | ❌ | ❌ | Android: Restore one item at a time |
-| 5.8 | Age shown for deleted items | ❌ | ✅ | ✅ | ❌ | |
+| 5.7 | Recover all deleted items at once | ✅ | ✅ | ❌ | ❌ | Android: Restore one item at a time. Mac: Recover all button in Recently deleted |
+| 5.8 | Age shown for deleted items | ✅ | ✅ | ✅ | ❌ | Mac: "Deleted today" on each row |
 | 5.9 | Remove an attached file | ✅ | ✅ | ✅ | ✅ | |
 | 5.10 | Atomic save (rolled back if the write fails) | ✅ | ✅ | ✅ | ✅ | |
 
@@ -117,14 +117,14 @@ at the end and is not ticked anywhere.
 
 | # | Feature | Mac | iPhone / iPad | Android | CLI | Notes |
 | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 6.1 | Export all items as JSON (secrets left out) | ❌ | ❌ | ✅ | ✅ | Android: Settings > Export, pick items, save as a JSON file |
+| 6.1 | Export all items as JSON (secrets left out) | ✅ | ❌ | ✅ | ✅ | Android: Settings > Export, pick items, save as a JSON file. Mac: Settings > Export: save items as a JSON file |
 | 6.2 | Export with secret values | ❌ | ❌ | ✅ | ✅ | `--include-secrets`. Android: Asks for the screen lock first |
 | 6.3 | Export includes trash | ❌ | ❌ | ✅ | ✅ | `--include-deleted` |
-| 6.4 | Import from Chrome (CSV) | ❌ | ❌ | ✅ | ✅ | |
-| 6.5 | Import from Apple Passwords (CSV) | ❌ | ❌ | ✅ | ✅ | |
+| 6.4 | Import from Chrome (CSV) | ✅ | ❌ | ✅ | ✅ | Mac: Settings > Import > Chrome (CSV) |
+| 6.5 | Import from Apple Passwords (CSV) | ✅ | ❌ | ✅ | ✅ | Mac: Settings > Import > Apple Passwords |
 | 6.6 | Import from Bitwarden (CSV) | ❌ | ❌ | ❌ | ✅ | |
 | 6.7 | Import from 1Password (CSV) | ❌ | ❌ | ❌ | ✅ | |
-| 6.8 | Import a plain-text notes dump | ❌ | ❌ | ✅ | ✅ | Split at `---` or `===` lines |
+| 6.8 | Import a plain-text notes dump | ✅ | ❌ | ✅ | ✅ | Split at `---` or `===` lines. Mac: Settings > Import > notes |
 | 6.9 | Import dry run (preview, no password asked, nothing written) | ❌ | ❌ | 🔸 | ✅ | Android: Items are chosen before anything is written |
 | 6.10 | Pipe item data via stdin (`--secret` values, `-d @-`) | ❌ | ❌ | ❌ | ✅ | |
 
@@ -362,7 +362,7 @@ Every surface runs the same Rust core (`figlock-core`, `figlock-store`, `figlock
 | Optional relay for remote approvals (`relay.figlock.com`) | Planned |
 | Live TOTP code generation | Not built. Only the setup key is stored |
 | Mac AutoFill / browser autofill | Not built (needs the extension) |
-| Import and export screens in the Mac and iPhone apps | Not built (CLI only) |
+| Import and export screens in the iPhone app | Not built (Mac, Android and CLI have them) |
 | Password health on iPhone and CLI | Not built (Mac only) |
 | Agent reveal as a user command | Spec only |
 
