@@ -106,15 +106,17 @@ android {
         // Google's redirect scheme for a client is its id, reversed: the part before .apps.googleusercontent.com.
         manifestPlaceholders["appAuthRedirectScheme"] =
             "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com")
-        versionCode = 1
-        versionName = "0.0.0"
+        // The release workflow passes the tag's version and its run number (scripts/ios-version.sh prints both);
+        // Play wants versionCode to go up with every upload. A local build keeps 1 and 0.0.0.
+        versionCode = providers.gradleProperty("figlock.versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("figlock.versionName").orNull ?: "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // arm64-v8a for phones, x86_64 for the emulator and Chromebooks. No 32 bit builds.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     // `-Pfiglock.testBuildType=release` runs the instrumented smoke test against the R8 build, signed with the debug
-    // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (FIG-188).
+    // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (docs/android-release.md).
     val smokeRelease = providers.gradleProperty("figlock.testBuildType").orNull == "release"
     if (smokeRelease) {
         testBuildType = "release"
