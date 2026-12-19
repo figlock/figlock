@@ -6,7 +6,7 @@ everyday person does with passwords and websites, then what a developer does wit
 
 ## Ground rules
 
-- **Capture builds only.** iOS and iPad: debug build with `OTHER_SWIFT_FLAGS='$(inherited) -DFIGLOCK_CAPTURE'`.
+- **Capture builds only.** iOS and iPad: a TestFlight build from the `Release (iOS)` workflow run by hand with **capture** ticked (temporary, FIG-411 reverts it), or a debug build with `OTHER_SWIFT_FLAGS='$(inherited) -DFIGLOCK_CAPTURE'` on a simulator.
   Android: `./gradlew assembleDebug -Pfiglock.capture=true` (refuses release tasks). The Mac app and the CLI do not
   block recording. Never ship a capture build and never turn the switch into a user setting.
 - **Made-up data only.** One demo persona and vault ("Alex Rivera", items in the table below). No real accounts, tokens,

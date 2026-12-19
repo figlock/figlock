@@ -1,9 +1,11 @@
 import Shared
 import UIKit
 
-#if FIGLOCK_CAPTURE && !DEBUG
-    #error("FIGLOCK_CAPTURE turns off the recording and mirroring cover and is for marketing recordings (FIG-410) only")
-#endif
+// TEMPORARY (FIG-410, revert in FIG-411): a TestFlight build may carry FIGLOCK_CAPTURE for the website recordings, so
+// the compile error that kept it out of non-DEBUG builds is gone. Restore it:
+// #if FIGLOCK_CAPTURE && !DEBUG
+//     #error("FIGLOCK_CAPTURE is for marketing recordings only")
+// #endif
 
 /// The system's answer. Capture comes from each scene's own state (`sceneCaptureState`, iOS 17) with the screen's
 /// `isCaptured` as a second signal; an external display is a scene on a screen that is not the device's own.
