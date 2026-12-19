@@ -33,7 +33,7 @@ ciborium = { version = "0.2", default-features = false }
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 rpassword = "7"
 nix = { version = "0.32", default-features = false, features = ["socket", "user", "signal", "fs", "poll"] }
-uniffi = "0.32"
+uniffi = "0.33"
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
 url = "2"
 tiny_http = { version = "0.12", default-features = false }
