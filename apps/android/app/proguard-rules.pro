@@ -33,3 +33,7 @@
 -keep class com.figlock.android.autofill.** { *; }
 -keep class com.figlock.android.FigLockApp { *; }
 -keep class androidx.compose.ui.input.InputMode** { *; }
+# The tests also call library API inside the app (ComposeUiTestConfig reads Dp.Companion, SyncWorkTest uses
+# WorkManager.Companion and ListenableWorker.Result.retry()), and R8 would otherwise merge or rename those members.
+-keep class androidx.compose.ui.unit.** { *; }
+-keep class androidx.work.** { *; }
