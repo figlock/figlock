@@ -74,3 +74,12 @@ roles (dynamic color off, true black dark canvas, agent teal as tertiary). Use `
 One job (`android` in `.github/workflows/ci.yml`), path-filtered to this folder, `design/tokens.css`, its generator and the Rust
 crates the app links. It runs lint, unit tests, both builds, and the smoke test on a managed emulator for the debug
 and the R8 release build, so a missing keep rule fails CI and not a customer. A crash or any failure in the release smoke results fails the job too, because Gradle reports success when the app process dies at startup.
+
+## Capture builds (marketing recordings)
+
+The shipped app hides itself from screenshots and recordings. For the website recordings (FIG-410, `docs/capture-script.md`)
+build a capture variant with a demo vault, never a release:
+
+```sh
+./gradlew -Pfiglock.capture=true :app:assembleDebug   # lifts FLAG_SECURE; release tasks refuse the property
+```

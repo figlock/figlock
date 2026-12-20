@@ -12,6 +12,13 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      # TEMPORARY (FIG-410, revert in FIG-411): a build for the website recordings. It turns off the recording and
+      # mirroring cover, so it is for the owner's own devices only and must never be submitted to the App Store.
+      capture:
+        description: 'Capture build for website recordings (no screen-recording cover). Never submit to the App Store.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,15 +87,22 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CAPTURE: ${{ inputs.capture }}
         run: |
           cd apps/ios
+          capture_flags=()
+          if [ "$CAPTURE" = "true" ]; then
+            capture_flags=('OTHER_SWIFT_FLAGS=$(inherited) -DFIGLOCK_CAPTURE')
+            echo "::warning::capture build: the recording cover is off. Do not submit this build to the App Store."
+          fi
           xcodebuild archive -project FigLock.xcodeproj -scheme FigLock \
             -destination 'generic/platform=iOS' -archivePath build/FigLock.xcarchive \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION"
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            "${capture_flags[@]}"
 
       - name: Check the archive carries the release version
         run: |
