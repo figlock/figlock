@@ -17,15 +17,18 @@ extension EnvironmentValues {
 public struct SecretScreen<Content: View>: UIViewRepresentable {
     public typealias Host = SecretHostView<Content>
     private let content: Content
+    /// False only in a capture build (FIG-410): the content is hosted plainly so a screenshot or recording shows it.
+    private let shielded: Bool
     /// The window is under its privacy cover: what is inside is hidden from VoiceOver and the UI tree too.
     @Environment(\.sceneIsCovered) private var covered
 
-    public init(@ViewBuilder content: () -> Content) {
+    public init(shielded: Bool = true, @ViewBuilder content: () -> Content) {
+        self.shielded = shielded
         self.content = content()
     }
 
     public func makeUIView(context: Context) -> SecretHostView<Content> {
-        SecretHostView(rootView: content)
+        SecretHostView(rootView: content, shielded: shielded)
     }
 
     public func updateUIView(_ view: SecretHostView<Content>, context: Context) {
@@ -47,10 +50,22 @@ public final class SecretHostView<Content: View>: UIView {
     let host: UIHostingController<Content>
     private let field = CaptureLayerField()
 
-    init(rootView: Content) {
+    init(rootView: Content, shielded: Bool = true) {
         host = UIHostingController(rootView: rootView)
         super.init(frame: .zero)
         host.view.backgroundColor = .clear
+        if !shielded {
+            // Capture build: no secure field, so the system does not leave the app out of screenshots.
+            host.view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(host.view)
+            NSLayoutConstraint.activate([
+                host.view.leadingAnchor.constraint(equalTo: leadingAnchor),
+                host.view.trailingAnchor.constraint(equalTo: trailingAnchor),
+                host.view.topAnchor.constraint(equalTo: topAnchor),
+                host.view.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+            return
+        }
         // The secure field is only a capture shield. Without this the whole app shows up to VoiceOver and UI tests
         // as one secure text field with nothing inside it.
         field.isAccessibilityElement = false
