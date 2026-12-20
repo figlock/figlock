@@ -47,7 +47,7 @@ with `app/proguard-rules.pro`.
 | `just android-uitest` | instrumented tests on the running emulator or phone |
 | `just android-release` | R8 release APK signed with your local release key (see Release signing) |
 | `just android-bundle` | the signed R8 `.aab` Play takes; needs `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` set (see `docs/android-release.md`) |
-| `just android-smoke-release` | the instrumented tests against the R8 build, signed with the debug key, without the `ui` package (Compose's test library cannot run against minified Compose) |
+| `just android-smoke-release` | the instrumented tests against the R8 build, signed with the debug key, without the `ui` package and three classes (`AutofillAuthTest`, `AutofillSaveTest`, `SyncWorkTest`) that need unminified app or library classes; the debug run covers them (see `app/build.gradle.kts`) |
 | `just android-uitest-managed` | instrumented tests on a Gradle managed emulator (what CI runs, needs KVM on Linux) |
 
 On an Apple Silicon Mac the emulator needs an `arm64-v8a` system image
@@ -73,4 +73,4 @@ roles (dynamic color off, true black dark canvas, agent teal as tertiary). Use `
 
 One job (`android` in `.github/workflows/ci.yml`), path-filtered to this folder, `design/tokens.css`, its generator and the Rust
 crates the app links. It runs lint, unit tests, both builds, and the smoke test on a managed emulator for the debug
-and the R8 release build, so a missing keep rule fails CI and not a customer.
+and the R8 release build, so a missing keep rule fails CI and not a customer. A crash or any failure in the release smoke results fails the job too, because Gradle reports success when the app process dies at startup.
