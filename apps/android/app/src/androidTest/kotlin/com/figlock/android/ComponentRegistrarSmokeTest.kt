@@ -25,7 +25,11 @@ class ComponentRegistrarSmokeTest {
     @Test
     fun everyComponentRegistrarInTheManifestCanBeCreated() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val service = ComponentName(context.packageName, "com.google.mlkit.common.internal.MlKitComponentDiscoveryService")
+        val service =
+            ComponentName(
+                context.packageName,
+                "com.google.mlkit.common.internal.MlKitComponentDiscoveryService",
+            )
         val metaData =
             context.packageManager
                 .getServiceInfo(service, PackageManager.GET_META_DATA)
