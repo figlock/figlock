@@ -27,3 +27,9 @@
 # constructor of the generated *_Impl class. R8 strips that constructor in a release build and the app crashes before
 # the first screen (NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>).
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
+
+# ML Kit (the code scanner behind "Scan QR code") lists its component registrars in the manifest and creates each one
+# by reflection with its no-argument constructor. R8 strips those constructors, ML Kit skips the registrars with only
+# a log warning, and the first tap on the button crashed with a NullPointerException inside the scanner.
+# ComponentRegistrarSmokeTest checks this against the release build.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
