@@ -22,3 +22,8 @@
 -keep class com.figlock.android.auth.** { *; }
 # The vault tests address the vault package by name for the same reason.
 -keep class com.figlock.android.vault.** { *; }
+
+# WorkManager (SyncWork) starts at app launch and Room builds its database by reflection: it looks up the no-argument
+# constructor of the generated *_Impl class. R8 strips that constructor in a release build and the app crashes before
+# the first screen (NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

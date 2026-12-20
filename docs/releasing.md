@@ -44,6 +44,12 @@ The same tag also runs `release-ios.yml`, which builds the iPhone app and upload
 the jobs above: it publishes nothing, so a failure there does not hold up the Mac and CLI release. Setup, the version
 rules and troubleshooting are in `docs/ios-release.md`.
 
+## The Android app
+
+The same tag also runs `release-android.yml`, which builds the Android app and uploads it to the Google Play internal
+track. It is separate from the jobs above, so a failure there does not hold up the Mac and CLI release. Setup and
+troubleshooting are in `docs/android-release.md`.
+
 ## What the verification checks
 
 `scripts/verify-release.sh <asset-dir> <tag>` fails the run, leaving the draft in place, unless:

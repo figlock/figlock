@@ -106,21 +106,31 @@ android {
         // Google's redirect scheme for a client is its id, reversed: the part before .apps.googleusercontent.com.
         manifestPlaceholders["appAuthRedirectScheme"] =
             "com.googleusercontent.apps." + googleClientId.removeSuffix(".apps.googleusercontent.com")
-        versionCode = 1
-        versionName = "0.0.0"
+        // The release workflow passes the tag's version and its run number (scripts/ios-version.sh prints both);
+        // Play wants versionCode to go up with every upload. A local build keeps 1 and 0.0.0.
+        versionCode = providers.gradleProperty("figlock.versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("figlock.versionName").orNull ?: "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // arm64-v8a for phones, x86_64 for the emulator and Chromebooks. No 32 bit builds.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     // `-Pfiglock.testBuildType=release` runs the instrumented smoke test against the R8 build, signed with the debug
-    // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (FIG-188).
+    // key, so a missing keep rule fails CI. Real release signing comes from the Play upload key (docs/android-release.md).
     val smokeRelease = providers.gradleProperty("figlock.testBuildType").orNull == "release"
     if (smokeRelease) {
         testBuildType = "release"
         // Compose's test library cannot run against the minified Compose of the release app, so the screen flows
         // (package ...ui) run in the debug build only. Everything below the screens runs against R8 here.
         defaultConfig.testInstrumentationRunnerArguments["notPackage"] = "com.figlock.android.ui"
+        // The same goes for these three: they drive Compose (AutofillAuthTest, AutofillSaveTest) or WorkManager's
+        // test hooks and the application's overrideDrive (SyncWorkTest) from the separately shrunk test APK, so R8 has
+        // renamed what they call. They run in the debug build. Keeping those classes just for the tests would stop R8
+        // shrinking production code.
+        defaultConfig.testInstrumentationRunnerArguments["notClass"] =
+            "com.figlock.android.autofill.AutofillAuthTest," +
+            "com.figlock.android.autofill.AutofillSaveTest," +
+            "com.figlock.android.vault.SyncWorkTest"
     }
 
     // Release signing reads FIGLOCK_RELEASE_* from the environment or ~/.gradle/gradle.properties. Without them the

@@ -254,6 +254,17 @@ jobs:
         run: just android-uitest-managed
       - name: Smoke test of the R8 release build on a managed emulator
         run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api33ReleaseAndroidTest
+      - name: Fail if the release smoke run recorded a failure or a crash
+        # Gradle reports success when the app process crashes at startup ("Process crashed" is recorded as a single
+        # failed test but the build passes), which is how a release build that cannot start went unnoticed (FIG-188).
+        run: |
+          f=apps/android/app/build/outputs/androidTest-results/managedDevice/release/pixel6Api33/TEST-pixel6Api33.xml
+          test -f "$f" || { echo "::error::no release smoke results at $f"; exit 1; }
+          if grep -q '<failure' "$f"; then
+            echo "::error::the release smoke run recorded failures, see the android-reports artifact"
+            grep -m5 '<failure' "$f" | cut -c1-300
+            exit 1
+          fi
       - name: Keep the reports of a failure
         if: failure()
         uses: actions/upload-artifact@v7

@@ -139,6 +139,10 @@ android-smoke-release:
 android-release:
     cd apps/android && ./gradlew --no-daemon :app:assembleRelease
 
+# The signed release bundle (.aab) Play takes, with the version from the environment (release-android.yml).
+android-bundle:
+    cd apps/android && ./gradlew --no-daemon :app:bundleRelease -Pfiglock.versionName="$MARKETING_VERSION" -Pfiglock.versionCode="$CURRENT_PROJECT_VERSION"
+
 # Android: instrumented tests on a Gradle managed emulator (what CI runs; needs KVM on Linux).
 android-uitest-managed:
     cd apps/android && ./gradlew --no-daemon :app:pixel6Api33DebugAndroidTest -Pfiglock.testBuildType=debug
