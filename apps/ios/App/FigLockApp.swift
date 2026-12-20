@@ -48,7 +48,7 @@ struct RootView: View {
     let environment: AppEnvironment
 
     var body: some View {
-        SecretScreen {
+        SecretScreen(shielded: !SystemScreens.captureBuild) {
             Group {
                 if let error = environment.startupError {
                     Placeholder(title: "Storage unavailable", detail: error)
