@@ -27,13 +27,3 @@
 # constructor of the generated *_Impl class. R8 strips that constructor in a release build and the app crashes before
 # the first screen (NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>).
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
-
-# The same holds for the rest of what the instrumented tests address by name: the autofill package, the application
-# class (SyncWorkTest calls FigLockApp.overrideDrive) and the Compose InputMode the compose test rule reads.
--keep class com.figlock.android.autofill.** { *; }
--keep class com.figlock.android.FigLockApp { *; }
--keep class androidx.compose.ui.input.InputMode** { *; }
-# The tests also call library API inside the app (ComposeUiTestConfig reads Dp.Companion, SyncWorkTest uses
-# WorkManager.Companion and ListenableWorker.Result.retry()), and R8 would otherwise merge or rename those members.
--keep class androidx.compose.ui.unit.** { *; }
--keep class androidx.work.** { *; }

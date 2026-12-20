@@ -123,6 +123,14 @@ android {
         // Compose's test library cannot run against the minified Compose of the release app, so the screen flows
         // (package ...ui) run in the debug build only. Everything below the screens runs against R8 here.
         defaultConfig.testInstrumentationRunnerArguments["notPackage"] = "com.figlock.android.ui"
+        // The same goes for these three: they drive Compose (AutofillAuthTest, AutofillSaveTest) or WorkManager's
+        // test hooks and the application's overrideDrive (SyncWorkTest) from the separately shrunk test APK, so R8 has
+        // renamed what they call. They run in the debug build. Keeping those classes just for the tests would stop R8
+        // shrinking production code.
+        defaultConfig.testInstrumentationRunnerArguments["notClass"] =
+            "com.figlock.android.autofill.AutofillAuthTest," +
+            "com.figlock.android.autofill.AutofillSaveTest," +
+            "com.figlock.android.vault.SyncWorkTest"
     }
 
     // Release signing reads FIGLOCK_RELEASE_* from the environment or ~/.gradle/gradle.properties. Without them the
