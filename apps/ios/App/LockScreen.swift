@@ -306,6 +306,16 @@ struct Notice: View {
     }
 }
 
+extension View {
+    /// Takes a banner away on its own, a few seconds after it appeared (FIG-413).
+    func expiringNotice(_ text: Binding<String?>) -> some View {
+        task(id: text.wrappedValue) {
+            guard text.wrappedValue != nil, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+            text.wrappedValue = nil
+        }
+    }
+}
+
 /// Dimmed look shared by the action styles. A `ButtonStyle` cannot read the environment in `makeBody`, so the
 /// label is wrapped in a view that reads `\.isEnabled`.
 private struct ActionBody<Background: View>: View {

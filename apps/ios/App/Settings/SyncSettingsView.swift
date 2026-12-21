@@ -83,6 +83,14 @@ struct SyncSettingsView: View {
         .navigationTitle("Sync")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await sync.syncNow(force: true) }
+        .expiringNotice($notice)
+        .expiringNotice($errorText)
+        .onChange(of: sync.refusal, initial: true) {
+            guard let problem = sync.refusal else { return }
+            notice = nil
+            errorText = Self.text(problem)
+            sync.refusal = nil
+        }
         .task {
             await sync.reload()
             await context.drive.refreshAccountEmail()
@@ -99,8 +107,11 @@ struct SyncSettingsView: View {
         busy = true
         defer { busy = false }
         do {
-            try await sync.addFolder(url)
-            notice = "Syncing with \(FolderRemote.displayName(for: url))."
+            let id = try await sync.addFolder(url)
+            // Only a folder that really synced is called syncing; any other state is on its row.
+            if sync.row(id: id)?.state.phase == .synced {
+                notice = "Syncing with \(FolderRemote.displayName(for: url))."
+            }
         } catch let problem as FolderProblem {
             errorText = Self.text(problem)
         } catch {
@@ -163,6 +174,8 @@ private struct RemoteDetailView: View {
             }
         }
         .flTileList()
+        .expiringNotice($notice)
+        .expiringNotice($errorText)
         .navigationTitle(sync.row(id: id)?.entry.name ?? "Sync")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -360,7 +373,9 @@ private struct RemoteDetailView: View {
         guard case .success(let url) = result else { return }
         do {
             try await sync.replaceFolder(id, with: url)
-            notice = "Syncing with \(FolderRemote.displayName(for: url))."
+            if sync.row(id: id)?.state.phase == .synced {
+                notice = "Syncing with \(FolderRemote.displayName(for: url))."
+            }
         } catch let problem as FolderProblem {
             errorText = SyncSettingsView.text(problem)
         } catch {

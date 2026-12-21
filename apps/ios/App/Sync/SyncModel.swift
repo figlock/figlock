@@ -21,6 +21,8 @@ final class SyncModel {
     /// True for a few seconds after a sync finished cleanly, so the vault list can say "Synced" and then go quiet.
     private(set) var justSynced = false
     private var syncedReset: Task<Void, Never>?
+    /// Why a picked folder was just dropped from the list, until the Sync screen has said so.
+    var refusal: FolderProblem?
 
     let list: RemoteList
     let drive: DriveConnection
@@ -53,7 +55,16 @@ final class SyncModel {
 
     func reload() async {
         var next: [Row] = []
-        for entry in list.entries() { next.append(Row(entry: entry, state: await coordinator.state(of: entry))) }
+        for entry in list.entries() {
+            let state = await coordinator.state(of: entry)
+            if state.refuses(entry) {
+                list.remove(id: entry.id)
+                await coordinator.forget(id: entry.id)
+                refusal = .differentVault
+                continue
+            }
+            next.append(Row(entry: entry, state: state))
+        }
         if next != rows { rows = next }
         isSyncing = next.contains { $0.state.phase == .syncing }
     }
@@ -179,7 +190,8 @@ final class SyncModel {
 
     /// Add the folder the person picked as a remote. The vault on this phone is the one it must hold or be empty
     /// for (ADR-0043): a folder of other files is refused, and nothing is created in it here.
-    func addFolder(_ url: URL) async throws {
+    /// Returns the new remote's id. Its row may not be there: see `RemoteState.refuses`.
+    func addFolder(_ url: URL) async throws -> String {
         guard case .ready(let vaultId, _) = vault.status() else { throw FolderProblem.noVault }
         let opened = try FolderRemote.open(url: url, localVault: vault.container.vaultFolder)
         defer { opened.close() }
@@ -188,6 +200,7 @@ final class SyncModel {
         let entry = try FolderRemote.entry(for: url)
         list.add(entry)
         await sync(entry.id)
+        return entry.id
     }
 
     /// The person picked a folder again for a remote whose folder went missing or whose bookmark went stale. The

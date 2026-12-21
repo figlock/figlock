@@ -28,6 +28,8 @@ public struct SettingsService: Sendable {
         case changeUncertain
         /// The new password is shorter than the minimum.
         case weakPassword
+        /// The new password is the current one.
+        case samePassword
     }
 
     /// What a revocation did.
@@ -203,6 +205,7 @@ public struct SettingsService: Sendable {
         password: String, typedSecretKey: String?, newPassword: String, session: VaultSession
     ) async throws {
         guard VaultPasswordRule.isLongEnough(newPassword) else { throw Failure.weakPassword }
+        guard newPassword != password else { throw Failure.samePassword }
         let secretKey = try secretKeyText(typed: typedSecretKey)
         let store = try vault.openStore()
         try await Task.detached(priority: .userInitiated) {

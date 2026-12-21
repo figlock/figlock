@@ -30,7 +30,7 @@ final class ChangePasswordUITests: XCTestCase {
         field.typeText(text)
     }
 
-    func testChangingThePasswordChecksTheCurrentOneAndTheNewOnes() {
+    private func openChangePassword() {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         let settings = isPad ? app.buttons["sidebar-settings"] : app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
@@ -43,6 +43,23 @@ final class ChangePasswordUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.navigationBars["Password"].waitForExistence(timeout: 10))
+    }
+
+    func testTheCurrentPasswordIsNotAcceptedAsTheNewOne() {
+        openChangePassword()
+        type(Self.password, into: app.secureTextFields["change-password-current"])
+        type(Self.password, into: app.secureTextFields["change-password-new"])
+        type(Self.password, into: app.secureTextFields["change-password-repeat"])
+        XCTAssertTrue(app.staticTexts["The new password must be different from the current one."].exists)
+        XCTAssertFalse(app.buttons["change-password-save"].isEnabled)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "same-password"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testChangingThePasswordChecksTheCurrentOneAndTheNewOnes() {
+        openChangePassword()
 
         let save = app.buttons["change-password-save"]
         XCTAssertFalse(save.isEnabled, "nothing typed yet")

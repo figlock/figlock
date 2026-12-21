@@ -30,6 +30,13 @@ public struct RemoteState: Equatable, Sendable {
     public var failures = 0
     public var retryAfter: Date?
 
+    /// A folder found to hold another vault before this phone ever synced with it: it was added while its
+    /// `vault.json` was still downloading. Nothing syncs with it, so it is not kept (FIG-413). One that did sync
+    /// stays listed, so the person learns that syncing stopped.
+    public func refuses(_ entry: RemoteEntry) -> Bool {
+        entry.kind == .folder && phase == .differentVault && lastSyncMs == nil
+    }
+
     /// A problem the person has to act on, as opposed to one that clears itself.
     public var needsAttention: Bool {
         switch phase {

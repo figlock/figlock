@@ -27,8 +27,13 @@ final class ChangePasswordModel {
     var longEnough: Bool { VaultPasswordRule.isLongEnough(newPassword) }
     var matches: Bool { !confirmation.isEmpty && newPassword == confirmation }
 
+    private static let samePasswordText = "The new password must be different from the current one."
+
+    var sameAsCurrent: Bool { !current.isEmpty && newPassword == current }
+
     var canSave: Bool {
-        !current.isEmpty && (!needsSecretKey || !secretKey.isEmpty) && longEnough && matches && !busy
+        !current.isEmpty && (!needsSecretKey || !secretKey.isEmpty) && longEnough && matches && !sameAsCurrent
+            && !busy
     }
 
     /// Hint under the new password fields, once the person has started typing them.
@@ -36,6 +41,7 @@ final class ChangePasswordModel {
         if !newPassword.isEmpty && !longEnough {
             return "Use at least \(VaultPasswordRule.minimumLength) characters."
         }
+        if sameAsCurrent { return Self.samePasswordText }
         if !confirmation.isEmpty && !matches { return "The two passwords don't match." }
         return nil
     }
@@ -51,16 +57,7 @@ final class ChangePasswordModel {
                 password: current, typedSecretKey: needsSecretKey ? secretKey : nil, newPassword: password,
                 session: session)
         } catch let failure as SettingsService.Failure {
-            switch failure {
-            case .wrongCredentials: errorText = "That password or Secret Key is not right."
-            case .secretKeyNeeded: errorText = "Type your Secret Key. It starts with FL1-."
-            case .weakPassword: errorText = "Use at least \(VaultPasswordRule.minimumLength) characters."
-            case .changeUncertain:
-                // The vault took the change but the write failed: lock, so the next unlock reads what is stored.
-                clear()
-                context.lock.lock()
-            default: errorText = "FigLock could not change the password. Nothing was changed."
-            }
+            show(failure)
             return
         } catch {
             errorText = "FigLock could not change the password. Nothing was changed."
@@ -78,6 +75,20 @@ final class ChangePasswordModel {
         done = true
         let sync = context.sync
         Task { await sync.syncNow(force: true) }
+    }
+
+    private func show(_ failure: SettingsService.Failure) {
+        switch failure {
+        case .wrongCredentials: errorText = "That password or Secret Key is not right."
+        case .secretKeyNeeded: errorText = "Type your Secret Key. It starts with FL1-."
+        case .weakPassword: errorText = "Use at least \(VaultPasswordRule.minimumLength) characters."
+        case .samePassword: errorText = Self.samePasswordText
+        case .changeUncertain:
+            // The vault took the change but the write failed: lock, so the next unlock reads what is stored.
+            clear()
+            context.lock.lock()
+        default: errorText = "FigLock could not change the password. Nothing was changed."
+        }
     }
 
     /// Emptied once done: a filled password field going away makes iOS offer "Save Password?".

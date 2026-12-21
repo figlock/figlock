@@ -208,6 +208,21 @@ private func phase(_ rig: Rig, _ entry: RemoteEntry) async -> RemoteState.Phase 
     #expect(await phase(rig, entry) == .differentVault)
     #expect(try remote.get(path: "vault.json") == foreign)
     #expect(try remote.list(prefix: "").count == 1, "nothing of this vault was written there")
+    // Never synced, so it is not kept in the list (FIG-413).
+    #expect(await rig.coordinator.state(of: entry).refuses(entry))
+}
+
+@Test func onlyAFolderThatNeverSyncedIsRefused() {
+    let folder = RemoteEntry.folder(name: "TestVault", bookmark: Data())
+    var state = RemoteState()
+    state.phase = .differentVault
+    #expect(state.refuses(folder))
+    #expect(!state.refuses(.drive))
+    state.lastSyncMs = 1_800_000_000_000
+    #expect(!state.refuses(folder), "a folder that did sync stays, to say that it stopped")
+    state.lastSyncMs = nil
+    state.phase = .waitingForDownload
+    #expect(!state.refuses(folder))
 }
 
 @Test func aSyncPullsWhatAnotherDeviceWroteToAFolder() async throws {
