@@ -34,9 +34,12 @@ public struct RemoteEntry: Codable, Equatable, Sendable, Identifiable {
     public var storageTitle: String {
         switch kind {
         case .drive: return "Google Drive"
-        case .folder: return resolvedInICloud ? "iCloud Drive" : "Folder"
+        case .folder: return isICloudDriveFolder ? "iCloud Drive" : "Folder"
         }
     }
+
+    /// Whether this is a folder in iCloud Drive (FIG-422). Drive and folders elsewhere in Files are not.
+    public var isICloudDriveFolder: Bool { kind == .folder && resolvedInICloud }
 
     private var resolvedInICloud: Bool {
         if let inICloud { return inICloud }
