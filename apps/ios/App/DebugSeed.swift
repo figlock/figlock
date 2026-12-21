@@ -64,7 +64,8 @@
 
         /// `-figlock-demo-remotes` adds two folder remotes in the app's Documents folder to the seeded vault, so the
         /// sync screens can be looked at in a simulator: "FigLock" works and syncs, "Old FigLock" points at a folder
-        /// that is then deleted, which shows the "Folder not found" state next to a working remote.
+        /// that is then deleted, which shows the "Folder not found" state next to a working remote. With
+        /// `-figlock-demo-icloud` "FigLock" is marked as an iCloud Drive folder (a simulator has no iCloud Drive).
         @MainActor
         static func remotesIfRequested(_ environment: AppEnvironment) {
             guard ProcessInfo.processInfo.arguments.contains("-figlock-demo-remotes"),
@@ -78,7 +79,9 @@
                 try? FileManager.default.removeItem(at: folder)
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 guard let bookmark = try? FolderRemote.bookmark(for: folder) else { continue }
-                environment.sync.list.add(.folder(name: name, bookmark: bookmark))
+                let inICloud = ProcessInfo.processInfo.arguments.contains("-figlock-demo-icloud")
+                environment.sync.list.add(
+                    .folder(name: name, bookmark: bookmark, inICloud: inICloud && name == "FigLock"))
                 if name == "Old FigLock" { try? FileManager.default.removeItem(at: folder) }
             }
             Task { await environment.sync.reload() }

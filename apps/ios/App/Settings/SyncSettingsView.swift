@@ -15,6 +15,12 @@ struct SyncSettingsView: View {
 
     private var sync: SyncModel { context.sync }
 
+    /// One iCloud Drive folder is the way to keep a copy in iCloud, so the offer goes once there is one (FIG-422).
+    private var offersICloud: Bool { !sync.rows.contains { $0.entry.isICloudDriveFolder } }
+    private var offersDrive: Bool {
+        !context.drive.isSignedIn || !sync.rows.contains(where: { $0.entry.kind == .drive })
+    }
+
     var body: some View {
         List {
             if let notice {
@@ -42,42 +48,48 @@ struct SyncSettingsView: View {
             }
             .flTileRows()
 
-            Section {
-                Button {
-                    picking = true
-                } label: {
-                    Label("Sync to iCloud Drive", systemImage: "icloud").rowLabel()
-                        .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
-                }
-                .disabled(busy)
-                if !context.drive.isSignedIn || !sync.rows.contains(where: { $0.entry.kind == .drive }) {
-                    Button {
-                        Task { await signInToDrive() }
-                    } label: {
-                        Label(
-                            context.drive.isSignedIn ? "Sync with Google Drive" : "Sign in to Google Drive",
-                            systemImage: "globe"
-                        ).rowLabel()
-                            .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
+            if offersICloud || offersDrive {
+                Section {
+                    if offersICloud {
+                        Button {
+                            picking = true
+                        } label: {
+                            Label("Sync to iCloud Drive", systemImage: "icloud").rowLabel()
+                                .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
+                        }
+                        .disabled(busy)
                     }
-                    .disabled(busy || !context.drive.isConfigured)
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: FLSpace.s2) {
-                    Text(
-                        "Pick an empty folder in iCloud Drive, or make one with New Folder in the picker. FigLock only reads and writes inside the folder you pick."
-                    )
-                    if !FolderRemote.iCloudIsOn {
-                        Text(
-                            "iCloud Drive looks off on this \(DeviceNoun.current). Turn it on in Settings, under your name, then iCloud."
-                        )
+                    if offersDrive {
+                        Button {
+                            Task { await signInToDrive() }
+                        } label: {
+                            Label(
+                                context.drive.isSignedIn ? "Sync with Google Drive" : "Sign in to Google Drive",
+                                systemImage: "globe"
+                            ).rowLabel()
+                                .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg, alignment: .leading)
+                        }
+                        .disabled(busy || !context.drive.isConfigured)
                     }
-                    if !context.drive.isSignedIn && !context.drive.isConfigured {
-                        Text("Google sign-in is not set up in this build.")
+                } footer: {
+                    VStack(alignment: .leading, spacing: FLSpace.s2) {
+                        if offersICloud {
+                            Text(
+                                "Pick an empty folder in iCloud Drive, or make one with New Folder in the picker. FigLock only reads and writes inside the folder you pick."
+                            )
+                            if !FolderRemote.iCloudIsOn {
+                                Text(
+                                    "iCloud Drive looks off on this \(DeviceNoun.current). Turn it on in Settings, under your name, then iCloud."
+                                )
+                            }
+                        }
+                        if offersDrive && !context.drive.isSignedIn && !context.drive.isConfigured {
+                            Text("Google sign-in is not set up in this build.")
+                        }
                     }
                 }
+                .flTileRows()
             }
-            .flTileRows()
         }
         .flTileList()
         .navigationTitle("Sync")
