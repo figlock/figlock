@@ -195,7 +195,9 @@ Vault title follows `SyncStatusLine` in Shared (Syncing, Synced for 3 s after a 
 problem title that opens Sync settings; nothing otherwise).
 
 Debug builds accept `-figlock-demo-remotes` (with `-figlock-seed-demo -figlock-unlock-demo`) to add one working and
-one missing folder remote, so the sync status line and the Sync screen can be looked at in a simulator. A simulator build
+one missing folder remote, so the sync status line and the Sync screen can be looked at in a simulator; add
+`-figlock-demo-icloud` to mark the working one as an iCloud Drive folder (a simulator has no iCloud Drive), which hides
+Sync to iCloud Drive in Settings, Sync (the button comes back once that folder is removed). A simulator build
 needs ad hoc signing to get its App Group: add `CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES` to the xcodebuild call.
 
 ## Build and run
