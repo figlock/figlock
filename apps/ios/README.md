@@ -152,7 +152,11 @@ asks for the current password (and the Secret Key when the phone keeps none) and
 minimum, `VaultPasswordRule`). `SettingsService.changePassword` calls `VaultSession.changePassword` in `figlock-ffi`
 (`Vault::change_credentials`, no Secret Key or Vault Key rotation), writes the new `vault.json` and syncs it. A wrong
 current password or Secret Key changes nothing. Face ID's key opened the old password, so it is made again with the new
-one; other devices ask for a full unlock with the new password.
+one; other devices ask for a full unlock with the new password. The new password must differ from the current one.
+
+Banners on the Sync screens leave after 6 seconds. A folder found to hold another vault before this phone ever synced
+with it (its `vault.json` was still downloading when picked) is dropped from the list (`RemoteState.refuses`); debug
+builds accept `-figlock-demo-other-vault` to show that.
 
 Settings > Security also holds the Secret Key and the Recovery Key on one screen (FIG-349). The Recovery Key part (ADR-0029, the same rules as the desktop) shows whether the vault has one, turns it on or
 replaces it, and turns it off. `SettingsService.setRecoveryKey` takes a `RecoveryDraft` (`new_recovery_draft` in

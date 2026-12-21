@@ -75,3 +75,18 @@ private func unlocked(_ phone: Phone) async throws -> VaultSession {
     }
     #expect(try store.get(path: "vault.json") == before)
 }
+
+@MainActor
+@Test func theCurrentPasswordIsRefusedAsTheNewOne() async throws {
+    let phone = try Phone.make()
+    defer { phone.cleanup() }
+    let session = try await unlocked(phone)
+    let service = SettingsService(vault: phone.vault, keeper: phone.keeper)
+    let store = try phone.vault.openStore()
+    let before = try store.get(path: "vault.json")
+    await #expect(throws: SettingsService.Failure.samePassword) {
+        try await service.changePassword(
+            password: Phone.password, typedSecretKey: nil, newPassword: Phone.password, session: session)
+    }
+    #expect(try store.get(path: "vault.json") == before)
+}

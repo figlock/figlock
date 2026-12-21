@@ -74,12 +74,39 @@
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             for name in ["FigLock", "Old FigLock"] {
                 let folder = documents.appendingPathComponent(name, isDirectory: true)
+                // An earlier run's folder holds that run's vault, not the one just seeded.
+                try? FileManager.default.removeItem(at: folder)
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 guard let bookmark = try? FolderRemote.bookmark(for: folder) else { continue }
                 environment.sync.list.add(.folder(name: name, bookmark: bookmark))
                 if name == "Old FigLock" { try? FileManager.default.removeItem(at: folder) }
             }
             Task { await environment.sync.reload() }
+        }
+
+        /// `-figlock-demo-other-vault` adds a folder remote "TestVault" that holds a different vault and has never
+        /// synced: what is left when a folder is picked before iCloud has downloaded its `vault.json`.
+        @MainActor
+        static func otherVaultIfRequested(_ environment: AppEnvironment) {
+            guard ProcessInfo.processInfo.arguments.contains("-figlock-demo-other-vault"),
+                environment.startupError == nil, case .ready = environment.vault.status(),
+                environment.sync.list.entries().isEmpty
+            else { return }
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let folder = documents.appendingPathComponent("TestVault", isDirectory: true)
+            do {
+                try? FileManager.default.removeItem(at: folder)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let other = try createVault(
+                    password: password, deviceName: "Other iPhone", kdf: minimumKdfSettings(),
+                    nowMs: UInt64(Date().timeIntervalSince1970 * 1000))
+                try other.vaultJson().write(to: folder.appendingPathComponent("vault.json"))
+                environment.sync.list.add(.folder(name: "TestVault", bookmark: try FolderRemote.bookmark(for: folder)))
+            } catch {
+                print("other vault seed failed")
+                return
+            }
+            Task { await environment.sync.syncNow(force: true) }
         }
 
         /// `-figlock-seed-recovery` puts the throwaway vault of `RecoveryFixture` (with a Recovery Key) on a phone

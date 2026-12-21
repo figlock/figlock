@@ -96,6 +96,7 @@ final class AppEnvironment {
             DebugSeed.seedIfRequested(self, quick: quick)
             DebugSeed.seedRecoveryIfRequested(self)
             DebugSeed.remotesIfRequested(self)
+            DebugSeed.otherVaultIfRequested(self)
             DebugSeed.unlockIfRequested(self)
         #endif
     }
