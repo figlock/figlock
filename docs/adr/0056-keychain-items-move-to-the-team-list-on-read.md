@@ -39,5 +39,8 @@ prompted for each of them. Some newer items list the team plus extra `cdhash:` e
 
 ## Consequences
 
-- The first read of an old item with a signed build can still prompt once, then never again.
+- The first read of an old item with a signed build still prompts (macOS shows the password dialog twice for
+  that one read), then never again. Measured on a real login keychain (FIG-430): the read costs 2 prompts, the
+  access-list read and the rewrite add none, and a read-back after a successful rewrite added 1 more, so it
+  now runs only when the rewrite reports a failure (to restore a lost item).
 - One extra access-list read per keychain read. Measured as negligible next to the keychain read itself.

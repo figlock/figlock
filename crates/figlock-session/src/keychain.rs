@@ -22,16 +22,17 @@ use security_framework::passwords::{
 /// access list is only fixed when the item is next written. A read never wrote, so a person with such an item
 /// saw the keychain prompt on every unlock. Once a read has succeeded (so the person allowed it, or it did
 /// not need to be) this rewrites the item through [`put`], best effort, and at most once per item per process
-/// so a failed or declined rewrite does not raise the prompt again on every read. The item is read back after
-/// the rewrite and, if it is gone or changed, the secret is written back with the default list, so the item is
-/// not lost. An unsigned build has no team to put on the item and leaves it alone.
+/// so a failed or declined rewrite does not raise the prompt again on every read. When the rewrite reports a
+/// failure the item is read back and, if it is gone or changed, the secret is written back with the default
+/// list, so the item is not lost. A rewrite that succeeded is not read back: on an old item that read is one
+/// more keychain prompt (measured, FIG-430). An unsigned build has no team to put on the item and leaves it alone.
 pub fn read(service: &str, account: &str) -> Result<Vec<u8>, Error> {
     let secret = get_generic_password(service, account)?;
     if let Some(team) = signing_team()
         && claim(&ATTEMPTED, service, account)
         && matches!(partitions(service, account), Ok(list) if lacks_team(&list, &team))
+        && put(service, account, &secret).is_err()
     {
-        let _ = put(service, account, &secret);
         keep(
             &secret,
             || get_generic_password(service, account),
