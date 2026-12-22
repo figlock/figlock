@@ -94,6 +94,11 @@ data class ItemDraft(
     /** Whether the item already holds a value for this secret, so an empty field means "unchanged". */
     fun hasStoredSecret(name: String): Boolean = original?.secretFields?.contains(name) == true
 
+    /** Whether [other] holds the same edits: a field that is empty counts the same as one that was never touched. */
+    fun sameEditsAs(other: ItemDraft): Boolean = withoutEmpties() == other.withoutEmpties()
+
+    private fun withoutEmpties(): ItemDraft = copy(values = values.filterValues { it.isNotEmpty() })
+
     fun withValue(
         name: String,
         value: String,

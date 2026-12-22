@@ -286,4 +286,12 @@ class ItemDraftTest {
             assertTrue(id != "abc")
         }
     }
+
+    @Test
+    fun anEmptyFieldReportedByTheFormIsNotAnEdit() {
+        val start = ItemDraft.new(ItemKind.Login)
+        assertTrue(start.withValue("username", "").sameEditsAs(start))
+        assertTrue(!start.withValue("username", "ada").sameEditsAs(start))
+        assertTrue(!start.withValue("username", "ada").withValue("username", "").sameEditsAs(start.copy(title = "x")))
+    }
 }
