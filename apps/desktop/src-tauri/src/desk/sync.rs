@@ -172,6 +172,8 @@ pub struct SyncView {
     pub fork: bool,
     /// Another device changed the password, keys or devices: lock and unlock to take it in.
     pub needs_unlock: bool,
+    /// The vault has removed this Mac (FIG-431): it no longer syncs and is signed out of Google.
+    pub removed: bool,
     /// Where the vault is kept on this Mac.
     pub local_folder: Option<String>,
     /// Every place it syncs to, each with its own state.
@@ -295,6 +297,7 @@ impl Desk {
     }
 
     pub fn sync_status(&self) -> CmdRes<SyncView> {
+        let removed = self.is_removed();
         let cfg = config::load().ok();
         let remotes_cfg: Vec<Remote> = cfg
             .as_ref()
@@ -363,6 +366,7 @@ impl Desk {
             message: if enabled { message } else { None },
             fork: enabled && s.remotes.values().any(|r| r.fork),
             needs_unlock: enabled && s.needs_unlock,
+            removed,
             local_folder: cfg.map(|c| c.place.local.display().to_string()),
             remotes: views,
             icloud: icloud_view(),
@@ -388,6 +392,35 @@ impl Desk {
         super::drive::sign_out()
     }
 
+    /// Whether the open vault has removed this Mac (the window blocks writes and says so).
+    pub(super) fn is_removed(&self) -> bool {
+        self.inner()
+            .session
+            .as_ref()
+            .is_some_and(|s| s.removed_at_ms().is_some())
+    }
+
+    /// The vault removed this Mac (FIG-431): stop syncing to every place and sign out of Google. The encrypted
+    /// copies stay where they are, and so does the readable vault on this Mac. True when anything was changed;
+    /// safe to call again.
+    pub(super) fn leave_remotes_if_removed(&self) -> bool {
+        if !self.is_removed() {
+            return false;
+        }
+        let remotes = config::load().map(|c| c.place.remotes).unwrap_or_default();
+        let signed_in = drive::status().is_ok_and(|d| d.signed_in);
+        if remotes.is_empty() && !signed_in {
+            return false;
+        }
+        for remote in &remotes {
+            let _ = config::remove_remote(remote);
+            sync::forget_state_of(remote);
+            self.sync_state().drop_remote(&remote.id());
+        }
+        let _ = drive::sign_out();
+        true
+    }
+
     /// Sync once now: every place, or only `remote` (its id). `reupload` is the person's yes to uploading
     /// everything again after the vault was lost from a place. Resolves with the state afterwards; a sync that
     /// failed is a state, not an error.
@@ -402,6 +435,11 @@ impl Desk {
     }
 
     fn run_remotes(&self, which: Which, reupload: bool) -> bool {
+        // A Mac the vault removed syncs nowhere, whoever asks.
+        if self.is_removed() {
+            self.leave_remotes_if_removed();
+            return false;
+        }
         let Ok(cfg) = config::load() else {
             return false;
         };
@@ -501,6 +539,7 @@ impl Desk {
         let (changed, needs_unlock, stale) = self.absorb_in_session();
         // The broker hears of it with no session lock held.
         self.tell_broker(changed, stale);
+        self.leave_remotes_if_removed();
         (changed, needs_unlock)
     }
 

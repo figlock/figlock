@@ -47,7 +47,7 @@ struct VaultRootView: View {
         // A sync finished: items it covered are no longer "not synced".
         .onChange(of: sync.rows) { unlocked.editor?.refreshUnsynced() }
         // A sync that brought files in: read the log again.
-        .onChange(of: sync.changeCount) { Task { await unlocked.browser?.reload() } }
+        .onChange(of: sync.changeCount) { Task { await unlocked.reload() } }
         // An item that is gone (deleted on another device) cannot stay selected.
         .onChange(of: unlocked.browser?.items.map(\.id)) {
             if let browser = unlocked.browser { navigation.clearSelectionIfMissing(in: browser) }

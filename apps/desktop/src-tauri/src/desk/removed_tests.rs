@@ -135,6 +135,40 @@ fn removed_open_inner() {
     assert_eq!(d.list_items("").unwrap().len(), 1);
 }
 
+#[test]
+fn a_removed_mac_stops_syncing_to_every_place_and_cannot_sync_again() {
+    scenario("removed_stops_sync_inner");
+}
+
+#[test]
+#[ignore = "runs as a child of the test above"]
+fn removed_stops_sync_inner() {
+    let d = desk();
+    let (pw, key) = unlocked(&d);
+    d.add_item("note", draft("Before")).unwrap();
+    let synced = Path::new(&std::env::var("FIGLOCK_TEST_DIR").unwrap()).join("synced");
+    std::fs::create_dir_all(&synced).unwrap();
+    config::add_remote(config::Remote::Folder(synced.clone())).unwrap();
+    figlock_session::sync::run(&config::load().unwrap(), false).unwrap();
+    assert!(d.sync_status().unwrap().enabled);
+    assert!(!d.sync_status().unwrap().removed);
+
+    another_device_removes_this_one(&d, &pw, &key);
+    assert!(d.refresh_local());
+
+    // The place is gone from this Mac's list, the window says why, and no sync round runs.
+    let view = d.sync_status().unwrap();
+    assert!(view.removed);
+    assert!(!view.enabled);
+    assert!(view.remotes.is_empty());
+    assert!(config::load().unwrap().place.remotes.is_empty());
+    assert!(!d.run_sync(false), "a removed Mac must not sync");
+    assert!(!d.sync_now(None, false).unwrap().enabled);
+    // What is already in the place stays there, and so does the readable vault here.
+    assert!(synced.join("vault.json").is_file());
+    assert_eq!(d.list_items("").unwrap().len(), 1);
+}
+
 fn walk(dir: &Path) -> usize {
     std::fs::read_dir(dir).map_or(0, |rd| {
         rd.map(|e| {

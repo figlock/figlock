@@ -61,6 +61,7 @@ const view = (over: Partial<SyncView> = {}): SyncView => {
     message: null,
     fork: false,
     needsUnlock: false,
+    removed: false,
     localFolder: "/Users/test/FigLock",
     icloud: NO_ICLOUD,
     ...over,
@@ -299,6 +300,20 @@ test("settings changed on another device ask for a lock and unlock", async () =>
   expect(onlocked).toHaveBeenCalledWith(
     "Unlock to see the latest changes from your other devices.",
   );
+});
+
+test("a Mac the vault removed shows why it no longer syncs and offers no place to add", async () => {
+  core.syncStatus.mockResolvedValue(
+    view({ removed: true, enabled: false, state: "off", signedIn: false }),
+  );
+  const user = userEvent.setup();
+  render(Workspace, { onlock: vi.fn(), onlocked });
+  await user.click(await screen.findByRole("button", { name: "Settings" }));
+  await user.click(await screen.findByTestId("settings-sync"));
+  await screen.findByTestId("sync-removed");
+  expect(screen.getByText(/was removed from the vault, so it no longer syncs/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Add a sync folder/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Sync with Google Drive|Sign in/ })).toBeNull();
 });
 
 test("a settings fork is explained", async () => {

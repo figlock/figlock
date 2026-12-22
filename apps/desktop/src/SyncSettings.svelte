@@ -128,215 +128,226 @@
   </section>
 {/snippet}
 
-<div class="grid gap-6">
-  <section aria-labelledby="sync-title" class="grid gap-3">
-    <h3 id="sync-title" class="font-semibold">Google Drive</h3>
+{#if view?.removed}
+  <div class="grid gap-3" data-testid="sync-removed">
+    <h3 class="font-semibold">Sync</h3>
+    <Alert tone="info"
+      >This Mac was removed from the vault, so it no longer syncs to Google Drive or iCloud Drive
+      and is signed out of Google. The copies there are not deleted. To use the vault here again,
+      join it with a new invite.</Alert
+    >
+  </div>
+{:else}
+  <div class="grid gap-6">
+    <section aria-labelledby="sync-title" class="grid gap-3">
+      <h3 id="sync-title" class="font-semibold">Google Drive</h3>
 
-    {#if view === null}
-      <p class="text-text-secondary">Checking...</p>
-    {:else}
-      <div
-        class="flex items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
-      >
-        {#if drive && !HEALTHY.includes(drive.state)}
-          <Icon name="shield-alert" class="text-warning" />
-        {:else if drive}
-          <Icon name="shield-check" class="text-success" />
-        {:else}
-          <Icon name="lock" class="text-text-tertiary" />
-        {/if}
-        <div class="min-w-0 flex-1">
-          {#if drive}
-            <p class="font-medium">On</p>
-            <p class="text-(length:--text-sm) text-text-secondary" data-testid="last-sync">
-              {statusLine(drive)}
-            </p>
+      {#if view === null}
+        <p class="text-text-secondary">Checking...</p>
+      {:else}
+        <div
+          class="flex items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
+        >
+          {#if drive && !HEALTHY.includes(drive.state)}
+            <Icon name="shield-alert" class="text-warning" />
+          {:else if drive}
+            <Icon name="shield-check" class="text-success" />
           {:else}
-            <p class="font-medium">Off</p>
-            <p class="text-(length:--text-sm) text-text-secondary">
-              Only on this Mac. Turn on to use your vault on other devices.
-            </p>
+            <Icon name="lock" class="text-text-tertiary" />
+          {/if}
+          <div class="min-w-0 flex-1">
+            {#if drive}
+              <p class="font-medium">On</p>
+              <p class="text-(length:--text-sm) text-text-secondary" data-testid="last-sync">
+                {statusLine(drive)}
+              </p>
+            {:else}
+              <p class="font-medium">Off</p>
+              <p class="text-(length:--text-sm) text-text-secondary">
+                Only on this Mac. Turn on to use your vault on other devices.
+              </p>
+            {/if}
+          </div>
+          {#if drive}
+            <Button
+              onclick={() => sync.now(false, drive.id)}
+              disabled={sync.busy || drive.state === "syncing"}
+            >
+              <Icon name="refresh" />Sync now
+            </Button>
           {/if}
         </div>
-        {#if drive}
-          <Button
-            onclick={() => sync.now(false, drive.id)}
-            disabled={sync.busy || drive.state === "syncing"}
+
+        {#if view.signedIn}
+          <div
+            class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
           >
-            <Icon name="refresh" />Sync now
-          </Button>
+            <Icon name="globe" class="text-text-tertiary" />
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">Signed in to Google</p>
+              {#if view.signedInAs}
+                <p class="truncate text-text" data-testid="google-account">{view.signedInAs}</p>
+              {/if}
+              <p class="text-(length:--text-sm) text-text-secondary" data-testid="google-signin">
+                {view.signedInSecsAgo === null
+                  ? "Linked to a Google account."
+                  : `Signed in ${ago(view.signedInSecsAgo)}.`}
+              </p>
+            </div>
+            <Button onclick={() => (confirming = "switch")} disabled={sync.busy}>
+              Use a different Google account
+            </Button>
+            <Button onclick={() => (confirming = "signout")} disabled={sync.busy}>
+              Sign out of Google
+            </Button>
+          </div>
         {/if}
-      </div>
-
-      {#if view.signedIn}
-        <div
-          class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
-        >
-          <Icon name="globe" class="text-text-tertiary" />
-          <div class="min-w-0 flex-1">
-            <p class="font-medium">Signed in to Google</p>
-            {#if view.signedInAs}
-              <p class="truncate text-text" data-testid="google-account">{view.signedInAs}</p>
-            {/if}
-            <p class="text-(length:--text-sm) text-text-secondary" data-testid="google-signin">
-              {view.signedInSecsAgo === null
-                ? "Linked to a Google account."
-                : `Signed in ${ago(view.signedInSecsAgo)}.`}
-            </p>
+        {#if view.signedIn}
+          <div
+            class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
+          >
+            <Icon name="trash" class="text-text-tertiary" />
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">Delete vault from Google Drive</p>
+              <p class="text-(length:--text-sm) text-text-secondary">
+                Removes the copy in your Drive. The vault on this Mac stays.
+              </p>
+            </div>
+            <Button onclick={() => (confirming = "delete")} disabled={sync.busy}>
+              Delete from Google Drive
+            </Button>
           </div>
-          <Button onclick={() => (confirming = "switch")} disabled={sync.busy}>
-            Use a different Google account
-          </Button>
-          <Button onclick={() => (confirming = "signout")} disabled={sync.busy}>
-            Sign out of Google
-          </Button>
-        </div>
-      {/if}
-      {#if view.signedIn}
-        <div
-          class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
-        >
-          <Icon name="trash" class="text-text-tertiary" />
-          <div class="min-w-0 flex-1">
-            <p class="font-medium">Delete vault from Google Drive</p>
-            <p class="text-(length:--text-sm) text-text-secondary">
-              Removes the copy in your Drive. The vault on this Mac stays.
-            </p>
-          </div>
-          <Button onclick={() => (confirming = "delete")} disabled={sync.busy}>
-            Delete from Google Drive
-          </Button>
-        </div>
-      {/if}
-      {#if sync.notice}<Alert tone="warning">{sync.notice}</Alert>{/if}
+        {/if}
+        {#if sync.notice}<Alert tone="warning">{sync.notice}</Alert>{/if}
 
-      {#if drive}
-        {#if drive.state === "offline"}
-          <Alert tone="info">{drive.message}</Alert>
-        {:else if drive.state === "sign_in"}
-          <Alert tone="warning">{drive.message}</Alert>
+        {#if drive}
+          {#if drive.state === "offline"}
+            <Alert tone="info">{drive.message}</Alert>
+          {:else if drive.state === "sign_in"}
+            <Alert tone="warning">{drive.message}</Alert>
+            <div class="flex flex-wrap items-center gap-3">
+              <Button variant="primary" onclick={() => sync.signInAgain()} disabled={sync.busy}>
+                {sync.busy ? "Waiting for Google..." : "Sign in with Google"}
+              </Button>
+              {#if sync.step === "google"}
+                <Button onclick={() => sync.cancelSignIn()}>Cancel</Button>
+              {/if}
+            </div>
+          {:else if drive.state === "lost"}
+            <Alert tone="warning">{drive.message}</Alert>
+            <div>
+              <Button
+                variant="primary"
+                onclick={() => {
+                  target = drive.id;
+                  confirming = "reupload";
+                }}
+                disabled={sync.busy}
+              >
+                <Icon name="upload" />Upload from this Mac
+              </Button>
+            </div>
+          {:else if drive.state === "foreign"}
+            <Alert tone="warning">{drive.message}</Alert>
+          {:else if drive.state === "failed"}
+            <Alert>{drive.message}</Alert>
+          {/if}
+          {#if view.fork}
+            <Alert tone="warning">
+              Two devices changed the vault's settings at once, and one change was kept. Check your
+              devices and repeat any that is missing.
+            </Alert>
+          {/if}
+          {#if view.needsUnlock}
+            <Alert tone="info">
+              Another device changed this vault. Lock and unlock to see everything. A new Secret Key
+              comes from the new Secret Key.
+            </Alert>
+            <div><Button onclick={lockToRefresh}><Icon name="lock" />Lock and unlock</Button></div>
+          {/if}
+          <div>
+            <Button onclick={() => (confirming = "off")} disabled={sync.busy}>Turn off sync</Button>
+          </div>
+        {:else if !view.canSignIn}
+          <Alert tone="warning">This build cannot sign in to Google. Use a release build.</Alert>
+        {:else}
           <div class="flex flex-wrap items-center gap-3">
-            <Button variant="primary" onclick={() => sync.signInAgain()} disabled={sync.busy}>
-              {sync.busy ? "Waiting for Google..." : "Sign in with Google"}
+            <Button variant="primary" onclick={() => sync.turnOn()} disabled={sync.busy}>
+              {sync.step === "google"
+                ? "Waiting for Google..."
+                : sync.step === "enabling"
+                  ? "Turning on..."
+                  : "Turn on sync"}
             </Button>
             {#if sync.step === "google"}
               <Button onclick={() => sync.cancelSignIn()}>Cancel</Button>
             {/if}
           </div>
-        {:else if drive.state === "lost"}
-          <Alert tone="warning">{drive.message}</Alert>
-          <div>
-            <Button
-              variant="primary"
-              onclick={() => {
-                target = drive.id;
-                confirming = "reupload";
-              }}
-              disabled={sync.busy}
-            >
-              <Icon name="upload" />Upload from this Mac
-            </Button>
-          </div>
-        {:else if drive.state === "foreign"}
-          <Alert tone="warning">{drive.message}</Alert>
-        {:else if drive.state === "failed"}
-          <Alert>{drive.message}</Alert>
+          <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
+            FigLock only sees its own hidden folder in your Drive. Everything in it is encrypted.
+          </p>
         {/if}
-        {#if view.fork}
-          <Alert tone="warning">
-            Two devices changed the vault's settings at once, and one change was kept. Check your
-            devices and repeat any that is missing.
-          </Alert>
-        {/if}
-        {#if view.needsUnlock}
-          <Alert tone="info">
-            Another device changed this vault. Lock and unlock to see everything. A new Secret Key
-            comes from the new Secret Key.
-          </Alert>
-          <div><Button onclick={lockToRefresh}><Icon name="lock" />Lock and unlock</Button></div>
-        {/if}
-        <div>
-          <Button onclick={() => (confirming = "off")} disabled={sync.busy}>Turn off sync</Button>
-        </div>
-      {:else if !view.canSignIn}
-        <Alert tone="warning">This build cannot sign in to Google. Use a release build.</Alert>
-      {:else}
-        <div class="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onclick={() => sync.turnOn()} disabled={sync.busy}>
-            {sync.step === "google"
-              ? "Waiting for Google..."
-              : sync.step === "enabling"
-                ? "Turning on..."
-                : "Turn on sync"}
-          </Button>
-          {#if sync.step === "google"}
-            <Button onclick={() => sync.cancelSignIn()}>Cancel</Button>
-          {/if}
-        </div>
-        <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
-          FigLock only sees its own hidden folder in your Drive. Everything in it is encrypted.
-        </p>
+
+        {#if sync.error}<Alert>{sync.error}</Alert>{/if}
       {/if}
-
-      {#if sync.error}<Alert>{sync.error}</Alert>{/if}
-    {/if}
-  </section>
-
-  {#if view && view.icloud.available}
-    {@render icloudSection(view)}
-  {/if}
-
-  {#if view}
-    <section aria-labelledby="folders-title" class="grid gap-3" data-testid="folders-section">
-      <h3 id="folders-title" class="font-semibold">Other sync folders</h3>
-      {#each folders as f (f.id)}
-        <div
-          class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
-          data-testid="remote-row"
-        >
-          <Icon name="folder" class="text-text-tertiary" />
-          <div class="min-w-0 flex-1">
-            <p class="font-medium">{f.name}</p>
-            <p class="text-(length:--text-xs) break-all text-text-secondary">{f.path}</p>
-            <p class="text-(length:--text-sm) text-text-secondary" data-testid="folder-status">
-              {statusLine(f)}
-            </p>
-          </div>
-          <Button onclick={() => sync.now(false, f.id)} disabled={sync.busy}>
-            <Icon name="refresh" />Sync now
-          </Button>
-          <Button onclick={() => sync.disableRemote(f.id)} disabled={sync.busy}>Turn off</Button>
-        </div>
-        {#if f.message && f.state !== "idle" && f.state !== "syncing"}
-          <Alert tone={f.state === "offline" ? "info" : "warning"}>{f.message}</Alert>
-        {/if}
-      {/each}
-      {#if folders.length === 0}
-        <p class="text-(length:--text-sm) text-text-secondary">
-          Keep an encrypted copy in a folder that Dropbox, Syncthing or a network drive already
-          syncs. Pick an empty folder, or the folder that already holds this vault.
-        </p>
-      {/if}
-      {#if sync.folderError}<Alert>{sync.folderError}</Alert>{/if}
-      <div>
-        <Button onclick={() => sync.addFolder()} disabled={sync.busy}
-          ><Icon name="plus" />Add a sync folder</Button
-        >
-      </div>
     </section>
-  {/if}
 
-  <section aria-labelledby="where-title" class="grid gap-3">
-    <h3 id="where-title" class="sr-only">This Mac</h3>
-    {#if view}
-      {#if view.localFolder}
-        <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
-          Vault folder: <span class="font-mono break-all">{view.localFolder}</span>
-        </p>
-      {/if}
+    {#if view && view.icloud.available}
+      {@render icloudSection(view)}
     {/if}
-  </section>
-</div>
+
+    {#if view}
+      <section aria-labelledby="folders-title" class="grid gap-3" data-testid="folders-section">
+        <h3 id="folders-title" class="font-semibold">Other sync folders</h3>
+        {#each folders as f (f.id)}
+          <div
+            class="flex flex-wrap items-center gap-3 rounded-(--radius-md) border border-border bg-surface p-3"
+            data-testid="remote-row"
+          >
+            <Icon name="folder" class="text-text-tertiary" />
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{f.name}</p>
+              <p class="text-(length:--text-xs) break-all text-text-secondary">{f.path}</p>
+              <p class="text-(length:--text-sm) text-text-secondary" data-testid="folder-status">
+                {statusLine(f)}
+              </p>
+            </div>
+            <Button onclick={() => sync.now(false, f.id)} disabled={sync.busy}>
+              <Icon name="refresh" />Sync now
+            </Button>
+            <Button onclick={() => sync.disableRemote(f.id)} disabled={sync.busy}>Turn off</Button>
+          </div>
+          {#if f.message && f.state !== "idle" && f.state !== "syncing"}
+            <Alert tone={f.state === "offline" ? "info" : "warning"}>{f.message}</Alert>
+          {/if}
+        {/each}
+        {#if folders.length === 0}
+          <p class="text-(length:--text-sm) text-text-secondary">
+            Keep an encrypted copy in a folder that Dropbox, Syncthing or a network drive already
+            syncs. Pick an empty folder, or the folder that already holds this vault.
+          </p>
+        {/if}
+        {#if sync.folderError}<Alert>{sync.folderError}</Alert>{/if}
+        <div>
+          <Button onclick={() => sync.addFolder()} disabled={sync.busy}
+            ><Icon name="plus" />Add a sync folder</Button
+          >
+        </div>
+      </section>
+    {/if}
+
+    <section aria-labelledby="where-title" class="grid gap-3">
+      <h3 id="where-title" class="sr-only">This Mac</h3>
+      {#if view}
+        {#if view.localFolder}
+          <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
+            Vault folder: <span class="font-mono break-all">{view.localFolder}</span>
+          </p>
+        {/if}
+      {/if}
+    </section>
+  </div>
+{/if}
 
 {#if confirming === "off"}
   <ConfirmDialog
