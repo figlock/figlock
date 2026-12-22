@@ -149,7 +149,9 @@ private struct HealthItemRow: View {
 
     private var problems: [String] {
         var out: [String] = []
-        if let times = row.breached { out.append(times == 1 ? "Seen once in known breaches" : "Seen \(times.formatted()) times in known breaches") }
+        if let times = row.breached {
+            out.append(times == 1 ? "Seen once in known breaches" : "Seen \(times.formatted()) times in known breaches")
+        }
         if row.weakBits != nil { out.append("Weak") }
         if row.reusedWith > 0 {
             out.append("Reused with \(row.reusedWith == 1 ? "1 other item" : "\(row.reusedWith) other items")")
