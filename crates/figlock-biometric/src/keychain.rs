@@ -13,16 +13,19 @@
 
 use core_foundation::array::CFArray;
 use core_foundation::base::{CFType, CFTypeRef, TCFType};
+use core_foundation::boolean::CFBoolean;
 use core_foundation::data::CFData;
-use core_foundation::dictionary::CFMutableDictionary;
+use core_foundation::dictionary::{CFDictionary, CFMutableDictionary};
 use core_foundation::string::{CFString, CFStringRef};
 use core_foundation_sys::array::CFArrayRef;
 use core_foundation_sys::base::CFRelease;
+use core_foundation_sys::dictionary::CFDictionaryRef;
 use security_framework_sys::base::SecAccessRef;
+use security_framework_sys::item::kSecReturnRef;
 use security_framework_sys::item::{
     kSecAttrAccount, kSecAttrService, kSecClass, kSecClassGenericPassword, kSecValueData,
 };
-use security_framework_sys::keychain_item::SecItemAdd;
+use security_framework_sys::keychain_item::{SecItemAdd, SecItemCopyMatching};
 
 /// `errSecDuplicateItem`: an item with that service and account exists already.
 pub const ERR_SEC_DUPLICATE_ITEM: i32 = -25299;
@@ -55,6 +58,15 @@ unsafe extern "C" {
     ) -> i32;
     static kSecAttrAccess: CFStringRef;
     static kSecACLAuthorizationDecrypt: CFStringRef;
+    static kSecACLAuthorizationPartitionID: CFStringRef;
+    static kSecCodeInfoTeamIdentifier: CFStringRef;
+    fn SecKeychainItemCopyAccess(item: CFTypeRef, access: *mut SecAccessRef) -> i32;
+    fn SecCodeCopySelf(flags: u32, code: *mut CFTypeRef) -> i32;
+    fn SecCodeCopySigningInformation(
+        code: CFTypeRef,
+        flags: u32,
+        information: *mut CFDictionaryRef,
+    ) -> i32;
 }
 
 /// A new access object whose read permission trusts any application. `SecAccessCreate` always trusts the
@@ -147,6 +159,108 @@ pub fn add_shared_generic_password(service: &str, account: &str, secret: &[u8]) 
     }
 }
 
+/// The team this running binary is signed by, or `None` for an unsigned or ad-hoc build. An item is only
+/// worth moving to the team partition list when there is a team to put on it.
+pub fn signing_team() -> Option<String> {
+    // SAFETY: out pointers are valid; every object returned under the create or copy rule is wrapped, so it
+    // is released when it drops.
+    unsafe {
+        let mut code: CFTypeRef = std::ptr::null();
+        if SecCodeCopySelf(0, &mut code) != 0 || code.is_null() {
+            return None;
+        }
+        let code = CFType::wrap_under_create_rule(code);
+        let mut info: CFDictionaryRef = std::ptr::null();
+        // 2 is `kSecCSSigningInformation`.
+        if SecCodeCopySigningInformation(code.as_CFTypeRef(), 2, &mut info) != 0 || info.is_null() {
+            return None;
+        }
+        let info: CFDictionary<CFType, CFType> = CFDictionary::wrap_under_create_rule(info);
+        let key = CFType::wrap_under_get_rule(kSecCodeInfoTeamIdentifier.cast());
+        let team = info.find(&key)?;
+        team.downcast::<CFString>().map(|t| t.to_string())
+    }
+}
+
+/// The entries of an item's partition list (`teamid:<team>`, `cdhash:<hash>`, `apple:`). Reading an access
+/// list needs no prompt. `Err` is the raw `OSStatus`; a missing item is an error.
+pub fn partitions(service: &str, account: &str) -> Result<Vec<String>, i32> {
+    partition_list(service, account).map(|raw| parse_partitions(&raw))
+}
+
+/// macOS hands the partition list back as the hex of an XML property list whose `Partitions` array holds one
+/// `<string>` per entry. This takes the strings out of it without a plist parser.
+fn parse_partitions(hex: &str) -> Vec<String> {
+    let bytes: Vec<u8> = (0..hex.len() / 2)
+        .filter_map(|i| u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16).ok())
+        .collect();
+    let text = String::from_utf8_lossy(&bytes);
+    text.split("<string>")
+        .skip(1)
+        .filter_map(|part| part.split("</string>").next())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn partition_list(service: &str, account: &str) -> Result<String, i32> {
+    // SAFETY: see `add_shared_generic_password`; the item and access objects follow the create rule.
+    unsafe {
+        let service = CFString::new(service);
+        let account = CFString::new(account);
+        let mut query = CFMutableDictionary::new();
+        query.add(&kSecClass.cast(), &kSecClassGenericPassword.cast());
+        query.add(&kSecAttrService.cast(), &service.as_CFTypeRef());
+        query.add(&kSecAttrAccount.cast(), &account.as_CFTypeRef());
+        query.add(
+            &kSecReturnRef.cast(),
+            &CFBoolean::true_value().as_CFTypeRef(),
+        );
+        let mut item: CFTypeRef = std::ptr::null();
+        let status = SecItemCopyMatching(query.as_concrete_TypeRef(), &mut item);
+        if status != 0 || item.is_null() {
+            return Err(if status != 0 { status } else { -1 });
+        }
+        let item = CFType::wrap_under_create_rule(item);
+
+        let mut access: SecAccessRef = std::ptr::null_mut();
+        let status = SecKeychainItemCopyAccess(item.as_CFTypeRef(), &mut access);
+        if status != 0 || access.is_null() {
+            return Err(if status != 0 { status } else { -1 });
+        }
+        let access = CFType::wrap_under_create_rule(access.cast());
+        let acls = SecAccessCopyMatchingACLList(
+            access.as_CFTypeRef().cast_mut().cast(),
+            kSecACLAuthorizationPartitionID.cast(),
+        );
+        if acls.is_null() {
+            return Err(-1);
+        }
+        let acls: CFArray<CFType> = CFArray::wrap_under_create_rule(acls);
+        let mut out = String::new();
+        for acl in acls.iter() {
+            let mut apps: CFArrayRef = std::ptr::null();
+            let mut description: CFStringRef = std::ptr::null();
+            let mut selector = 0u16;
+            let status = SecACLCopyContents(
+                acl.as_CFTypeRef().cast_mut(),
+                &mut apps,
+                &mut description,
+                &mut selector,
+            );
+            if status != 0 {
+                return Err(status);
+            }
+            if !apps.is_null() {
+                CFRelease(apps.cast());
+            }
+            if !description.is_null() {
+                out.push_str(&CFString::wrap_under_create_rule(description).to_string());
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::process::Command;
@@ -198,5 +312,14 @@ mod tests {
             .expect("a read entry");
         assert!(read.contains("applications: <null>"), "{list}");
         assert!(list.contains("partition_id"), "{list}");
+    }
+
+    #[test]
+    fn the_partition_entries_are_read_out_of_the_hex_plist() {
+        let plist = "<plist><dict><key>Partitions</key><array>\n<string>teamid:ABC123</string>\n<string>cdhash:ff00</string>\n</array></dict></plist>";
+        let hex: String = plist.bytes().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(parse_partitions(&hex), ["teamid:ABC123", "cdhash:ff00"]);
+        assert!(parse_partitions("").is_empty());
+        assert!(parse_partitions("zz").is_empty());
     }
 }
