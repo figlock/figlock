@@ -114,6 +114,15 @@ test("this Mac has no revoke button, another device does", async () => {
   expect(screen.getByRole("button", { name: "Revoke Phone" })).toBeTruthy();
 });
 
+test("a Mac the vault removed cannot add a device and says why", async () => {
+  core.syncStatus.mockResolvedValue({ ...(await core.syncStatus()), removed: true });
+  await toDevices();
+  expect((screen.getByRole("button", { name: "Add device" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  expect(screen.getByTestId("devices-add-removed").textContent).toContain("was removed");
+});
+
 test("a revoked device is not listed", async () => {
   core.listDevices.mockResolvedValue([
     mac,

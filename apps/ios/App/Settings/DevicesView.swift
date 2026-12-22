@@ -80,7 +80,7 @@ struct DevicesView: View {
                 Notice(text: notice, isError: false).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             Section {
-                AddDeviceBanner { adding = true }
+                AddDeviceBanner(removed: model.context.sync.isRemoved) { adding = true }
             }
             .listRowBackground(FLColor.surface)
             .listRowInsets(EdgeInsets(top: FLSpace.s6, leading: FLSpace.s5, bottom: FLSpace.s6, trailing: FLSpace.s5))
@@ -118,6 +118,8 @@ struct DevicesView: View {
 
 /// The top of Settings > Devices: what adding a device means, and the button that starts it.
 private struct AddDeviceBanner: View {
+    /// This device was removed from the vault: it cannot add anyone, so the button is off and the reason is said.
+    let removed: Bool
     let action: () -> Void
 
     var body: some View {
@@ -132,7 +134,15 @@ private struct AddDeviceBanner: View {
                 Text("Add device")
             }
             .buttonStyle(PrimaryActionStyle())
+            .disabled(removed)
             .accessibilityIdentifier("devices-add")
+            if removed {
+                Text("This \(DeviceNoun.current) was removed from the vault, so it cannot add devices.")
+                    .font(FLFont.ui(FLText.sm, relativeTo: .footnote))
+                    .foregroundStyle(FLColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("devices-add-removed")
+            }
         }
         .frame(maxWidth: .infinity)
     }
