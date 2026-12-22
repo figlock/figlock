@@ -145,6 +145,7 @@ enum class Problem {
     CouldNotOpen,
     InvalidCode,
     NotAPairingQr,
+    ScannerUnavailable,
     AlreadyAnswered,
     JoinFailed,
     JoinWrongPassword,
@@ -970,8 +971,14 @@ class AppViewModel(
         clearProblem()
     }
 
+    /** The scanner opened and read a QR code that is not a pairing code. */
     fun scanFailed() {
         problem = Problem.NotAPairingQr
+    }
+
+    /** The scanner could not start at all (Google's scanner is missing and could not be fetched). */
+    fun scannerUnavailable() {
+        problem = Problem.ScannerUnavailable
     }
 
     /** Ask to join: stores a request in Drive, then waits for the trusted device to approve it. */
@@ -1572,13 +1579,15 @@ class AppViewModel(
     fun startNew(kind: ItemKind) {
         pickingKind = false
         saveFailure = null
-        draft = ItemDraft.new(kind)
+        draft = ItemDraft.new(kind).also { draftAtStart = it }
+        confirmingDiscard = false
     }
 
     fun startEdit() {
         val item = selectedId?.let { browser?.item(it) } ?: return
         saveFailure = null
-        draft = ItemDraft.editing(item)
+        draft = ItemDraft.editing(item).also { draftAtStart = it }
+        confirmingDiscard = false
     }
 
     fun changeDraft(change: (ItemDraft) -> ItemDraft) {
@@ -1586,8 +1595,27 @@ class AppViewModel(
         saveFailure = null
     }
 
+    /** The draft as the form opened, to tell whether anything was changed. */
+    private var draftAtStart: ItemDraft? = null
+
+    /** The "Discard your changes?" dialog is showing over the form. */
+    var confirmingDiscard by mutableStateOf(false)
+        private set
+
+    /** Close the form, but ask first when something was typed (X, system Back and the back gesture all come here). */
+    fun requestCancelEdit() {
+        if (saving) return
+        if (draft != draftAtStart) confirmingDiscard = true else cancelEdit()
+    }
+
+    fun keepEditing() {
+        confirmingDiscard = false
+    }
+
     fun cancelEdit() {
         draft = null
+        draftAtStart = null
+        confirmingDiscard = false
         saveFailure = null
     }
 

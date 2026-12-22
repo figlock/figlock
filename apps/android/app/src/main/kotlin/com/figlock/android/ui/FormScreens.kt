@@ -164,6 +164,21 @@ fun ItemFormScreen(
     // The generator opens over the form, so what is typed stays; its value comes back as `fill` for that field.
     var generatingFor by rememberSaveable { mutableStateOf<String?>(null) }
     var fill by remember { mutableStateOf<Pair<String, String>?>(null) }
+    if (model.confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = model::keepEditing,
+            title = { Text(stringResource(R.string.form_discard_title)) },
+            text = { Text(stringResource(R.string.form_discard_body)) },
+            confirmButton = {
+                TextButton(onClick = model::cancelEdit) {
+                    Text(stringResource(R.string.form_discard_confirm), color = FigLock.colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = model::keepEditing) { Text(stringResource(R.string.form_discard_keep)) }
+            },
+        )
+    }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             Column(modifier = Modifier.systemBarsPadding().imePadding()) {
@@ -172,7 +187,7 @@ fun ItemFormScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = model::cancelEdit,
+                        onClick = model::requestCancelEdit,
                         enabled = !model.saving,
                         modifier = Modifier.semantics { contentDescription = cancelLabel },
                     ) {

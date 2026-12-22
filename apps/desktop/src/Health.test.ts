@@ -107,7 +107,7 @@ test("the breach check only runs when asked, and the page says passwords stay on
   });
   await user.click(screen.getByRole("button", { name: "Check for breaches" }));
   await waitFor(() => expect(core.healthReport).toHaveBeenLastCalledWith(true));
-  expect(await screen.findByText("In 52579 known breaches")).toBeTruthy();
+  expect(await screen.findByText("Seen 52,579 times in known breaches")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
 });
 

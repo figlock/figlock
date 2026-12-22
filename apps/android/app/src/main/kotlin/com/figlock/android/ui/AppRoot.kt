@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 fun AppRoot(model: AppViewModel) {
     val screen = model.screen
     BackHandler(enabled = screen in BACKABLE) { model.back() }
-    BackHandler(enabled = screen == Screen.Home && model.draft != null) { model.cancelEdit() }
+    BackHandler(enabled = screen == Screen.Home && model.draft != null) { model.requestCancelEdit() }
     BackHandler(
         enabled = screen == Screen.Home && model.draft == null && model.settingsPage != null,
     ) { model.settingsBack() }

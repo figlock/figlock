@@ -80,10 +80,10 @@
         Revoke {device.name ?? "this device"}?
       </h2>
       <p class="text-text-secondary">
-        It can no longer open anything written from now on. A copy of the vault it already has stays
-        readable, and so does anything it copied out. Enter your password to confirm{askKey
-          ? ", and your Secret Key"
-          : ""}.
+        It can no longer save changes to the vault. A copy it already has stays readable, and so
+        does anything it copied out. Unless you also set a new password below, it can still open
+        what is written from now on with your current password and Secret Key. Enter your password
+        to confirm{askKey ? ", and your Secret Key" : ""}.
       </p>
     </div>
     {#if error}<Alert>{error}</Alert>{/if}

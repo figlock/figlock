@@ -650,7 +650,7 @@ internal fun QuickPasswordDialog(model: AppViewModel) {
                     ErrorText(
                         stringResource(
                             when (it) {
-                                QuickProblem.WrongPassword -> R.string.problem_wrong_credentials
+                                QuickProblem.WrongPassword -> R.string.problem_wrong_password
                                 QuickProblem.Paused -> R.string.problem_paused
                             },
                         ),

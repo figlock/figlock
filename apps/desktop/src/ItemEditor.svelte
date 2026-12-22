@@ -22,6 +22,7 @@
     clearStaged,
     itemForEdit,
     kindInfo,
+    midSentence,
     updateItem,
     type FileInfo,
     type Kind,
@@ -161,7 +162,7 @@
         tabindex="-1"
         class="text-(length:--text-2xl) leading-7 font-semibold wrap-anywhere"
       >
-        {id ? `Edit ${draft.title || info.label}` : `New ${info.label.toLowerCase()}`}
+        {id ? `Edit ${draft.title || info.label}` : `New ${midSentence(info.label)}`}
       </h1>
       <p class="text-(length:--text-xs) leading-4 text-text-tertiary">
         {id

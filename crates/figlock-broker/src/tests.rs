@@ -1552,8 +1552,15 @@ mod http_command {
         .unwrap_err();
         assert!(e.contains("not_allowed"), "{e}");
         assert!(w.seen.lock().unwrap().is_empty());
-        let refused = audit(&s, "use.refused");
-        assert_eq!(refused.last().unwrap()["host"], "localhost");
+        // Refused before anyone is asked: the approval was never used, and the refusal is logged.
+        assert_eq!(
+            s.fx.approver.calls.load(Ordering::SeqCst),
+            0,
+            "nobody should be asked"
+        );
+        let denied = audit(&s, "grant.denied");
+        assert_eq!(denied.last().unwrap()["host"], "localhost");
+        assert_eq!(denied.last().unwrap()["code"], "not_allowed");
     }
 
     #[test]

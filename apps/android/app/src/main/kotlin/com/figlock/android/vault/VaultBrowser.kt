@@ -42,6 +42,10 @@ class VaultBrowser(
     var loadError by mutableStateOf(false)
         private set
 
+    /** When the vault removed this phone, in Unix milliseconds, once a load has seen that. */
+    var removedAtMs by mutableStateOf<Long?>(null)
+        private set
+
     /** True until the first load finishes, so the list does not flash its empty state. */
     var loading by mutableStateOf(true)
         private set
@@ -56,14 +60,17 @@ class VaultBrowser(
     /** Read new op files, then the item list, then build the search index, off the main thread. */
     suspend fun reload() {
         try {
+            var removed: Long? = null
             val loaded =
                 withContext(worker) {
                     // Devices first: the ops of a phone that joined elsewhere only verify once its record is known.
                     log.vaultJson()?.let { json -> bestEffort { session.noteVaultJson(json) } }
                     log.learnDevices(session)
                     val report = log.apply(session, applied, clock)
+                    removed = runCatching { session.removedAtMs()?.toLong() }.getOrNull()
                     report.failed to read()
                 }
+            removed?.let { removedAtMs = it }
             loadFailures = loaded.first
             take(loaded.second)
             loadError = false

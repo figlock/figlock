@@ -98,7 +98,7 @@ Ops:
 | --- | --- | --- |
 | `hello` | none | `version`, `locked` |
 | `status` | none | `locked`, `grants` (count), `audit_seq`, `audit_head` (hex), `idle_timeout_secs` and `idle_left_secs` (numbers, or null when there is no idle timeout or the broker is locked) |
-| `grant.request` | `scope`, `mode`, `ttl`, optional `label`, `reason` | `grant` (3.1) |
+| `grant.request` | `scope`, `mode`, `ttl`, optional `label`, `reason`, and for `http` on one item `host` (the host the caller means to reach; one that is not on the item's allow-list is refused with `not_allowed` before anyone is asked, and logged as `grant.denied` with `host` and `code`) | `grant` (3.1) |
 | `grant.list` | none | `grants`: list of grant summaries (no tokens) |
 | `grant.revoke` | `grant` (id) | none |
 | `run.env` | `token`, `item`, optional `vars` (3.4) | `env`: object of variable name to value |

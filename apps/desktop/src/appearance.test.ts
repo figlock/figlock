@@ -1,4 +1,7 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+
+const setTheme = vi.fn(() => Promise.resolve());
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setTheme }) }));
 
 import { applyAppearance, savedAppearance, setAppearance } from "./appearance";
 
@@ -32,4 +35,18 @@ test("going back to System removes the forced theme", () => {
 test("an unknown saved value is ignored", () => {
   localStorage.setItem("figlock.appearance", "neon");
   expect(savedAppearance()).toBe("system");
+});
+
+test("the native window theme follows the choice, and System hands it back to the Mac", () => {
+  Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
+  try {
+    setAppearance("dark");
+    expect(setTheme).toHaveBeenLastCalledWith("dark");
+    setAppearance("light");
+    expect(setTheme).toHaveBeenLastCalledWith("light");
+    setAppearance("system");
+    expect(setTheme).toHaveBeenLastCalledWith(null);
+  } finally {
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+  }
 });

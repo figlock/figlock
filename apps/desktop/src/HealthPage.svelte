@@ -126,7 +126,9 @@
                 <span class="flex flex-wrap gap-1">
                   {#if row.breached !== null}
                     <Badge tone="danger">
-                      In {plural(row.breached, "known breach", "known breaches")}
+                      {row.breached === 1
+                        ? "Seen once in known breaches"
+                        : `Seen ${row.breached.toLocaleString("en-US")} times in known breaches`}
                     </Badge>
                   {/if}
                   {#if row.weakBits !== null}<Badge tone="danger">Weak</Badge>{/if}
