@@ -335,7 +335,7 @@ impl Backend for System {
     }
 
     fn get_key(&self, vault: &str) -> Res<Option<Zeroizing<[u8; 32]>>> {
-        match security_framework::passwords::get_generic_password(self.service, vault) {
+        match crate::keychain::read(self.service, vault) {
             Ok(bytes) => Ok(<[u8; 32]>::try_from(bytes.as_slice())
                 .ok()
                 .map(Zeroizing::new)),

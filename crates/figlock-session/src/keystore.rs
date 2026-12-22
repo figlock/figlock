@@ -53,7 +53,7 @@ impl SecretStore for Keychain {
     }
 
     fn get(&self, account: &str) -> Res<Option<Zeroizing<Vec<u8>>>> {
-        match security_framework::passwords::get_generic_password(SERVICE, account) {
+        match crate::keychain::read(SERVICE, account) {
             Ok(bytes) => Ok(Some(Zeroizing::new(bytes))),
             Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
             Err(_) => Err(crate::error::Fail::of(
