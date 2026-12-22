@@ -431,6 +431,7 @@
 
     <!-- Settings: Sync -->
     <string name="sync_title">Sync</string>
+    <string name="sync_removed">This phone was removed from the vault, so it is signed out of Google Drive and no longer syncs. The copy in Drive is not deleted. To use the vault here again, join it with a new invite.</string>
     <string name="sync_where">Where your vault is kept</string>
     <string name="sync_phone_only">This vault is only on this phone. Add a place to keep an encrypted copy.</string>
     <string name="sync_drive_footnote">FigLock uploads only the encrypted vault, to its own hidden folder in your Drive. Stopping never deletes it.</string>
