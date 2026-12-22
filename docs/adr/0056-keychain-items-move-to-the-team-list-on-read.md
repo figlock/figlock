@@ -20,7 +20,11 @@ prompted for each of them. Some newer items list the team plus extra `cdhash:` e
 - **A successful read of a FigLock keychain item checks its partition list** (reading an access list needs no
   prompt). If the running binary is signed by a team and the list has no `teamid:<that team>` entry, the item is
   rewritten through the shared-access writer from ADR-0031, with the secret just read.
-- **Best effort.** If the rewrite fails the secret and the old item stay as they were and the read still succeeds.
+- **Best effort, and never lossy.** The rewrite deletes the old item before adding the new one, so after it the
+  item is read back; if it is gone or holds a different secret, the secret just read is written back with the
+  default list. The read succeeds either way.
+- **At most one attempt per item per process** (a set keyed by service and account), so a failed or declined
+  rewrite does not raise the prompt again on every later read.
 - **Unsigned and ad-hoc builds never migrate:** they have no team to write, so rewriting would only loop.
 - **A denied prompt cannot be migrated.** The person allows the one prompt on the old item (Always Allow is not
   needed); after that the item is on the team list and never prompts again.
