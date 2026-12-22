@@ -31,10 +31,8 @@ struct SyncSettingsView: View {
             }
             Section {
                 if sync.rows.isEmpty && sync.isRemoved {
-                    Text(
-                        "This \(DeviceNoun.current) was removed from the vault, so it no longer syncs to Google Drive or iCloud Drive. The copies there are not deleted. To use the vault here again, join it with a new invite."
-                    )
-                    .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
+                    Text(SyncModel.removedNote)
+                        .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
                 } else if sync.rows.isEmpty {
                     Text("This vault is only on this \(DeviceNoun.current). Add a place to keep an encrypted copy.")
                         .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
