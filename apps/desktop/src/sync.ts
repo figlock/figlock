@@ -59,6 +59,8 @@ export type SyncView = {
   fork: boolean;
   /** Another device changed the password, keys or devices: lock and unlock to take it in. */
   needsUnlock: boolean;
+  /** The vault has removed this Mac: it no longer syncs and is signed out of Google. */
+  removed: boolean;
   localFolder: string | null;
   remotes: RemoteView[];
   icloud: IcloudView;

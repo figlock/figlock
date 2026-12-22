@@ -510,6 +510,8 @@ private fun SyncPage(model: AppViewModel) {
                     onClick = model::stopSync,
                 )
             }
+        } else if (model.removedFromVault) {
+            Footnote(stringResource(R.string.sync_removed))
         } else {
             Footnote(stringResource(R.string.sync_phone_only))
             model.accountEmail?.let { Footnote(stringResource(R.string.sync_signed_in_as, it)) }
@@ -524,8 +526,8 @@ private fun SyncPage(model: AppViewModel) {
                 Footnote(stringResource(R.string.sync_not_configured))
             }
         }
-        Footnote(stringResource(R.string.sync_drive_footnote))
-        if (model.driveConfigured && (model.syncEnabled || model.accountEmail != null)) {
+        if (!model.removedFromVault) Footnote(stringResource(R.string.sync_drive_footnote))
+        if (model.driveConfigured && !model.removedFromVault && (model.syncEnabled || model.accountEmail != null)) {
             SectionHeader(stringResource(R.string.sync_section_delete))
             GroupCard {
                 SettingsRow(

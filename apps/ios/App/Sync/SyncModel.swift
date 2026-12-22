@@ -258,6 +258,30 @@ final class SyncModel {
         await reload()
     }
 
+    /// True once the vault has removed this device (FIG-431): it no longer syncs, and Sync offers no place to add.
+    private(set) var isRemoved = false
+
+    static var removedNote: String {
+        "This \(DeviceNoun.current) was removed from the vault, so it no longer syncs to Google Drive or iCloud Drive. "
+            + "The copies there are not deleted. To use the vault here again, join it with a new invite."
+    }
+
+    /// The vault removed this device: stop syncing, sign out of Google Drive and drop every remote, an iCloud Drive
+    /// folder too. The encrypted copies stay where they are, and so does the readable vault on this device. Safe to
+    /// call after every reload.
+    func leaveRemotesAfterRemoval() async {
+        isRemoved = true
+        stopForeground()
+        guard drive.isSignedIn || !list.entries().isEmpty else { return }
+        pusher?.cancel()
+        drive.signOut()
+        for entry in list.entries() {
+            list.remove(id: entry.id)
+            await coordinator.forget(id: entry.id)
+        }
+        await reload()
+    }
+
     /// Forget everything after the vault was removed from this phone.
     func vaultRemoved() async {
         stopForeground()

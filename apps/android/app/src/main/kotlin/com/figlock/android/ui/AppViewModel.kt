@@ -537,7 +537,7 @@ class AppViewModel(
 
     /** The intent for [turnOnDriveSync], or null when the build has no Google client. */
     fun driveSignInIntentForSync(): android.content.Intent? =
-        if (drive.configured) drive.authorizationIntent() else null
+        if (drive.configured && !removedFromVault) drive.authorizationIntent() else null
 
     /** Mirror the vault with Drive now, or as soon as the sync that is running ends. */
     fun requestSync(confirmReupload: Boolean = false) {
@@ -579,6 +579,7 @@ class AppViewModel(
                 syncProblem = null
                 lastSyncMs = clock()
                 if (result.pulled > 0) browser?.reload()
+                if (leaveDriveIfRemoved()) return
                 syncLine = SyncLine.Synced
                 viewModelScope.launch {
                     kotlinx.coroutines.delay(SYNCED_VISIBLE_MS)
@@ -626,9 +627,37 @@ class AppViewModel(
             }
     }
 
+    /** True once the vault has removed this phone. It no longer syncs, and nothing here offers to turn sync on. */
+    val removedFromVault: Boolean get() = browser?.removedAtMs != null
+
+    /**
+     * The vault removed this phone: stop syncing, sign out of Google and forget what this phone kept of the Drive copy.
+     * The encrypted copy in Drive stays, and so does the readable vault on this phone. True when this changed anything.
+     */
+    private fun leaveDriveIfRemoved(): Boolean {
+        if (!removedFromVault || !(sync.enabled || drive.signedIn)) return false
+        sync.enabled = false
+        syncEnabled = false
+        syncVerifying = false
+        autoSyncJob?.cancel()
+        syncJob?.cancel()
+        syncRunning = false
+        syncLine = SyncLine.None
+        syncProblem = null
+        failures = 0
+        viewModelScope.launch {
+            withContext(worker) {
+                drive.signOut()
+                drive.forgetSyncState()
+            }
+            accountEmail = null
+        }
+        return true
+    }
+
     /** Turn Drive sync back on without asking Google again, when this phone is still signed in. False when it is not. */
     fun resumeDriveSync(): Boolean {
-        if (!sync.signedIn) return false
+        if (removedFromVault || !sync.signedIn) return false
         settingsNotice = null
         beginDriveSync()
         return true
@@ -1565,7 +1594,11 @@ class AppViewModel(
             }
         live.editor = editor
         screen = landing
-        reloadJob = viewModelScope.launch { opening.reload() }
+        reloadJob =
+            viewModelScope.launch {
+                opening.reload()
+                leaveDriveIfRemoved()
+            }
         if (sync.enabled) {
             requestSync()
             startAutoSync()

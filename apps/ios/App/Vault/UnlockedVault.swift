@@ -38,6 +38,7 @@ final class UnlockedVault {
         let loaded = VaultBrowser(session: session, log: log)
         loaded.identitySync = identitySync
         await loaded.reload()
+        if loaded.removedAt != nil { await sync.leaveRemotesAfterRemoval() }
         if let store {
             // Every remote of this phone, read when asked: an iCloud-only phone has no Google Drive record.
             let container = vault.container
@@ -51,5 +52,12 @@ final class UnlockedVault {
                 didWrite: { [sync] in sync.noteLocalWrite() })
         }
         browser = loaded
+    }
+
+    /// Read the log again, and leave the remotes if that shows the vault removed this device (FIG-431).
+    func reload() async {
+        guard let browser else { return }
+        await browser.reload()
+        if browser.removedAt != nil { await sync.leaveRemotesAfterRemoval() }
     }
 }

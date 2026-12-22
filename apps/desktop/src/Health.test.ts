@@ -68,6 +68,7 @@ beforeEach(() => {
     message: null,
     fork: false,
     needsUnlock: false,
+    removed: false,
     localFolder: null,
     remotes: [],
     icloud: { available: false, ready: false, folderExists: false, help: null },

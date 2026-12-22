@@ -172,6 +172,11 @@ in the device list on the next sync, from where it can be revoked.
    accepted. Your copy stays readable. Remove the vault from this device, or join again with a new invite."
    The date is the signed `revoked_at`; the list does not name who removed the device, so the message does not
    either.
+   Phone and Mac apps (FIG-431) also stop syncing: they cancel background sync, sign out of Google Drive,
+   forget the Drive index and sync state and, on iPhone and Mac, drop every remote (iCloud Drive and folder
+   remotes included). The encrypted copies in the storage are not deleted and the readable local copy stays.
+   The Sync screens say the device was removed and offer no way to add or turn on a remote; joining again
+   with a new invite is the way back.
 7. **While the window or session is open (FIG-138).** A long-lived session that refreshes and finds a newer
    `vault.json` whose `revoked` list names its own device id MUST treat it as removed at once: refuse every
    write and show the message with that entry's `revoked_at`. It cannot verify the signature (the new authority

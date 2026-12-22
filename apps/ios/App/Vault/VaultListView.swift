@@ -80,6 +80,7 @@ struct VaultListView: View {
         .refreshable {
             await sync.syncNow(force: true)
             await browser.reload()
+            if browser.removedAt != nil { await sync.leaveRemotesAfterRemoval() }
         }
     }
 }

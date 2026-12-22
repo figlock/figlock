@@ -30,7 +30,10 @@ struct SyncSettingsView: View {
                 Notice(text: errorText, isError: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             Section {
-                if sync.rows.isEmpty {
+                if sync.rows.isEmpty && sync.isRemoved {
+                    Text(SyncModel.removedNote)
+                        .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
+                } else if sync.rows.isEmpty {
                     Text("This vault is only on this \(DeviceNoun.current). Add a place to keep an encrypted copy.")
                         .font(FLFont.ui(FLText.base, relativeTo: .callout)).foregroundStyle(FLColor.textSecondary)
                 }
@@ -48,7 +51,7 @@ struct SyncSettingsView: View {
             }
             .flTileRows()
 
-            if offersICloud || offersDrive {
+            if (offersICloud || offersDrive) && !sync.isRemoved {
                 Section {
                     if offersICloud {
                         Button {
