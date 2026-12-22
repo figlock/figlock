@@ -345,7 +345,7 @@ fn drive_inner() {
 
 /// The window listens to the app core's events (a sync ran, the vault locked). Tauri refuses `listen` from a
 /// window whose capability does not grant it, and the window then just never hears: live sync updates and the
-/// auto-lock notice stop with no error on screen. The capability file is the contract Tauri reads.
+/// auto-lock notice stop with no error on screen. The window may also set its own theme (FIG-412). The capability file is the contract Tauri reads.
 #[test]
 fn the_main_window_may_listen_to_the_app_cores_events_and_nothing_more() {
     let raw = std::fs::read_to_string(
@@ -363,8 +363,12 @@ fn the_main_window_may_listen_to_the_app_cores_events_and_nothing_more() {
     granted.sort_unstable();
     assert_eq!(
         granted,
-        ["core:event:allow-listen", "core:event:allow-unlisten"],
-        "no filesystem, shell or network permission, and listening to events only"
+        [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "core:window:allow-set-theme"
+        ],
+        "no filesystem, shell or network permission; event listening and the window theme only"
     );
 }
 

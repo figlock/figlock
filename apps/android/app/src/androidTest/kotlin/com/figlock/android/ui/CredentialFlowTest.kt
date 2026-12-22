@@ -78,7 +78,7 @@ class CredentialFlowTest : AppFlowTest() {
             form.confirmation.setTextAndPlaceCursorAtEnd(newPassword)
         }
         tap("Change password")
-        waitForText("That password or Secret Key is not right")
+        waitForText("That password is not right")
         assertFalse(form.changed)
         // The right one does.
         onUi { form.current.setTextAndPlaceCursorAtEnd(password) }
@@ -233,7 +233,7 @@ class CredentialFlowTest : AppFlowTest() {
         onUi { model().lock() }
         compose.waitUntil(15_000) { model().screen == Screen.Unlock }
         unlockWith(password)
-        waitForText("That password or Secret Key is not right")
+        waitForText("That password is not right")
         onUi { model().passwordInput.setTextAndPlaceCursorAtEnd(newPassword) }
         tap("Unlock")
         compose.waitUntil(60_000) { model().screen == Screen.Home }

@@ -192,7 +192,7 @@ class OnboardingFlowTest : AppFlowTest() {
         repeat(2) {
             typeInto(0, "wrong password $it")
             click("Unlock")
-            waitForText("That password or Secret Key is not right.")
+            waitForText("That password is not right.")
             compose.onAllNodes(hasSetTextAction())[0].performTextClearance()
         }
         typeInto(0, "wrong password 2")
