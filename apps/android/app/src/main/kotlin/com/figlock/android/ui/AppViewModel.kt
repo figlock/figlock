@@ -1605,7 +1605,9 @@ class AppViewModel(
     /** Close the form, but ask first when something was typed (X, system Back and the back gesture all come here). */
     fun requestCancelEdit() {
         if (saving) return
-        if (draft != draftAtStart) confirmingDiscard = true else cancelEdit()
+        val now = draft
+        val start = draftAtStart
+        if (now != null && start != null && !now.sameEditsAs(start)) confirmingDiscard = true else cancelEdit()
     }
 
     fun keepEditing() {

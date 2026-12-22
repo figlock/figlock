@@ -110,8 +110,8 @@ class VaultEditFlowTest : AppFlowTest() {
         createVault(password)
         click("New secret")
         waitForText("A login for a site or app")
-        click("Secure note")
-        waitForText("New Note")
+        click("Password")
+        waitForText("New Password")
         clickCd("Cancel")
         assertFalse(shown("Discard your changes?"))
     }
