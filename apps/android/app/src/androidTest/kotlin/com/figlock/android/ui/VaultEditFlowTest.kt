@@ -95,10 +95,9 @@ class VaultEditFlowTest : AppFlowTest() {
         click("Keep editing")
         waitForText("Edit Password")
         assertTrue(shown("Changed Name"))
-        // System Back asks too, and Discard changes drops the edit.
-        androidx.test.platform.app.InstrumentationRegistry
-            .getInstrumentation()
-            .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+
+        // System Back and the back gesture both go through the activity's back dispatcher, so ask it the same way.
+        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitForText("Discard your changes?")
         click("Discard changes")
         waitForText("Keep Me")

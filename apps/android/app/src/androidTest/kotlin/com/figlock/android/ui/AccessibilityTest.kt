@@ -123,6 +123,9 @@ class AccessibilityTest : AppFlowTest() {
         waitForText("Add file")
         typeInto(0, "Scanned Passport")
         click("Cancel")
+        // Something was typed, so closing asks first (FIG-424); the dialog is checked too.
+        waitForText("Discard your changes?")
+        click("Discard changes")
         waitForText("Your vault is empty")
     }
 }

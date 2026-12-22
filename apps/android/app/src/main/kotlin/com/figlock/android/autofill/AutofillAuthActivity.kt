@@ -525,14 +525,7 @@ class AutofillAuthActivity : ComponentActivity() {
                 formatKey = true,
             )
         }
-        if (problem == true) {
-            // The Secret Key is only asked for when this phone does not hold it, so only then can it be the problem.
-            ErrorText(
-                stringResource(
-                    if (needsSecretKey) R.string.problem_wrong_credentials else R.string.problem_wrong_password,
-                ),
-            )
-        }
+        if (problem == true) ErrorText(stringResource(R.string.problem_wrong_credentials))
         PrimaryButton(
             stringResource(R.string.autofill_unlock_action),
             ::submitPassword,

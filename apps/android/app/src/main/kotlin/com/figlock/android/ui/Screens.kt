@@ -415,8 +415,9 @@ private fun UnlockPasswordForm(
                 )
             } else {
                 model.problem?.let {
-                    // The Secret Key is only asked for when this phone does not hold it; otherwise only the password can be wrong.
-                    val wrongPasswordOnly = it == Problem.WrongCredentials && !model.needsSecretKey
+                    // After fingerprint unlock falls back to the password, only the password is asked for, so only it
+                    // can be wrong.
+                    val wrongPasswordOnly = it == Problem.WrongCredentials && model.quickOn && !model.needsSecretKey
                     ErrorText(
                         if (wrongPasswordOnly) stringResource(R.string.problem_wrong_password) else problemText(it),
                     )
