@@ -1,6 +1,6 @@
 # ADR-0031: Keychain items are readable by any app of our developer team
 
-- Status: Accepted
+- Status: Accepted (amended by ADR-0056)
 - Date: 2026-11-14
 - Decision: D31 in `docs/decisions.md`
 
@@ -31,7 +31,8 @@ in addition to the per-app list. It was already correct on the reproduced item.
 - **One helper creates them** (`figlock_biometric::keychain`, the one crate that may use `unsafe`, because the
   safe `security-framework` API cannot set an access list). `figlock-session` calls it for all three kinds of
   item; reading and deleting are unchanged. An item from before this change is replaced on its next write so it
-  gets the new list; if it cannot be removed, the secret is updated in place and the old list stays.
+  gets the new list; if it cannot be removed, the secret is updated in place and the old list stays. A successful
+  read also moves such an item (amended by ADR-0056).
 - **Unsigned and development builds have no team**, so their partition is the binary's own code hash and only
   that exact binary reads the item. They gain nothing and lose nothing.
 - **Not chosen:** a shared keychain access group (needs the Data Protection keychain, a provisioning profile and
