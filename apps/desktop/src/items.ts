@@ -150,3 +150,11 @@ export const onFileDrag = (handler: (over: boolean, paths?: string[]) => void) =
   });
 /** Restores every deleted item in one save. Resolves how many came back. */
 export const restoreAll = () => invoke<number>("restore_all");
+
+/** A type label as it reads mid-sentence: lowercase, with acronyms such as SSH left as they are. */
+export function midSentence(label: string): string {
+  return label
+    .split(" ")
+    .map((word) => (word === word.toUpperCase() ? word : word.toLowerCase()))
+    .join(" ");
+}

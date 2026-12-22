@@ -414,7 +414,14 @@ private fun UnlockPasswordForm(
                     stringResource(R.string.unlock_paused, formatCountdown((throttle.pausedUntilMs ?: now) - now)),
                 )
             } else {
-                model.problem?.let { ErrorText(problemText(it)) }
+                model.problem?.let {
+                    // After fingerprint unlock falls back to the password, only the password is asked for, so only it
+                    // can be wrong.
+                    val wrongPasswordOnly = it == Problem.WrongCredentials && model.quickOn && !model.needsSecretKey
+                    ErrorText(
+                        if (wrongPasswordOnly) stringResource(R.string.problem_wrong_password) else problemText(it),
+                    )
+                }
                 val left = throttle.triesLeft(now)
                 if (throttle.failures > 0 && left != null) {
                     Text(
@@ -502,6 +509,7 @@ fun problemText(problem: Problem): String =
             Problem.CouldNotOpen -> R.string.problem_could_not_open
             Problem.InvalidCode -> R.string.problem_invalid_code
             Problem.NotAPairingQr -> R.string.pair_scan_failed
+            Problem.ScannerUnavailable -> R.string.pair_scan_unavailable
             Problem.AlreadyAnswered -> R.string.problem_already_answered
             Problem.JoinFailed -> R.string.problem_join_failed
             Problem.JoinWrongPassword -> R.string.problem_join_wrong_password
@@ -608,7 +616,7 @@ fun PairCodeScreen(model: AppViewModel) {
         )
         SecondaryButton(
             stringResource(R.string.pair_scan),
-            { scanPairingCode(context, model::pairFromScan) { model.scanFailed() } },
+            { scanPairingCode(context, model::pairFromScan, model::scannerUnavailable) },
             enabled = !model.busy,
             icon = Icons.Filled.QrCodeScanner,
         )

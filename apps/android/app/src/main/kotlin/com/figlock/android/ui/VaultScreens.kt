@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -299,6 +300,13 @@ private fun VaultList(
                 }
             }
             item {
+                browser.removedAtMs?.let { at ->
+                    val day =
+                        android.text.format.DateFormat
+                            .getMediumDateFormat(LocalContext.current)
+                            .format(at)
+                    Pad { Notice(stringResource(R.string.vault_removed_banner, day), isError = true) }
+                }
                 model.saveFailure?.let { Pad { ErrorText(stringResource(failureRes(it))) } }
                 if (browser.loadError) Pad { ErrorText(stringResource(R.string.vault_load_error)) }
                 if (browser.damaged > 0) {

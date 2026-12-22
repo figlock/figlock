@@ -80,6 +80,43 @@ class VaultEditFlowTest : AppFlowTest() {
     }
 
     @Test
+    fun closingAFormWithUnsavedEditsAsksFirst() {
+        launch()
+        createVault(password)
+        addLogin("Keep Me", "ada", "generated-discard-secret")
+        click("Keep Me")
+        waitForText("Back to the list")
+        openItemActions("Edit")
+        waitForText("Edit Password")
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("Changed Name")
+        // The close button asks, and Keep editing leaves the typed text where it was.
+        clickCd("Cancel")
+        waitForText("Discard your changes?")
+        click("Keep editing")
+        waitForText("Edit Password")
+        assertTrue(shown("Changed Name"))
+
+        // System Back and the back gesture both go through the activity's back dispatcher, so ask it the same way.
+        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Discard your changes?")
+        click("Discard changes")
+        waitForText("Keep Me")
+        assertFalse(shown("Changed Name"))
+    }
+
+    @Test
+    fun closingAFormWithNoEditsDoesNotAsk() {
+        launch()
+        createVault(password)
+        click("New secret")
+        waitForText("A login for a site or app")
+        click("Secure note")
+        waitForText("New Note")
+        clickCd("Cancel")
+        assertFalse(shown("Discard your changes?"))
+    }
+
+    @Test
     fun editRenamesTheItemAndKeepsItsStoredSecret() {
         launch()
         createVault(password)

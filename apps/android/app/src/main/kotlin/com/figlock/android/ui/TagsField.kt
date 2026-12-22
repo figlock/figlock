@@ -176,16 +176,17 @@ internal fun TagChips(
         verticalArrangement = Arrangement.spacedBy(FLSpace.s2),
     ) {
         tags.forEach { tag ->
-            Text(
-                tag,
-                style = flText(FLText.sm, FLWeight.medium, c.text),
+            Box(
                 modifier =
                     Modifier
                         .defaultMinSize(minHeight = 32.dp)
                         .background(c.surfaceSunken, RoundedCornerShape(FLRadius.xs))
                         .padding(horizontal = FLSpace.s3, vertical = FLSpace.s1)
                         .semantics { contentDescription = tag },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tag, style = flText(FLText.sm, FLWeight.medium, c.text))
+            }
         }
     }
 }

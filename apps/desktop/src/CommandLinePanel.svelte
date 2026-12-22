@@ -64,7 +64,7 @@
           <p class="font-medium">Not installed</p>
           <p class="text-(length:--text-sm) text-text-secondary">
             For you and your AI agents, from Terminal. Adds one link at
-            <span class="font-mono break-all">{info.link}</span>. Your PATH is not changed.
+            <span class="font-mono whitespace-nowrap">{info.link}</span>. Your PATH is not changed.
           </p>
         {/if}
       </div>

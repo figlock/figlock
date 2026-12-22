@@ -717,6 +717,30 @@ impl Broker {
                 "peer": audit_peer(peer), "scope": scope_label,
                 "mode": g.mode.as_str(), "ttl": g.ttl.as_str(),
             });
+            // A host the item does not allow can never be reached, so say so now instead of asking first.
+            if let (Some(host), Scope::Item(id)) = (&g.host, &g.scope) {
+                let allowed = st
+                    .host
+                    .session()
+                    .ok_or(Code::Locked)?
+                    .vault
+                    .item(id)
+                    .ok()
+                    .filter(|v| !v.deleted)
+                    .is_some_and(|v| grants::host_allowed(&item_info(&v).hosts, host));
+                if !allowed {
+                    let mut refused = d.clone();
+                    if let Some(o) = refused.as_object_mut() {
+                        o.insert("code".into(), json!(Code::NotAllowed.as_str()));
+                        if let Some(h) = plain_name(host, 253, b".-*_") {
+                            o.insert("host".into(), json!(h));
+                        }
+                    }
+                    let t = self.env.unix_ms();
+                    st.log(t, "grant.denied", refused)?;
+                    return Err(Code::NotAllowed);
+                }
+            }
             if let (Some(o), Some(l)) = (d.as_object_mut(), &label) {
                 o.insert("label".into(), json!(l));
             }

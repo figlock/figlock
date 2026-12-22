@@ -45,7 +45,7 @@
         </li>
         <li>
           <strong class="font-medium text-text">You have a Recovery Key</strong>: use it to choose a
-          new password. The Secret Key are made again.
+          new password. A new Secret Key is made for you.
         </li>
         <li>
           <strong class="font-medium text-text">Neither:</strong> the vault cannot be opened. FigLock

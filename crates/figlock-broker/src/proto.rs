@@ -121,6 +121,9 @@ pub struct GrantRequest {
     /// What the caller says it is. Never trusted; shown after the verified identity.
     pub label: Option<String>,
     pub reason: Option<String>,
+    /// For `http` on one item: the host the caller means to reach. A host that is not on the item's
+    /// allow-list is refused before anyone is asked.
+    pub host: Option<String>,
 }
 
 pub enum Op {
@@ -449,13 +452,19 @@ fn parse_op(op: &str, o: &Map<String, Value>) -> Result<Op, ()> {
             })
         }
         "grant.request" => {
-            with(&["scope", "mode", "ttl", "label", "reason"])?;
+            with(&["scope", "mode", "ttl", "label", "reason", "host"])?;
+            let mode = Mode::parse(text(o, "mode")?.ok_or(())?).ok_or(())?;
+            let host = text(o, "host")?.map(str::to_owned);
+            if host.is_some() && mode != Mode::Http {
+                return Err(());
+            }
             Ok(Op::GrantRequest(GrantRequest {
                 scope: scope(o.get("scope").ok_or(())?)?,
-                mode: Mode::parse(text(o, "mode")?.ok_or(())?).ok_or(())?,
+                mode,
                 ttl: Ttl::parse(text(o, "ttl")?.ok_or(())?).ok_or(())?,
                 label: text(o, "label")?.map(str::to_owned),
                 reason: text(o, "reason")?.map(str::to_owned),
+                host,
             }))
         }
         _ => Err(()),
@@ -591,6 +600,7 @@ mod tests {
             r#"{"v":1,"id":"a","op":"grant.request","scope":{"vault":true,"tag":"x"},"mode":"http","ttl":"once"}"#,
             r#"{"v":1,"id":"a","op":"grant.request","scope":{"vault":true},"mode":"http","ttl":"once","label":5}"#,
             r#"{"v":1,"id":"a","op":"grant.request","scope":{"vault":true},"mode":"http","ttl":"once","token":"x"}"#,
+            r#"{"v":1,"id":"a","op":"grant.request","scope":{"name":"A"},"mode":"run","ttl":"once","host":"example.com"}"#,
             r#"{"v":1,"id":"a","op":"grant.request","scope":{"name":""},"mode":"run","ttl":"once"}"#,
             r#"{"v":1,"id":"a","op":"grant.request","scope":{"name":"a\nb"},"mode":"run","ttl":"once"}"#,
             r#"{"v":1,"id":"a","op":"run.env","item":"00112233445566778899aabbccddeeff"}"#,

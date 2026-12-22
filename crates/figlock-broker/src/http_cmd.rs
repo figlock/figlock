@@ -43,6 +43,13 @@ pub fn execute(socket: &Path, spec: &HttpSpec) -> Res<Reply> {
     if let (Some(o), Some(r)) = (request.as_object_mut(), &spec.reason) {
         o.insert("reason".into(), json!(r));
     }
+    // Say where the request is headed, so a host the item does not allow is refused before anyone is asked.
+    let host = url::Url::parse(&spec.url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_owned));
+    if let (Some(o), Some(h)) = (request.as_object_mut(), host) {
+        o.insert("host".into(), json!(h));
+    }
     let granted = expect_ok(call(socket, "grant.request", request)?)?;
     let bad = || Fail::new("the broker's answer was not valid");
     let token = granted["grant"]["token"].as_str().ok_or_else(bad)?;

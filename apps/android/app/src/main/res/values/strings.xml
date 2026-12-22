@@ -42,6 +42,7 @@
     <string name="pair_verifying">Verifying</string>
     <string name="pair_scan">Scan QR code</string>
     <string name="pair_code_hint">20 letters and numbers, like ABCD-EFGH-JKMN-PQRS-TVWX.</string>
+    <string name="pair_scan_unavailable">The QR scanner is not ready on this phone. Check your connection and try again, or type the code.</string>
     <string name="pair_scan_failed">That QR code is not a FigLock pairing code. Scan the one in Settings, Devices, Add device.</string>
 
     <!-- Shared -->
@@ -167,6 +168,10 @@
     <string name="form_keep_secret">Keep</string>
     <string name="form_will_remove">Will be removed</string>
     <string name="form_save">Save</string>
+    <string name="form_discard_title">Discard your changes?</string>
+    <string name="form_discard_body">You have edits that are not saved. FigLock will drop them if you leave this page.</string>
+    <string name="form_discard_confirm">Discard changes</string>
+    <string name="form_discard_keep">Keep editing</string>
     <string name="form_cancel">Cancel</string>
     <string name="form_saving">Saving</string>
 
@@ -182,6 +187,7 @@
     <string name="failure_rejected">FigLock could not save this item. A value may be too long, or the item has too many fields.</string>
     <string name="failure_storage">FigLock could not write to its storage on this phone. Nothing was changed. Try again.</string>
     <string name="failure_missing">This item is no longer in the vault.</string>
+    <string name="vault_removed_banner">This phone was removed from the vault on %1$s. Changes made here are no longer accepted. Your copy stays readable.</string>
     <string name="failure_removed">This phone was removed from the vault, so changes cannot be saved.</string>
 
     <!-- Delete and restore -->
@@ -272,6 +278,7 @@
     <string name="problem_passwords_differ">The passwords don\'t match.</string>
     <string name="problem_secret_key_not_saved">That does not match your Secret Key. Check your copy and try again.</string>
     <string name="problem_could_not_create">FigLock could not make your vault. Try again.</string>
+    <string name="problem_wrong_password">That password is not right.</string>
     <string name="problem_wrong_credentials">That password or Secret Key is not right.</string>
     <string name="problem_secret_key_needed" tools:ignore="Typos">Type your Secret Key. It starts with FL1-.</string>
     <string name="problem_unreadable">FigLock could not read the vault on this phone.</string>
@@ -391,8 +398,8 @@
         <item quantity="other">%1$d of %2$d passwords need attention.</item>
     </plurals>
     <plurals name="health_breached">
-        <item quantity="one">In %1$d known breach</item>
-        <item quantity="other">In %1$d known breaches</item>
+        <item quantity="one">Seen once in known breaches</item>
+        <item quantity="other">Seen %1$,d times in known breaches</item>
     </plurals>
     <plurals name="health_reused">
         <item quantity="one">Reused with %1$d other item</item>

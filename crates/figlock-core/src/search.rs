@@ -495,7 +495,7 @@ impl Index {
         if groups.is_empty() && query.split_whitespace().next().is_some() {
             return Vec::new();
         }
-        let mut hits: Vec<Hit> = self
+        let mut hits: Vec<(Hit, u64)> = self
             .entries
             .iter()
             .filter_map(|e| {
@@ -503,15 +503,23 @@ impl Index {
                 for g in &groups {
                     score += Self::group_score(e, g)?;
                 }
-                Some(Hit {
+                let hit = Hit {
                     id: e.id,
                     score: score + recency_boost(e.updated_ms, now_ms),
-                })
+                };
+                Some((hit, e.updated_ms))
             })
             .collect();
-        hits.sort_by(|a, b| b.score.cmp(&a.score).then(a.id.cmp(&b.id)));
+        // The boost counts whole days, so items touched on the same day tie on score: the newest comes
+        // first, and only a tie in time too falls back to the id so the order is stable.
+        hits.sort_by(|(a, a_ms), (b, b_ms)| {
+            b.score
+                .cmp(&a.score)
+                .then(b_ms.cmp(a_ms))
+                .then(a.id.cmp(&b.id))
+        });
         hits.truncate(limit);
-        hits
+        hits.into_iter().map(|(h, _)| h).collect()
     }
 
     /// Best weighted match of any variant of one term in any field, or `None` when nothing matches.
@@ -625,6 +633,28 @@ mod tests {
     #[test]
     fn normalization_folds_case_and_diacritics() {
         assert_eq!(norm("Café ÉCOLE"), "cafe ecole");
+    }
+
+    #[test]
+    fn same_day_items_list_newest_first() {
+        let now = 400 * DAY_MS;
+        let mut items: Vec<ItemView> = (0..5u8)
+            .map(|i| view(i + 1, ItemType::Login, &[("title", "Same day")]))
+            .collect();
+        // Ids and update times both rise, all within one day: the newest has the highest id.
+        for (i, it) in items.iter_mut().enumerate() {
+            it.updated = crate::Stamp {
+                wall: now - 1000 + i as u64,
+                counter: 0,
+            };
+        }
+        let ix = Index::build(&items);
+        let order: Vec<u8> = ix.search("", now, 10).iter().map(|h| h.id[0]).collect();
+        assert_eq!(
+            order,
+            vec![5, 4, 3, 2, 1],
+            "newest update first, not lowest id"
+        );
     }
 
     fn view(id: u8, t: ItemType, fields: &[(&str, &str)]) -> ItemView {

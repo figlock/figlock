@@ -1,3 +1,5 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
 /** Light, Dark or follow the Mac. The choice is a window setting, not vault data, so it lives in this window's storage. */
 export type Appearance = "system" | "light" | "dark";
 
@@ -26,6 +28,17 @@ export function applyAppearance(choice: Appearance) {
   const root = document.documentElement;
   if (choice === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", choice);
+  setWindowTheme(choice);
+}
+
+/** Tell the native window too, so the title bar follows the choice (null follows the Mac). Outside Tauri there is no window to tell. */
+function setWindowTheme(choice: Appearance) {
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  getCurrentWindow()
+    .setTheme(choice === "system" ? null : choice)
+    .catch(() => {
+      // The page still follows the choice; only the title bar stays as it was.
+    });
 }
 
 /** Keep `choice` for the next launch and show it. */
