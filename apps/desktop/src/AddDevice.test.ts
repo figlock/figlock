@@ -167,7 +167,10 @@ test("a Mac that keeps no Secret Key asks for the password and key to approve", 
     code: "wrong_credentials",
     message: "That password and Secret Key do not match this vault.",
   });
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByLabelText("Secret Key group 1 of 8"));
   await user.paste(KEY);
   await user.click(within(dialog).getByRole("button", { name: "Approve" }));
@@ -194,7 +197,10 @@ test("a session that holds the Secret Key asks for the password only, with no ke
   await user.click(within(dialog).getByRole("button", { name: "Approve" }));
   expect(await within(dialog).findByText("Enter your password.")).toBeTruthy();
   expect(core.addDeviceApprove).not.toHaveBeenCalled();
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByRole("button", { name: "Approve" }));
   await waitFor(() =>
     expect(core.addDeviceApprove).toHaveBeenCalledWith("correct horse battery 42", ""),

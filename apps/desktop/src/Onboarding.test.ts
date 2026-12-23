@@ -112,7 +112,7 @@ async function openFromFolder(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Open from a folder on this Mac" }));
   await screen.findByText("Found a vault in that folder");
   await pasteKey(user);
-  await user.type(screen.getByLabelText("Password"), PW);
+  await user.type(screen.getByLabelText("Password", { exact: true }), PW);
   await user.click(screen.getByRole("button", { name: "Open vault" }));
   await waitFor(() => expect(core.openExisting).toHaveBeenCalledTimes(1));
 }
@@ -215,7 +215,7 @@ test("after setup the vault offers Touch ID and AutoFill once, with no password 
   await screen.findByText("Found a vault in that folder");
   expect(core.chooseFolder).toHaveBeenCalledTimes(1);
   await pasteKey(user);
-  await user.type(screen.getByLabelText("Password"), PW);
+  await user.type(screen.getByLabelText("Password", { exact: true }), PW);
   await user.click(screen.getByRole("button", { name: "Open vault" }));
   await waitFor(() =>
     expect(core.openExisting).toHaveBeenCalledWith({ path: "/Users/test/Vault" }, PW, KEY, false),
@@ -295,7 +295,7 @@ test("Google Drive signs in first, then finds the vault and opens it with sync o
   expect(await screen.findByText("Found your vault in Google Drive")).toBeTruthy();
   expect(core.findVault).toHaveBeenCalledWith({ drive: true });
   await pasteKey(user);
-  await user.type(screen.getByLabelText("Password"), PW);
+  await user.type(screen.getByLabelText("Password", { exact: true }), PW);
   await user.click(screen.getByRole("button", { name: "Open vault" }));
   await waitFor(() =>
     expect(core.openExisting).toHaveBeenCalledWith({ drive: true }, PW, KEY, false),
@@ -383,7 +383,7 @@ test("iCloud Drive opens with no folder to pick, and says when the vault has not
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Found your vault in iCloud Drive")).toBeTruthy();
   await pasteKey(user);
-  await user.type(screen.getByLabelText("Password"), PW);
+  await user.type(screen.getByLabelText("Password", { exact: true }), PW);
   await user.click(screen.getByRole("button", { name: "Open vault" }));
   await waitFor(() =>
     expect(core.openExisting).toHaveBeenCalledWith({ icloud: true }, PW, KEY, false),
@@ -424,7 +424,7 @@ async function toPairCode(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByTestId("pair-icloud"));
   await screen.findByRole("heading", { name: "Enter the invite code" });
   await user.type(screen.getByLabelText("Invite code"), "ABCD-EFGH-JKMN-PQRS-TVWX");
-  await user.type(screen.getByLabelText("Password"), PW);
+  await user.type(screen.getByLabelText("Password", { exact: true }), PW);
 }
 
 test("pairing asks for the code and password together and opens the vault once approved", async () => {
@@ -454,7 +454,7 @@ test("a wrong password after approval asks for it again without a new code", asy
   expect(
     await screen.findByText("That password is not right. Try again.", {}, { timeout: 4000 }),
   ).toBeTruthy();
-  const field = screen.getByLabelText("Password");
+  const field = screen.getByLabelText("Password", { exact: true });
   await user.clear(field);
   await user.type(field, "the right one 42");
   await user.click(screen.getByRole("button", { name: "Open vault" }));

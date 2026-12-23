@@ -127,7 +127,7 @@ async function toRecoveryStep() {
   render(App);
   await user.click(await screen.findByRole("button", { name: "Create a new vault" }));
   await screen.findByText("Saved on this Mac.");
-  await user.type(screen.getByLabelText("Password"), "correct horse battery 42");
+  await user.type(screen.getByLabelText("Password", { exact: true }), "correct horse battery 42");
   await user.type(screen.getByLabelText("Confirm password"), "correct horse battery 42");
   await user.click(screen.getByRole("button", { name: "Continue" }));
   await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
@@ -268,7 +268,7 @@ test("turning it off warns, asks for the password and then says so", async () =>
   await user.click(screen.getByRole("button", { name: "Turn off" }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(/Any code you made stops working/)).toBeTruthy();
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse 42");
+  await user.type(within(dialog).getByLabelText("Password", { exact: true }), "correct horse 42");
   core.vaultState.mockResolvedValue({
     phase: "unlocked",
     secretKeyKept: true,

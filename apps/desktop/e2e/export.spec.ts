@@ -47,12 +47,12 @@ test.describe("export (FIG-287)", () => {
     await page.getByRole("button", { name: "Export..." }).click();
     const dialog = page.getByRole("dialog", { name: "Export with secrets" });
     await expectAccessible(page);
-    await dialog.getByLabel("Password").fill("not it at all");
+    await dialog.getByLabel("Password", { exact: true }).fill("not it at all");
     await dialog.getByRole("button", { name: "Export", exact: true }).click();
     await expect(dialog.getByRole("alert")).toContainText("do not match");
     expect(await exported(page)).toEqual([]);
 
-    await dialog.getByLabel("Password").fill(PASSWORD);
+    await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await dialog.getByRole("button", { name: "Export", exact: true }).click();
     await expect(page.getByTestId("export-saved")).toBeVisible();
     expect((await exported(page))[0].includeSecrets).toBe(true);

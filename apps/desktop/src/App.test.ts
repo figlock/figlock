@@ -85,7 +85,7 @@ test("create asks for matching passwords and shows no folder or sync choice up f
   expect(screen.queryByText(/Sync with/)).toBeNull();
   expect(screen.queryByText(/Touch ID/)).toBeNull();
 
-  await user.type(screen.getByLabelText("Password"), "short");
+  await user.type(screen.getByLabelText("Password", { exact: true }), "short");
   await user.type(screen.getByLabelText("Confirm password"), "short");
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByText("Use at least 8 characters.")).toBeTruthy();
@@ -181,7 +181,7 @@ test("a Secret Key changed on another device is said up front and asked for befo
   render(App);
   expect(await screen.findByText(/Your Secret Key was changed on another device/)).toBeTruthy();
   expect(screen.getByLabelText("Secret Key group 1 of 8")).toBeTruthy();
-  await user.type(screen.getByLabelText("Password"), "correct horse battery 42");
+  await user.type(screen.getByLabelText("Password", { exact: true }), "correct horse battery 42");
   await user.click(screen.getByLabelText("Secret Key group 1 of 8"));
   await user.paste(KEY);
   await user.click(screen.getByRole("button", { name: "Unlock" }));

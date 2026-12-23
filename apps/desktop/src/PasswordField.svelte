@@ -8,6 +8,7 @@
     error?: string;
     autocomplete?: "off" | "new-password";
     focus?: boolean;
+    disabled?: boolean;
     /** Show the eye button that reveals what was typed. */
     reveal?: boolean;
   };
@@ -18,6 +19,7 @@
     error,
     autocomplete = "off",
     focus = false,
+    disabled = false,
     reveal = true,
   }: Props = $props();
 
@@ -32,14 +34,16 @@
   {error}
   {autocomplete}
   {focus}
+  {disabled}
 >
   {#snippet inside()}
     {#if reveal}
       <button
         type="button"
+        {disabled}
         aria-label={shown ? "Hide password" : "Show password"}
         onclick={() => (shown = !shown)}
-        class="inline-flex size-8 items-center justify-center rounded-(--radius-sm) text-text-secondary transition-colors duration-(--duration-fast) hover:bg-surface-sunken hover:text-text"
+        class="inline-flex size-8 items-center justify-center rounded-(--radius-sm) text-text-secondary transition-colors duration-(--duration-fast) hover:bg-surface-sunken hover:text-text disabled:opacity-50"
       >
         <Icon name={shown ? "eye-off" : "eye"} />
       </button>

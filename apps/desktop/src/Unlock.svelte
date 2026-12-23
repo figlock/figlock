@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Alert, Button, SecretKeyField, TextField } from "@figlock/ui";
+  import { Alert, Button, SecretKeyField } from "@figlock/ui";
   import { tick } from "svelte";
 
+  import PasswordField from "./PasswordField.svelte";
   import Shell from "./Shell.svelte";
   import { errorOf, quickUnlock, unlock, type VaultState } from "./vault";
 
@@ -16,7 +17,6 @@
 
   let password = $state("");
   let secretKey = $state("");
-  let shown = $state(false);
   /** The person said their Secret Key changed ("My Secret Key changed"), or the app core asked for it. */
   let keyRefused = $state(false);
   /**
@@ -94,18 +94,12 @@
         downloaded Secret Key or Show Secret Key.
       </Alert>
     {/if}
-    <TextField
-      label="Password"
-      type={shown ? "text" : "password"}
+    <PasswordField
       bind:value={password}
       error={fieldError.password}
       disabled={busy !== ""}
       focus={focusPassword}
-    >
-      {#snippet trailing()}
-        <Button onclick={() => (shown = !shown)}>{shown ? "Hide" : "Show"}</Button>
-      {/snippet}
-    </TextField>
+    />
     {#if askKey}
       <SecretKeyField
         bind:value={secretKey}
