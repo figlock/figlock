@@ -71,8 +71,8 @@ public struct MacBlobChip: QuickUnlockChip {
                 let secret = try key.sharedSecretFromKeyAgreement(with: peer)
                 return secret.withUnsafeBytes { Data($0) }
             } catch {
-                if let la = error as? LAError {
-                    switch la.code {
+                if let authError = error as? LAError {
+                    switch authError.code {
                     case .userCancel, .appCancel, .systemCancel: throw ChipError.cancelled
                     case .authenticationFailed, .userFallback: throw ChipError.authFailed
                     default: throw ChipError.failed
