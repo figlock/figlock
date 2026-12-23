@@ -16,6 +16,13 @@ use crate::session::civil_date;
 pub fn storage_label(place: &Place) -> String {
     match place.remotes.first() {
         Some(Remote::Drive) => "Google Drive".to_owned(),
+        Some(Remote::Folder(dir)) if crate::icloud::is_icloud_path(dir) => {
+            "iCloud Drive".to_owned()
+        }
+        // FigLock's own folder has a name that means nothing to the person who never chose it (FIG-434).
+        None if crate::config::default_local_dir().is_ok_and(|d| d == place.local) => {
+            "This Mac".to_owned()
+        }
         // The kit says where the vault is kept, and a sync folder is a copy of the local one.
         Some(Remote::Folder(_)) | None => {
             let name = place
@@ -121,6 +128,22 @@ mod tests {
         assert!(contains(&pdf, shown.as_bytes()));
         assert!(contains(&pdf, b"Folder vault"));
         assert!(contains(&pdf, civil_date(1_794_000_000_000).as_bytes()));
+    }
+
+    #[test]
+    fn the_kit_names_icloud_drive_rather_than_its_folder() {
+        let icloud = Place {
+            local: PathBuf::from("/somewhere/vault"),
+            remotes: vec![Remote::Folder(PathBuf::from(
+                "/Users/x/Library/Mobile Documents/com~apple~CloudDocs/FigLock",
+            ))],
+        };
+        assert_eq!(storage_label(&icloud), "iCloud Drive");
+        let synced = Place {
+            local: PathBuf::from("/somewhere/vault"),
+            remotes: vec![Remote::Folder(PathBuf::from("/Volumes/usb/Team"))],
+        };
+        assert_eq!(storage_label(&synced), "Folder vault");
     }
 
     #[test]

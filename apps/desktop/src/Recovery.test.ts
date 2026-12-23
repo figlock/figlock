@@ -31,7 +31,8 @@ vi.mock("./vault", () => ({
   onAutoLock: () => Promise.resolve(() => {}),
   activity: () => Promise.resolve(),
   lock: core.lock,
-  suggestedFolder: () => Promise.resolve("/Users/test/FigLock"),
+  defaultFolder: () => Promise.resolve({ path: "/Users/test/FigLock/vault", hasVault: false }),
+  copyNewSecretKey: () => Promise.resolve(30),
   chooseFolder: () => Promise.resolve(null),
   driveStatus: () => Promise.resolve({ canSignIn: false, signedIn: false }),
   driveSignIn: vi.fn(),
@@ -120,16 +121,18 @@ beforeEach(() => {
   });
 });
 
-/** Create a vault through the first two steps and stop at the recovery choice. */
+/** Create a vault through the first three steps and stop at the recovery choice. */
 async function toRecoveryStep() {
   const user = userEvent.setup();
   render(App);
-  await user.click(await screen.findByRole("button", { name: "Create a vault" }));
-  await screen.findByDisplayValue("/Users/test/FigLock");
-  await user.type(screen.getByLabelText("Password"), "correct horse battery 42");
-  await user.type(screen.getByLabelText("Repeat password"), "correct horse battery 42");
+  await user.click(await screen.findByRole("button", { name: "Create a new vault" }));
+  await screen.findByText("Saved on this Mac.");
+  await user.type(screen.getByLabelText("Password", { exact: true }), "correct horse battery 42");
+  await user.type(screen.getByLabelText("Confirm password"), "correct horse battery 42");
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  await user.type(await screen.findByLabelText("Confirm you saved it"), "89AB-4567");
+  await user.click(await screen.findByRole("button", { name: "Download Secret Key" }));
+  await user.click(await screen.findByRole("button", { name: "I saved it, continue" }));
+  await user.type(await screen.findByLabelText("Last two groups of your Secret Key"), "89AB-4567");
   await user.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText("Set up a Recovery Key");
   return user;
@@ -138,7 +141,7 @@ async function toRecoveryStep() {
 test("the vault is not created until a recovery choice is made", async () => {
   await toRecoveryStep();
   // Both ways forward are offered, and neither has happened yet.
-  expect(screen.getByRole("button", { name: "Add a Recovery Key" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Create a Recovery Key" })).toBeTruthy();
   const skip = screen.getByRole("button", { name: "Skip for now" });
   expect((skip as HTMLButtonElement).disabled).toBe(false);
   expect(core.finishCreate).not.toHaveBeenCalled();
@@ -156,40 +159,69 @@ test("skipping needs no acknowledgement and creates the vault", async () => {
 test("a Recovery Key code is shown, checked by typing its end back, and then the vault is created", async () => {
   core.recoveryPrepare.mockResolvedValue(code);
   const user = await toRecoveryStep();
-  await user.click(screen.getByRole("button", { name: "Add a Recovery Key" }));
-  await user.click(screen.getByRole("button", { name: "Make Recovery Key" }));
-  expect(core.recoveryPrepare).toHaveBeenCalledWith();
+  // Choosing to create one shows the key at once: no second "make" button.
+  await user.click(screen.getByRole("button", { name: "Create a Recovery Key" }));
   expect((await screen.findByTestId("recovery-code")).textContent?.trim()).toBe(CODE);
-  await user.click(screen.getByRole("button", { name: "Save as PDF" }));
+  expect(core.recoveryPrepare).toHaveBeenCalledWith();
+  await user.click(screen.getByRole("button", { name: "Download Recovery Key" }));
   expect(core.saveRecoveryKit).toHaveBeenCalledTimes(1);
-  await user.click(screen.getByRole("button", { name: "I have saved it" }));
+  await user.click(screen.getByRole("button", { name: "I saved it, continue" }));
 
   // A wrong answer does not confirm and nothing is used.
   core.recoveryCheck.mockResolvedValueOnce(false);
   await user.type(screen.getByLabelText("Last two groups"), "AAAA-AAAA");
-  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  await user.click(screen.getByRole("button", { name: "Create vault" }));
   expect(await screen.findByText(/do not match the end of the Recovery Key/)).toBeTruthy();
   expect(core.recoveryUseDraft).not.toHaveBeenCalled();
+  expect(core.finishCreate).not.toHaveBeenCalled();
 
   core.recoveryCheck.mockResolvedValueOnce(true);
   const field = screen.getByLabelText("Last two groups");
   await user.clear(field);
   await user.type(field, "drwy-zt1f");
-  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  await user.click(screen.getByRole("button", { name: "Create vault" }));
   await waitFor(() => expect(core.recoveryUseDraft).toHaveBeenCalledTimes(1));
   expect(core.recoveryCheck).toHaveBeenLastCalledWith("drwy-zt1f");
-  await user.click(await screen.findByRole("button", { name: "Create vault" }));
-  await waitFor(() => expect(core.finishCreate).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(core.finishCreate).toHaveBeenCalledWith(false));
   expect(core.recoverySkip).not.toHaveBeenCalled();
+});
+
+test("Create vault cannot be sent again while the vault is being written", async () => {
+  core.recoveryPrepare.mockResolvedValue(code);
+  core.recoveryCheck.mockResolvedValue(true);
+  let written: (s: unknown) => void = () => {};
+  core.finishCreate.mockReturnValue(new Promise((resolve) => (written = resolve)));
+  const user = await toRecoveryStep();
+  await user.click(screen.getByRole("button", { name: "Create a Recovery Key" }));
+  await user.click(await screen.findByRole("button", { name: "I saved it, continue" }));
+  const field = screen.getByLabelText("Last two groups");
+  await user.type(field, "drwy-zt1f");
+  await user.click(screen.getByRole("button", { name: "Create vault" }));
+  const busy = (await screen.findByRole("button", {
+    name: "Creating vault...",
+  })) as HTMLButtonElement;
+  await waitFor(() => expect(core.finishCreate).toHaveBeenCalledTimes(1));
+  expect(busy.disabled).toBe(true);
+  await user.click(busy);
+  await user.type(field, "{Enter}");
+  expect(core.recoveryCheck).toHaveBeenCalledTimes(1);
+  expect(core.recoveryUseDraft).toHaveBeenCalledTimes(1);
+  expect(core.finishCreate).toHaveBeenCalledTimes(1);
+  written({
+    phase: "unlocked",
+    version: "9.9.9",
+    quickUnlock: false,
+    touchAvailable: false,
+    autolockSecs: 300,
+  });
 });
 
 test("an empty answer is not sent to be checked", async () => {
   core.recoveryPrepare.mockResolvedValue(code);
   const user = await toRecoveryStep();
-  await user.click(screen.getByRole("button", { name: "Add a Recovery Key" }));
-  await user.click(screen.getByRole("button", { name: "Make Recovery Key" }));
-  await user.click(await screen.findByRole("button", { name: "I have saved it" }));
-  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  await user.click(screen.getByRole("button", { name: "Create a Recovery Key" }));
+  await user.click(await screen.findByRole("button", { name: "I saved it, continue" }));
+  await user.click(screen.getByRole("button", { name: "Create vault" }));
   expect(await screen.findByText("Fill in the box.")).toBeTruthy();
   expect(core.recoveryCheck).not.toHaveBeenCalled();
 });
@@ -219,7 +251,7 @@ test("Settings shows when there is no Recovery Key and sets one up with the cred
   await user.click(screen.getByRole("button", { name: "Set up" }));
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "Make Recovery Key" }));
-  await user.click(await within(dialog).findByRole("button", { name: "I have saved it" }));
+  await user.click(await within(dialog).findByRole("button", { name: "I saved it, continue" }));
   await user.type(within(dialog).getByLabelText("Last two groups"), "drwy-zt1f");
   await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
   // This Mac keeps the Secret Key, so only the password is asked for.
@@ -248,7 +280,7 @@ test("a Mac that keeps no Secret Key asks for it, and a wrong pair stays in the 
   await user.click(screen.getByRole("button", { name: "Set up" }));
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "Make Recovery Key" }));
-  await user.click(await within(dialog).findByRole("button", { name: "I have saved it" }));
+  await user.click(await within(dialog).findByRole("button", { name: "I saved it, continue" }));
   await user.type(within(dialog).getByLabelText("Last two groups"), "drwy-zt1f");
   await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
   await user.type(await within(dialog).findByLabelText("Password"), "wrong password");
@@ -266,7 +298,7 @@ test("turning it off warns, asks for the password and then says so", async () =>
   await user.click(screen.getByRole("button", { name: "Turn off" }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(/Any code you made stops working/)).toBeTruthy();
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse 42");
+  await user.type(within(dialog).getByLabelText("Password", { exact: true }), "correct horse 42");
   core.vaultState.mockResolvedValue({
     phase: "unlocked",
     secretKeyKept: true,

@@ -8,16 +8,16 @@ test.describe("unlock", () => {
     await openApp(page, { phase: "locked", items: [GITHUB] });
     await expect(page.getByRole("heading", { name: "Unlock your vault" })).toBeVisible();
 
-    await page.getByLabel("Password").fill("not it at all");
+    await page.getByLabel("Password", { exact: true }).fill("not it at all");
     await page.getByRole("button", { name: "Unlock" }).click();
     await expect(page.getByRole("alert")).toContainText(
       "That password did not open the vault. Check it and try again.",
     );
     // A wrong password is not a reason to ask for the Secret Key (ADR-0034).
     await expect(page.getByLabel("Secret Key group 1 of 8")).toHaveCount(0);
-    await expect(page.getByLabel("Password")).toBeFocused();
+    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
 
-    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Unlock" }).click();
     await expect(page.getByRole("button", { name: /^GitHub/ })).toBeVisible();
   });
@@ -34,7 +34,7 @@ test.describe("unlock", () => {
           "FigLock could not use the key saved on this Mac. If a Mac prompt asked for permission, choose Allow, then try again.",
       };
     });
-    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Unlock" }).click();
     await expect(page.getByRole("alert")).toContainText(
       "FigLock could not use the key saved on this Mac. If a Mac prompt asked for permission, choose Allow, then try again.",

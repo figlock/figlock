@@ -27,7 +27,7 @@ test.describe("remove this vault (FIG-310)", () => {
 
     await page.getByRole("button", { name: "Remove from this Mac" }).click();
     await dialog.getByRole("button", { name: "Remove from this Mac" }).click();
-    await expect(page.getByRole("button", { name: "Create a vault" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create a new vault" })).toBeVisible();
     expect(await calls(page)).toContain("remove_vault_from_mac");
     expect(await calls(page)).not.toContain("delete_vault_everywhere");
   });
@@ -51,7 +51,7 @@ test.describe("remove this vault (FIG-310)", () => {
     await dialog.getByLabel(`Type "${PHRASE}" to confirm`).fill(PHRASE);
     await expect(confirm).toBeEnabled();
     await confirm.click();
-    await expect(page.getByRole("button", { name: "Create a vault" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create a new vault" })).toBeVisible();
     expect(await calls(page)).toContain("delete_vault_everywhere");
   });
 

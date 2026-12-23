@@ -177,7 +177,7 @@ pub fn render_kit(info: &KitInfo, secret_key: &SecretKey) -> Result<Zeroizing<Ve
         ("Downloaded", info.created),
     ] {
         p.text("F2", 10.0, MARGIN, y, k);
-        p.text("F1", 10.0, MARGIN + 60.0, y, v);
+        p.text("F1", 10.0, MARGIN + 72.0, y, v);
         y -= 15.0;
     }
     y -= 12.0;

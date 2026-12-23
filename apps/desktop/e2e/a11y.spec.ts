@@ -6,26 +6,27 @@ const synced = { enabled: true, state: "idle", signedIn: true, lastSyncSecsAgo: 
 
 // WCAG 2.2 AA with axe on each screen a person can reach, in the order they meet them.
 test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
-  test("first run: welcome, create, open existing, join", async ({ page }) => {
+  test("first run: welcome, create, open existing, pairing", async ({ page }) => {
     await openApp(page, { phase: "none" } as never);
     await page.evaluate(() => ((window as any).__core.phase = "none"));
     await page.reload();
     await expectAccessible(page);
-    for (const name of [
-      "Create a vault",
-      "Open an existing vault",
-      "Add this Mac with an invite code",
-    ]) {
-      await page.getByRole("button", { name }).click();
-      await expectAccessible(page);
-      await page.getByRole("button", { name: /Back/ }).first().click();
-    }
+    await page.getByRole("button", { name: "Create a new vault" }).click();
+    await page.getByRole("heading", { name: "Choose a password" }).waitFor();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Open an existing vault" }).click();
+    await page.getByRole("heading", { name: "Open an existing vault" }).waitFor();
+    await expectAccessible(page);
+    await page.getByTestId("source-pair").click();
+    await page.getByRole("heading", { name: "Pair this Mac" }).waitFor();
+    await expectAccessible(page);
   });
 
   test("unlock, with an error showing", async ({ page }) => {
     await openApp(page, { phase: "locked" });
     await expectAccessible(page);
-    await page.getByLabel("Password").fill("wrong");
+    await page.getByLabel("Password", { exact: true }).fill("wrong");
     await page.getByRole("button", { name: "Unlock" }).click();
     await page.getByRole("alert").waitFor();
     await expectAccessible(page);

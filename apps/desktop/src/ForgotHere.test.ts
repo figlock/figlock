@@ -18,6 +18,7 @@ const core = vi.hoisted(() => ({
   saveRecoveryKit: vi.fn(),
   forgetLockedVault: vi.fn(),
   saveEmergencyKit: vi.fn(),
+  forgetSetupKey: vi.fn(),
 }));
 
 vi.mock("./vault", () => ({
@@ -81,6 +82,7 @@ beforeEach(() => {
   core.recoveryCancel.mockResolvedValue(undefined);
   core.saveEmergencyKit.mockResolvedValue(true);
   core.saveRecoveryKit.mockResolvedValue(true);
+  core.forgetSetupKey.mockResolvedValue(undefined);
 });
 
 async function toHelp() {
@@ -115,6 +117,22 @@ test("a Recovery Key opens this Mac's own vault with no storage to pick, and a n
   await user.type(screen.getByLabelText("Repeat new password"), PASSWORD);
   await user.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText("Make a new Recovery Key?");
+});
+
+test("back in after a Recovery Key, the key kept for the setup prompt is dropped", async () => {
+  const user = await toHelp();
+  await user.click(screen.getByRole("button", { name: "Use my Recovery Key" }));
+  await user.type(await screen.findByLabelText("Recovery Key"), CODE);
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(await screen.findByLabelText("New password"), PASSWORD);
+  await user.type(screen.getByLabelText("Repeat new password"), PASSWORD);
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.click(await screen.findByRole("radio", { name: /Keep the one I just used/ }));
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(await screen.findByLabelText("Confirm you saved it"), "4567-89AB");
+  await user.click(screen.getByRole("button", { name: "Open my vault" }));
+  await waitFor(() => expect(core.forgetSetupKey).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("dialog", { name: "Finish setting up this Mac" })).toBeNull();
 });
 
 test("removing the vault from this Mac asks first and deletes nothing when cancelled", async () => {

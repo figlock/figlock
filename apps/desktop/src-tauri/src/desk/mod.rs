@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-use figlock_core::{Created, KdfParams, SecretKey, Vault, verify_kit_groups};
+use figlock_core::{Created, KdfParams, Key, SecretKey, Vault, verify_kit_groups};
 use figlock_session::config::{self, Config, Place, Remote};
 use figlock_session::error::{Fail, FailKind, Res};
 use figlock_session::session::{Session, Ui, now_ms};
@@ -190,6 +190,10 @@ struct Inner {
     /// The Secret Key this session was unlocked with, kept in memory until it locks (ADR-0030). Set by a full
     /// unlock, create, open or join that had the key, replaced when the key rotates, dropped with the session.
     held_key: Option<SecretKey>,
+    /// The Account Unlock Key of a vault this Mac was just set up with (create, open, join, recovery), kept in
+    /// memory so the "Finish setting up this Mac" prompt can turn on Touch ID without asking for the password
+    /// again (FIG-434). Dropped once that prompt uses it or closes, or with the session.
+    setup_auk: Option<Key>,
     /// List rows and the search index of the unlocked vault; rebuilt after any change.
     cache: Option<items::Cache>,
     /// Files chosen for a document item, until it is saved or the editor closes.
@@ -246,6 +250,7 @@ impl Inner {
         self.session = None;
         self.epoch += 1;
         self.held_key = None;
+        self.setup_auk = None;
         self.inviting = None;
         self.recovery = None;
         self.recovering = None;
@@ -426,6 +431,7 @@ impl Desk {
                 session: None,
                 epoch: 0,
                 held_key: None,
+                setup_auk: None,
                 cache: None,
                 staged: std::collections::HashMap::new(),
                 importing: None,
@@ -555,16 +561,40 @@ impl Desk {
         })
     }
 
-    /// Where a new vault goes unless the person picks a folder: iCloud Drive when it is there, so the vault
-    /// syncs, otherwise a folder in Documents.
-    pub fn suggested_folder() -> Option<PathBuf> {
-        let home = PathBuf::from(std::env::var_os("HOME")?);
-        let icloud = home.join("Library/Mobile Documents/com~apple~CloudDocs");
-        Some(if icloud.is_dir() {
-            icloud.join("FigLock")
-        } else {
-            home.join("Documents/FigLock")
+    /// FigLock's own folder on this Mac (FIG-434): where a new vault goes unless the person changes it, and where
+    /// a copy from Google Drive or iCloud Drive is kept. Says whether a vault is already there, so opening from a
+    /// folder can offer it and creating can say so before anything is typed.
+    pub fn default_folder() -> CmdRes<DefaultFolder> {
+        let path = config::default_local_dir()?;
+        let has_vault = path.join("vault.json").is_file();
+        Ok(DefaultFolder {
+            path: path.display().to_string(),
+            has_vault,
         })
+    }
+
+    /// Whether `storage` holds a vault, before any credentials are asked for (FIG-434). For Google Drive and
+    /// iCloud Drive only the remote counts: a stale copy in the local folder must not look like the vault the
+    /// person is opening. An unreachable place is an error, never a "no".
+    pub fn find_vault(&self, storage: &Storage) -> CmdRes<bool> {
+        let place = storage_place(storage, false)?;
+        let stores = if place.remotes.is_empty() {
+            vec![figlock_session::store::open_local(&place.local)?]
+        } else {
+            place
+                .remotes
+                .iter()
+                .map(|r| figlock_session::store::open_remote(r, &place.local))
+                .collect::<Res<Vec<_>>>()?
+        };
+        for store in stores {
+            match store.get("vault.json") {
+                Ok(_) => return Ok(true),
+                Err(figlock_store::StoreError::NotFound) => {}
+                Err(e) => return Err(Fail::from(e).into()),
+            }
+        }
+        Ok(false)
     }
 
     /// The Mac's own name for the device list.
@@ -894,14 +924,22 @@ impl Desk {
     fn enter(&self, typed: Typed, touch_id: bool) -> CmdRes<VaultState> {
         let held = typed.copy_secret_key();
         let (session, auk) = Session::open_full(Box::new(typed)).map_err(unlock_error)?;
+        // Kept for the prompt inside the vault only where this Mac can ask for Touch ID at all.
+        let mut offer = quick::system().is_ok_and(|q| q.available()).then_some(auk);
         if touch_id {
             // Touch ID is a convenience: failing to turn it on never undoes the setup.
-            if let (Ok(vault), Ok(q)) = (figlock_session::session::peek_vault_id(), quick::system())
+            if let (Ok(vault), Ok(q), Some(auk)) = (
+                figlock_session::session::peek_vault_id(),
+                quick::system(),
+                offer.as_ref(),
+            ) && q.enable(&vault, auk).is_ok()
             {
-                let _ = q.enable(&vault, &auk);
+                offer = None;
             }
         }
         self.install_holding(session, held);
+        // After install, which starts a fresh session: the prompt inside the vault may use it (FIG-434).
+        self.inner().setup_auk = offer;
         self.state()
     }
 
@@ -1002,6 +1040,14 @@ pub struct Storage {
     pub drive: bool,
     #[serde(default)]
     pub icloud: bool,
+}
+
+/// FigLock's own folder on this Mac and whether a vault is in it (FIG-434).
+#[derive(Serialize, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DefaultFolder {
+    pub path: String,
+    pub has_vault: bool,
 }
 
 impl Storage {
@@ -1130,5 +1176,7 @@ mod recovery_tests;
 mod remove_vault_tests;
 #[cfg(test)]
 mod removed_tests;
+#[cfg(test)]
+mod setup_tests;
 #[cfg(test)]
 mod tests;

@@ -4,8 +4,6 @@
 
   import RecoverySetup from "./RecoverySetup.svelte";
   import Shell from "./Shell.svelte";
-  import { StorageChoice } from "./storage.svelte";
-  import StoragePicker from "./StoragePicker.svelte";
   import TouchIdOption from "./TouchIdOption.svelte";
   import { ageText } from "./util";
   import {
@@ -19,6 +17,7 @@
     recoveryCancel,
     saveEmergencyKit,
     type Found,
+    type Storage,
     type VaultState,
   } from "./vault";
 
@@ -26,14 +25,15 @@
     touchAvailable: boolean;
     /** This Mac already has the vault (the Unlock screen): the vault is the one it is set up with. */
     here?: boolean;
+    /** Where the vault is: chosen on the open screen (FIG-434), or `{}` for this Mac's own vault. */
+    from: Storage;
     onback: () => void;
     ondone: (s: VaultState) => void;
   };
-  let { touchAvailable, here = false, onback, ondone }: Props = $props();
+  let { touchAvailable, here = false, from, onback, ondone }: Props = $props();
 
   type Step = "key" | "found" | "newkey" | "kit";
   let step = $state<Step>("key");
-  const storage = new StorageChoice();
 
   // Step 1: the Recovery Key code.
   let code = $state("");
@@ -58,7 +58,6 @@
   let busy = $state(false);
   let error = $state("");
   let fieldError = $state<{
-    folder?: string;
     code?: string;
     password?: string;
     again?: string;
@@ -77,15 +76,11 @@
     e.preventDefault();
     error = "";
     fieldError = {};
-    if (!here && storage.kind === "folder" && !storage.folder) {
-      fieldError.folder = "Choose the folder that holds your vault.";
-    }
-    if (!here && storage.kind === "drive" && !storage.ready) error = "Sign in to Google first.";
     if (code.trim() === "") fieldError.code = "Enter your Recovery Key.";
-    if (error || fieldError.folder || fieldError.code) return;
+    if (fieldError.code) return;
     busy = true;
     try {
-      found = await forgotFind(here ? {} : storage.value, code);
+      found = await forgotFind(from, code);
       step = "found";
     } catch (e) {
       error = errorOf(e).message;
@@ -141,7 +136,8 @@
         };
         return;
       }
-      const state = await forgotCommit(touchAvailable && touchId);
+      // Off this Mac's own vault, Touch ID is offered inside the vault afterwards, as for any new setup.
+      const state = await forgotCommit(here && touchAvailable && touchId);
       finished = true;
       ondone(state);
     } catch (e) {
@@ -164,9 +160,6 @@
   >
     <form class="flex flex-col gap-4" onsubmit={find}>
       {#if error}<Alert>{error}</Alert>{/if}
-      {#if !here}
-        <StoragePicker {storage} folderError={fieldError.folder} />
-      {/if}
       <TextField
         label="Recovery Key"
         bind:value={code}
@@ -179,7 +172,7 @@
       <div class="flex gap-2">
         <Button onclick={back}>Back</Button>
         <div class="flex-1"></div>
-        <Button variant="primary" type="submit" disabled={busy || (!here && !storage.ready)}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? "Opening..." : "Continue"}
         </Button>
       </div>
@@ -321,7 +314,7 @@
         After this, open Settings, then Devices, and revoke any device you do not trust. Whoever had
         your old password and Secret Key can still open an old copy of your vault.
       </Alert>
-      {#if touchAvailable}<TouchIdOption bind:checked={touchId} />{/if}
+      {#if here && touchAvailable}<TouchIdOption bind:checked={touchId} />{/if}
       <div class="flex gap-2">
         <Button onclick={() => (step = "newkey")} disabled={busy}>Back</Button>
         <div class="flex-1"></div>

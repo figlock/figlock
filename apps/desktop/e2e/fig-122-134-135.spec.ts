@@ -44,18 +44,18 @@ test.describe("a Mac the vault removed (FIG-135)", () => {
       .getByRole("dialog", { name: "Remove this vault from this Mac?" })
       .getByRole("button", { name: "Remove from this Mac" })
       .click();
-    await expect(page.getByRole("button", { name: "Create a vault" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create a new vault" })).toBeVisible();
     expect(await calls(page)).toContain("leave_vault");
   });
 
-  test("adding this Mac again leaves the vault and goes to the invite code", async ({ page }) => {
+  test("adding this Mac again leaves the vault and goes to pairing", async ({ page }) => {
     await openApp(page, { items: [GITHUB], removedAtMs: REMOVED });
     await page.getByRole("button", { name: /Add this Mac again/ }).click();
     await page
       .getByRole("dialog", { name: "Add this Mac again?" })
       .getByRole("button", { name: "Continue" })
       .click();
-    await expect(page.getByLabel(/invite code/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pair this Mac" })).toBeVisible();
     expect(await calls(page)).toContain("leave_vault");
   });
 
@@ -97,14 +97,14 @@ test.describe("save the Secret Key again (FIG-134)", () => {
     const dialog = page.getByRole("dialog", { name: "Download your Secret Key" });
     await expectAccessible(page);
 
-    await dialog.getByLabel("Password").fill("not it at all");
+    await dialog.getByLabel("Password", { exact: true }).fill("not it at all");
     await dialog.getByLabel("Secret Key group 1 of 8").click();
     await page.keyboard.insertText(KEY);
     await dialog.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(dialog.getByRole("alert")).toContainText("do not match this vault");
     expect(await page.evaluate(() => (window as any).__core.kitsSaved.length)).toBe(0);
 
-    await dialog.getByLabel("Password").fill(PASSWORD);
+    await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await dialog.getByRole("button", { name: "Download Secret Key" }).click();
     await expect(page.getByTestId("kit-saved")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__core.kitsSaved)).toEqual([KEY]);

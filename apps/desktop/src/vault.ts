@@ -70,7 +70,9 @@ export const vaultState = () => invoke<VaultState>("vault_state");
 export type BrokerMode = "off" | "hosting" | "cli";
 export const brokerStatus = () => invoke<BrokerMode>("broker_status");
 export const brokerTakeOver = () => invoke<BrokerMode>("broker_take_over");
-export const suggestedFolder = () => invoke<string | null>("suggested_folder");
+/** FigLock's own folder on this Mac, where a new vault goes unless the person picks another (FIG-434). */
+export type DefaultFolder = { path: string; hasVault: boolean };
+export const defaultFolder = () => invoke<DefaultFolder>("default_folder");
 export const chooseFolder = () => invoke<string | null>("choose_folder");
 
 /**
@@ -90,6 +92,11 @@ export const driveSignIn = () => invoke<DriveStatus>("drive_sign_in");
 export const driveCancelSignIn = () => invoke<void>("drive_cancel_sign_in");
 /** `revoked` is false when Google could not be reached, so access may still be there. */
 export const driveSignOut = () => invoke<{ revoked: boolean }>("drive_sign_out");
+
+/** Whether `storage` holds a vault, asked before the Secret Key and password (FIG-434). */
+export const findVault = (storage: Storage) => invoke<boolean>("find_vault", { storage });
+/** Copies the Secret Key of the vault being created; resolves the seconds until it is cleared. */
+export const copyNewSecretKey = () => invoke<number>("copy_new_secret_key");
 
 /** Whether iCloud Drive can be used on this Mac. Needs no vault, so setup screens can ask. */
 export const icloudStatus = () => invoke<IcloudView>("icloud_status");
@@ -212,6 +219,10 @@ export const turnTouchIdOff = () => invoke<VaultState>("turn_touch_id_off");
 /** Unlock with Touch ID from now on. The password confirms; the Secret Key only when none is on hand. */
 export const turnTouchIdOn = (password: string, secretKey: string) =>
   invoke<VaultState>("turn_touch_id_on", { password, secretKey });
+/** Touch ID from the prompt right after setup, with no password asked again (FIG-434). */
+export const turnTouchIdOnAfterSetup = () => invoke<VaultState>("turn_touch_id_on_after_setup");
+/** The setup prompt closed: drop the key it kept for Touch ID. */
+export const forgetSetupKey = () => invoke<void>("forget_setup_key");
 /** Turn AutoFill on: the copy the extension reads is made now. */
 export const turnAutofillOn = () => invoke<VaultState>("turn_autofill_on");
 /** Turn AutoFill off and remove what it shared. */

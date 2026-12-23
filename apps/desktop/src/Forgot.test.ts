@@ -31,7 +31,10 @@ vi.mock("./vault", () => ({
   onAutoLock: () => Promise.resolve(() => {}),
   activity: () => Promise.resolve(),
   lock: () => Promise.resolve(),
-  suggestedFolder: () => Promise.resolve("/Users/test/FigLock"),
+  defaultFolder: () => Promise.resolve({ path: "/Users/test/FigLock/vault", hasVault: false }),
+  findVault: () => Promise.resolve(true),
+  icloudStatus: () =>
+    Promise.resolve({ available: false, ready: false, folderExists: false, help: null }),
   chooseFolder: () => Promise.resolve("/Users/test/Vault"),
   driveStatus: () => Promise.resolve({ canSignIn: false, signedIn: false }),
   driveSignIn: vi.fn(),
@@ -76,10 +79,12 @@ beforeEach(() => {
 async function toForgot() {
   const user = userEvent.setup();
   render(App);
-  await user.click(await screen.findByRole("button", { name: "I forgot my password" }));
+  // The way in is beside the password, once the vault was found: the place is already known (FIG-434).
+  await user.click(await screen.findByRole("button", { name: "Open an existing vault" }));
+  await user.click(await screen.findByRole("button", { name: "Open from a folder on this Mac" }));
+  await user.click(await screen.findByRole("button", { name: "Forgot your password?" }));
   await screen.findByRole("heading", { name: "I forgot my password" });
-  await user.click(screen.getByRole("button", { name: "Choose..." }));
-  await screen.findByDisplayValue("/Users/test/Vault");
+  expect(screen.queryByRole("radiogroup")).toBeNull();
   return user;
 }
 
@@ -159,7 +164,7 @@ test("a new Recovery Key is shown and confirmed before it is used", async () => 
   expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Make a Recovery Key" }));
   await user.click(await screen.findByRole("button", { name: "Make Recovery Key" }));
-  await user.click(await screen.findByRole("button", { name: "I have saved it" }));
+  await user.click(await screen.findByRole("button", { name: "I saved it, continue" }));
   await user.type(screen.getByLabelText("Last two groups"), "drwy-zt1f");
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   expect(await screen.findByText("Your new Recovery Key is ready.")).toBeTruthy();
@@ -187,5 +192,5 @@ test("going back drops the attempt", async () => {
   await openWithCode(user);
   await user.click(screen.getByRole("button", { name: "Back" }));
   await waitFor(() => expect(core.forgotCancel).toHaveBeenCalled());
-  expect(await screen.findByRole("button", { name: "Create a vault" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Open an existing vault" })).toBeTruthy();
 });

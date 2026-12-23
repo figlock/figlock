@@ -1,46 +1,65 @@
 <script lang="ts">
-  import { Alert, Button, TextField } from "@figlock/ui";
+  import { Alert, Button, Icon, TextField } from "@figlock/ui";
   import { onMount } from "svelte";
 
+  import FolderField from "./FolderField.svelte";
+  import PasswordField from "./PasswordField.svelte";
   import RecoverySetup from "./RecoverySetup.svelte";
   import Shell from "./Shell.svelte";
-  import { StorageChoice } from "./storage.svelte";
-  import StoragePicker from "./StoragePicker.svelte";
-  import TouchIdOption from "./TouchIdOption.svelte";
   import {
     cancelCreate,
     checkKitKey,
+    copyNewSecretKey,
     createVault,
+    defaultFolder,
     errorOf,
     finishCreate,
     recoverySkip,
     recoveryUseDraft,
     saveEmergencyKit,
-    suggestedFolder,
     type VaultState,
   } from "./vault";
 
-  type Props = { touchAvailable: boolean; onback: () => void; ondone: (s: VaultState) => void };
-  let { touchAvailable, onback, ondone }: Props = $props();
+  /**
+   * Create a new vault, as on iPhone and Android (FIG-434): a password, the Secret Key, a check that it was saved,
+   * then an optional Recovery Key. It lives in FigLock's own folder on this Mac unless the person changes it. Sync
+   * and Touch ID are not asked here: sync is turned on in Settings, Touch ID is offered inside the vault.
+   */
+  type Props = {
+    onback: () => void;
+    ondone: (s: VaultState) => void;
+    /** FigLock's folder already holds a vault: open that one instead. */
+    onopenfolder: () => void;
+  };
+  let { onback, ondone, onopenfolder }: Props = $props();
 
-  let step = $state<"form" | "key" | "recovery">("form");
-  const storage = new StorageChoice("create");
+  let step = $state<"password" | "key" | "verify" | "recovery">("password");
+  /** The default folder, and the folder the person changed it to (empty while it is the default). */
+  let home = $state<{ path: string; hasVault: boolean } | null>(null);
+  let folder = $state("");
+  let changing = $state(false);
   let password = $state("");
   let again = $state("");
   let secretKey = $state("");
   let shown = $state(false);
   let kitSaved = $state(false);
+  let copied = $state(false);
   let typed = $state("");
-  let touchId = $state(true);
   let busy = $state(false);
   let error = $state("");
-  /** Setup of a Recovery Key is open, and whether one was made and confirmed (FIG-103). */
+  /** The person chose to create a Recovery Key and is going through it. */
   let adding = $state(false);
-  let keyReady = $state(false);
   let fieldError = $state<{ password?: string; again?: string; typed?: string }>({});
 
+  /** The default folder holds a vault and no other folder was picked. */
+  const blocked = $derived(home?.hasVault === true && folder === "");
+
   onMount(async () => {
-    storage.folder = (await suggestedFolder()) ?? "";
+    try {
+      home = await defaultFolder();
+    } catch (e) {
+      error = errorOf(e).message;
+    }
   });
 
   async function next(e: Event) {
@@ -55,9 +74,10 @@
       fieldError = { again: "The two passwords do not match." };
       return;
     }
+    if (!home) return;
     busy = true;
     try {
-      secretKey = (await createVault(storage.value, password)).secretKey;
+      secretKey = (await createVault({ path: folder || home.path }, password)).secretKey;
       step = "key";
     } catch (e) {
       error = errorOf(e).message;
@@ -66,13 +86,15 @@
     }
   }
 
-  async function back() {
+  /** Back from the Secret Key: nothing is written yet, so the vault made in memory is dropped. */
+  async function backToPassword() {
     await cancelCreate().catch(() => {});
     secretKey = "";
     typed = "";
     kitSaved = false;
     shown = false;
-    step = "form";
+    copied = false;
+    step = "password";
   }
 
   async function saveKit() {
@@ -84,7 +106,17 @@
     }
   }
 
-  async function toRecovery(e: Event) {
+  async function copy() {
+    error = "";
+    try {
+      await copyNewSecretKey();
+      copied = true;
+    } catch (e) {
+      error = errorOf(e).message;
+    }
+  }
+
+  async function verify(e: Event) {
     e.preventDefault();
     error = "";
     fieldError = {};
@@ -104,77 +136,111 @@
     }
   }
 
-  async function useKey() {
-    error = "";
-    try {
-      await recoveryUseDraft();
-      keyReady = true;
-      adding = false;
-    } catch (e) {
-      error = errorOf(e).message;
-      adding = false;
-    }
-  }
-
-  /** The required choice is made: write the vault, with the Recovery Key or without one. */
-  async function create(withoutKey: boolean) {
+  /** Write the vault, with the Recovery Key just confirmed or without one. */
+  async function create(withKey: boolean) {
     error = "";
     busy = true;
     try {
-      if (withoutKey) await recoverySkip(true);
-      ondone(await finishCreate(touchAvailable && touchId));
+      if (withKey) await recoveryUseDraft();
+      else await recoverySkip(true);
+      ondone(await finishCreate(false));
     } catch (e) {
-      const err = errorOf(e);
-      error = err.message;
-      if (err.code === "recovery_not_confirmed" || err.code === "recovery_choice_needed") {
-        keyReady = false;
-      }
+      error = errorOf(e).message;
+      adding = false;
     } finally {
       busy = false;
     }
   }
 </script>
 
-{#if step === "form"}
-  <Shell title="Create your vault" subtitle="Choose where it lives and a password.">
+{#if step === "password"}
+  <Shell
+    step="Step 1 of 4"
+    title="Choose a password"
+    subtitle="FigLock can't reset it. Make it long and memorable."
+  >
     <form class="flex flex-col gap-4" onsubmit={next}>
       {#if error}<Alert>{error}</Alert>{/if}
-      <StoragePicker {storage} folderHelp="Only encrypted files are kept here." />
-      <TextField
-        label="Password"
-        type="password"
+      <PasswordField
         bind:value={password}
         error={fieldError.password}
-        help="Pick something you can remember. FigLock cannot reset it."
+        help={password.length >= 8 ? "Long enough." : "Use at least 8 characters."}
         autocomplete="new-password"
         focus
       />
-      <TextField
-        label="Repeat password"
-        type="password"
+      <PasswordField
+        label="Confirm password"
         bind:value={again}
         error={fieldError.again}
         autocomplete="new-password"
+        reveal={false}
       />
+      {#if blocked && !changing}
+        <Alert tone="warning">
+          There is already a vault in FigLock's folder on this Mac. Open it, or choose another
+          location for the new one.
+        </Alert>
+        <div class="flex gap-2">
+          <Button onclick={onopenfolder}>Open that vault</Button>
+          <Button onclick={() => (changing = true)}>Choose another location</Button>
+        </div>
+      {:else if changing && home}
+        <div
+          class="flex flex-col gap-2 rounded-(--radius-sm) border border-border bg-surface-sunken p-3"
+          data-testid="location"
+        >
+          <FolderField
+            bind:value={folder}
+            label="Vault location"
+            help="Only encrypted files are kept here. Turn on sync in Settings to use it on other devices."
+          />
+          {#if folder === ""}
+            <p class="font-mono text-(length:--text-xs) break-all text-text-tertiary">
+              Default: {home.path}
+            </p>
+          {/if}
+          <div class="flex gap-2">
+            {#if folder !== ""}
+              <Button onclick={() => (folder = "")}>Use the default</Button>
+            {/if}
+            <div class="flex-1"></div>
+            <Button onclick={() => (changing = false)}>Done</Button>
+          </div>
+        </div>
+      {:else}
+        <p
+          class="flex items-center justify-center gap-2 text-(length:--text-xs) text-text-tertiary"
+        >
+          <Icon name="folder" size={14} />
+          <span>{folder ? folder : "Saved on this Mac."}</span>
+          <button
+            type="button"
+            class="text-primary underline-offset-2 hover:underline"
+            onclick={() => (changing = true)}
+          >
+            Change location
+          </button>
+        </p>
+      {/if}
       <div class="flex gap-2">
         <Button onclick={onback}>Back</Button>
         <div class="flex-1"></div>
-        <Button variant="primary" type="submit" disabled={busy || !storage.ready}>
-          {busy ? "Creating..." : "Continue"}
+        <Button variant="primary" type="submit" disabled={busy || !home || blocked}>
+          {busy ? "Making your vault..." : "Continue"}
         </Button>
       </div>
     </form>
   </Shell>
 {:else if step === "key"}
   <Shell
-    title="Save your Secret Key"
-    subtitle="You need it, with your password, to open this vault on a new device."
+    step="Step 2 of 4"
+    title="Your Secret Key"
+    subtitle="You need it, with your password, to add a device."
   >
-    <form class="flex flex-col gap-4" onsubmit={toRecovery}>
+    <div class="flex flex-col gap-4">
       {#if error}<Alert>{error}</Alert>{/if}
       <Alert tone="warning">
-        FigLock cannot recover this key. Keep your Secret Key somewhere safe, apart from your
-        password.
+        Shown once. FigLock can't recover it. Keep it somewhere safe, apart from your password.
       </Alert>
       <div class="rounded-(--radius-sm) bg-surface-sunken p-4">
         <p
@@ -185,23 +251,44 @@
             <span>{shown ? group : group.replace(/[A-Z0-9]/g, "•")}</span>
           {/each}
         </p>
-        <div class="mt-3 flex gap-2">
+        <div class="mt-3 flex flex-wrap gap-2">
           <Button onclick={() => (shown = !shown)}>{shown ? "Hide" : "Show"}</Button>
-          <Button onclick={saveKit}>{kitSaved ? "Saved. Save again" : "Download Secret Key"}</Button
-          >
+          <Button onclick={copy}>{copied ? "Copied" : "Copy"}</Button>
+          <Button onclick={saveKit}>
+            {kitSaved ? "Saved. Download again" : "Download Secret Key"}
+          </Button>
         </div>
       </div>
+      {#if copied}
+        <p class="text-(length:--text-xs) text-text-tertiary">The clipboard clears in a moment.</p>
+      {/if}
+      <div class="flex gap-2">
+        <Button onclick={backToPassword}>Back</Button>
+        <div class="flex-1"></div>
+        <Button variant="primary" disabled={!kitSaved} onclick={() => (step = "verify")}>
+          I saved it, continue
+        </Button>
+      </div>
+    </div>
+  </Shell>
+{:else if step === "verify"}
+  <Shell
+    step="Step 3 of 4"
+    title="Check that you saved it"
+    subtitle="Type the last two groups of your Secret Key from your downloaded copy."
+  >
+    <form class="flex flex-col gap-4" onsubmit={verify}>
+      {#if error}<Alert>{error}</Alert>{/if}
       <TextField
-        label="Confirm you saved it"
+        label="Last two groups of your Secret Key"
         bind:value={typed}
         error={fieldError.typed}
-        help="Type the last two groups of the Secret Key."
         placeholder="XXXX-XXXX"
         mono
+        focus
       />
-      {#if touchAvailable}<TouchIdOption bind:checked={touchId} />{/if}
       <div class="flex gap-2">
-        <Button onclick={back}>Back</Button>
+        <Button onclick={() => (step = "key")}>Back</Button>
         <div class="flex-1"></div>
         <Button variant="primary" type="submit" disabled={busy || typed.trim() === ""}>
           {busy ? "Checking..." : "Continue"}
@@ -211,42 +298,36 @@
   </Shell>
 {:else}
   <Shell
-    title="Set up a Recovery Key"
-    subtitle="A way back in if you lose both your password and your Secret Key. You can skip this."
+    step="Step 4 of 4"
+    title={adding ? "Your Recovery Key" : "Set up a Recovery Key"}
+    subtitle={adding
+      ? "Store it offline, not in this vault. Anyone with it can open your vault."
+      : "A way back in if you lose both your password and your Secret Key. You can skip this."}
   >
     {#if adding}
-      <RecoverySetup onconfirmed={useKey} onback={() => (adding = false)} backLabel="Not now" />
+      {#if error}<Alert>{error}</Alert>{/if}
+      <RecoverySetup
+        autostart
+        confirmLabel={busy ? "Creating vault..." : "Create vault"}
+        pending={busy}
+        onconfirmed={() => create(true)}
+        onback={() => (adding = false)}
+      />
     {:else}
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-3">
         {#if error}<Alert>{error}</Alert>{/if}
-        {#if keyReady}
-          <Alert tone="info">
-            Your Recovery Key is ready. It is saved in the vault when you create it, and FigLock
-            does not keep a copy.
-          </Alert>
-          <div class="flex gap-2">
-            <Button onclick={() => (step = "key")} disabled={busy}>Back</Button>
-            <div class="flex-1"></div>
-            <Button variant="primary" onclick={() => create(false)} disabled={busy}>
-              {busy ? "Creating..." : "Create vault"}
-            </Button>
-          </div>
-        {:else}
-          <p class="text-text-secondary">
-            FigLock has no server, so nobody can reset your password for you. A Recovery Key is a
-            code that lets you set a new password.
-          </p>
-          <Button variant="primary" onclick={() => (adding = true)}>Add a Recovery Key</Button>
-          <Button onclick={() => create(true)} disabled={busy}>
-            {busy ? "Creating..." : "Skip for now"}
-          </Button>
-          <p class="text-(length:--text-sm) text-text-tertiary">
-            You can turn it on later in Settings.
-          </p>
-          <div class="flex gap-2">
-            <Button onclick={() => (step = "key")} disabled={busy}>Back</Button>
-          </div>
-        {/if}
+        <Button variant="primary" block onclick={() => (adding = true)} disabled={busy}>
+          Create a Recovery Key
+        </Button>
+        <Button block onclick={() => create(false)} disabled={busy}>
+          {busy ? "Creating vault..." : "Skip for now"}
+        </Button>
+        <p class="text-center text-(length:--text-xs) text-text-tertiary">
+          You can turn it on later in Settings.
+        </p>
+        <div class="flex gap-2">
+          <Button onclick={() => (step = "verify")} disabled={busy}>Back</Button>
+        </div>
       </div>
     {/if}
   </Shell>

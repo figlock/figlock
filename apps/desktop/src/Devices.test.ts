@@ -95,7 +95,10 @@ async function toDevices() {
 
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   const dialog = screen.getByRole("dialog");
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByLabelText("Secret Key group 1 of 8"));
   await user.paste(KEY);
   return dialog;
@@ -204,7 +207,10 @@ test("a Mac that keeps the Secret Key revokes with the password only", async () 
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).queryByLabelText("Secret Key group 1 of 8")).toBeNull();
   core.revokeDevice.mockResolvedValue([mac, { ...phone, name: null, revoked: true }]);
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByRole("button", { name: "Revoke device" }));
   await waitFor(() =>
     expect(core.revokeDevice).toHaveBeenCalledWith("bb", "correct horse battery 42", "", null),
@@ -222,7 +228,10 @@ test("a session that holds the Secret Key revokes with the password only, with n
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).queryByLabelText("Secret Key group 1 of 8")).toBeNull();
   core.revokeDevice.mockResolvedValue([mac, { ...phone, name: null, revoked: true }]);
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByRole("button", { name: "Revoke device" }));
   await waitFor(() =>
     expect(core.revokeDevice).toHaveBeenCalledWith("bb", "correct horse battery 42", "", null),
@@ -238,7 +247,10 @@ test("when the kept key is not enough the dialog asks for it", async () => {
     code: "needs_secret_key",
     message: "Type your Secret Key from your downloaded copy to revoke a device.",
   });
-  await user.type(within(dialog).getByLabelText("Password"), "correct horse battery 42");
+  await user.type(
+    within(dialog).getByLabelText("Password", { exact: true }),
+    "correct horse battery 42",
+  );
   await user.click(within(dialog).getByRole("button", { name: "Revoke device" }));
   expect(await screen.findByText(/Type your Secret Key from your downloaded copy/)).toBeTruthy();
   expect(within(dialog).getByLabelText("Secret Key group 1 of 8")).toBeTruthy();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { calls, expectAccessible, openApp } from "./core";
+import { KEY, PASSWORD, calls, expectAccessible, openApp } from "./core";
 
 const drive = { enabled: true, state: "idle", signedIn: true, lastSyncSecsAgo: 120 };
 const MISSING = { path: "/Users/test/FigLock", canRestore: false };
@@ -135,26 +135,29 @@ test.describe("iCloud Drive sync", () => {
     ).toHaveCount(0);
   });
 
-  test("a new vault can sync to iCloud Drive and Google Drive together", async ({ page }) => {
+  test("a vault opened from iCloud Drive keeps syncing there, with no folder to pick", async ({
+    page,
+  }) => {
     await openApp(page, { phase: "none" });
-    await page.getByRole("button", { name: "Create a vault" }).click();
-    await expect(page.getByRole("checkbox", { name: /Sync with iCloud Drive/ })).toBeVisible();
-    await page.getByRole("checkbox", { name: /Sync with iCloud Drive/ }).check();
-    await expect(page.getByTestId("icloud-panel")).toContainText("There is nothing to sign in to");
-    await page.getByLabel("Password", { exact: true }).fill("correct horse battery 42");
-    await page.getByLabel("Repeat password").fill("correct horse battery 42");
-    await page.getByRole("button", { name: "Continue" }).click();
-    const sent = await page.evaluate(() => (window as any).__core.lastCreate);
-    expect(sent).toMatchObject({ icloud: true, drive: false });
+    await page.getByRole("button", { name: "Open an existing vault" }).click();
+    await page.getByTestId("source-icloud").click();
+    await expect(page.getByText("Found your vault in iCloud Drive")).toBeVisible();
+    await page.getByLabel("Secret Key group 1 of 8").click();
+    await page.keyboard.insertText(KEY);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Open vault" }).click();
+    const sent = await page.evaluate(() => (window as any).__core.lastOpen);
+    expect(sent).toEqual({ icloud: true });
+    expect(await calls(page)).not.toContain("choose_folder");
   });
 
-  test("a new vault cannot pick iCloud while iCloud Drive is off", async ({ page }) => {
+  test("iCloud Drive that is off says what to switch on before anything is typed", async ({
+    page,
+  }) => {
     await openApp(page, { phase: "none", icloud: { ready: false } });
-    await page.getByRole("button", { name: "Create a vault" }).click();
-    await page.getByRole("checkbox", { name: /Sync with iCloud Drive/ }).check();
-    await expect(page.getByTestId("icloud-panel").getByRole("alert")).toContainText(
-      "System Settings",
-    );
-    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await page.getByRole("button", { name: "Open an existing vault" }).click();
+    await page.getByTestId("source-icloud").click();
+    await expect(page.getByRole("alert")).toContainText("System Settings");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   });
 });

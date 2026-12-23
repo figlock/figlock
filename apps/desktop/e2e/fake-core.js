@@ -191,6 +191,18 @@
     if (s.deleted) core.deleted.add(id);
   }
 
+  const RECOVERY = "FLR1-5EV5-92S1-ZY3E-13NH-6AWA-FE6K-ZBQ1-VK55-EA1P-MHKR-J3GY-ZTAF-1V86-DRWY";
+  /** Into the vault from onboarding: a vault read from Drive or iCloud keeps syncing there. */
+  const openWith = (storage) => {
+    core.phase = "unlocked";
+    if (storage?.drive)
+      core.sync = { ...core.sync, enabled: true, state: "idle", lastSyncSecsAgo: 0 };
+    if (storage?.icloud) {
+      core.icloudOn = true;
+      core.icloudLast = 0;
+    }
+  };
+
   const state = () => ({
     phase: core.phase,
     version: "9.9.9",
@@ -492,9 +504,79 @@
       }
       return { checked: core.items.size, rows, breachChecked: checkBreaches, breachFailed: false };
     },
+    // ---- onboarding (FIG-434) ----
+    default_folder: () => ({
+      path: "/Users/test/Library/Application Support/FigLock/vault",
+      hasVault: opts.vaultAtDefault ?? false,
+    }),
+    find_vault: ({ storage }) => {
+      core.lastFind = storage;
+      if (storage.icloud && opts.icloudNotArrived)
+        return fail("failed", "The vault has not arrived from iCloud Drive yet.");
+      return !(opts.noVault ?? false);
+    },
     create_vault: ({ storage }) => {
       core.lastCreate = storage;
       return { secretKey: KEY };
+    },
+    cancel_create: () => {
+      core.lastCreate = null;
+    },
+    copy_new_secret_key: () => {
+      core.copied.push("secret-key");
+      return 30;
+    },
+    save_emergency_kit: () => true,
+    check_kit_key: ({ typed }) => typed.trim().toUpperCase() === KEY.split("-").slice(-2).join("-"),
+    recovery_prepare: () => ({ code: RECOVERY }),
+    save_recovery_kit: () => true,
+    recovery_check: ({ answer }) =>
+      answer.trim().toUpperCase() === RECOVERY.split("-").slice(-2).join("-"),
+    recovery_use_draft: () => {
+      core.recoveryMade = true;
+    },
+    recovery_skip: () => {
+      core.recoveryMade = false;
+    },
+    recovery_cancel: () => {},
+    finish_create: ({ touchId }) => {
+      core.lastTouchId = touchId;
+      core.phase = "unlocked";
+      return state();
+    },
+    open_existing: ({ storage, password, secretKey, touchId }) => {
+      if (password !== PASSWORD || secretKey !== KEY)
+        return fail("wrong_credentials", "That password and Secret Key do not match this vault.");
+      core.lastOpen = storage;
+      core.lastTouchId = touchId;
+      openWith(storage);
+      return state();
+    },
+    join_start: ({ storage, code }) => {
+      if (code.replace(/-/g, "").length !== 20)
+        return fail("invite", "That code is not complete. It has 20 letters and numbers.");
+      core.joining = storage;
+      return "K7M 2QX";
+    },
+    join_answered: () => true,
+    join_cancel: () => {
+      core.joining = null;
+    },
+    join_finish: ({ password, touchId }) => {
+      if (password !== PASSWORD)
+        return fail("wrong_credentials", "That password is not right. Try again.");
+      core.lastTouchId = touchId;
+      openWith(core.joining);
+      return state();
+    },
+    turn_touch_id_on_after_setup: () => {
+      core.quickUnlock = true;
+      return state();
+    },
+    forget_setup_key: () => {},
+    drive_sign_out: () => {
+      core.sync = { ...core.sync, signedIn: false };
+      return { revoked: true };
     },
     sync_status: () => syncView(),
     icloud_status: () => ({ ...core.icloud }),
@@ -762,7 +844,6 @@
         revoked: false,
       },
     ],
-    suggested_folder: () => "/Users/test/FigLock",
     // The in-app page window: the fake only records which page was asked for.
     open_about_page: ({ pageId }) => {
       (core.aboutPages ??= []).push(pageId);
