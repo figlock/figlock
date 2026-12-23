@@ -147,6 +147,6 @@ class OpenExistingFlowTest : AppFlowTest() {
         waitForText("Choose a password")
         finishCreation(password)
         compose.waitUntil(60_000) { File(temp.root, "new-drive/vault.json").exists() }
-        assertTrue(app.syncSettings.driveEnabled)
+        assertSyncIsOn()
     }
 }

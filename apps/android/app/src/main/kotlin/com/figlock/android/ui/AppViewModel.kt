@@ -1308,7 +1308,10 @@ class AppViewModel(
                 pending = null
                 val chosen = password
                 clearSecrets()
-                if (keepInDrive) sync.enabled = true
+                if (keepInDrive) {
+                    sync.enabled = true
+                    syncEnabled = true
+                }
                 keepInDrive = false
                 openVault(opened, landing = Screen.Recovery)
                 beginOnboardingRecovery(opened, chosen)
