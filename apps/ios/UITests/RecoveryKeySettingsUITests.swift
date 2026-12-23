@@ -49,6 +49,18 @@ final class RecoveryKeySettingsUITests: XCTestCase {
         field.typeText(text)
     }
 
+    /// Closes the share sheet the page opened in, then taps "I saved it, continue" once the sheet has finished
+    /// dismissing and the button is enabled, otherwise the tap lands on the closing sheet (FIG-438).
+    private func closeTheShareSheetAndContinue() {
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 15))
+        close.tap()
+        let saved = app.buttons["I saved it, continue"]
+        let ready = NSPredicate(format: "isHittable == true AND isEnabled == true")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: saved)], timeout: 15), .completed)
+        saved.tap()
+    }
+
     func testTurningTheRecoveryKeyOnChecksTheCodeAndThePasswordThenTurnsItOff() {
         openRecoveryKey()
         XCTAssertTrue(app.staticTexts["Off"].exists)
@@ -58,8 +70,7 @@ final class RecoveryKeySettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Step 1 of 2: save it"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["I saved it, continue"].isEnabled)
         app.buttons["Save the Recovery Key page"].tap()
-        app.buttons["Close"].firstMatch.tap()
-        app.buttons["I saved it, continue"].tap()
+        closeTheShareSheetAndContinue()
 
         // Step 2: a wrong check or a wrong password changes nothing.
         XCTAssertTrue(app.staticTexts["Step 2 of 2: check it"].waitForExistence(timeout: 10))
