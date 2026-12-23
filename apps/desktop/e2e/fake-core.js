@@ -90,6 +90,7 @@
     keyHeld: opts.keyHeld ?? true,
     // Touch ID: whether this Mac has it, and whether it unlocks this vault (FIG-141).
     touchAvailable: opts.touchAvailable ?? false,
+    autofillOn: false,
     quickUnlock: opts.quickUnlock ?? false,
     // This Mac keeps no Secret Key, so the Secret Key is made from what the person types (FIG-134).
     keyNotKept: opts.keyNotKept ?? false,
@@ -200,6 +201,11 @@
     secretKeyProtection: core.keyNotKept || core.keyOptedOut ? null : "keychain",
     secretKeyOptedOut: core.keyOptedOut,
     secretKeyHeld: core.keyHeld,
+    autofill: {
+      available: core.quickUnlock,
+      on: core.autofillOn && core.quickUnlock,
+      published: core.autofillOn && core.quickUnlock,
+    },
     autolockSecs: core.autolockSecs,
     recoveryEnabled: false,
     pendingKit: null,
@@ -338,8 +344,20 @@
     },
     turn_touch_id_off: () => {
       core.quickUnlock = false;
+      core.autofillOn = false;
       return state();
     },
+    turn_autofill_on: () => {
+      if (!core.quickUnlock)
+        return fail("autofill_unavailable", "AutoFill needs Touch ID turned on for FigLock.");
+      core.autofillOn = true;
+      return state();
+    },
+    turn_autofill_off: () => {
+      core.autofillOn = false;
+      return state();
+    },
+    open_autofill_settings: () => null,
     turn_touch_id_on: ({ password, secretKey }) => {
       if (core.keyNotKept && !secretKey)
         return fail(

@@ -14,6 +14,7 @@
   import SettingsPage from "./SettingsPage.svelte";
   import SettingsRow from "./SettingsRow.svelte";
   import SyncSettings from "./SyncSettings.svelte";
+  import AutofillPanel from "./AutofillPanel.svelte";
   import TouchIdPanel from "./TouchIdPanel.svelte";
   import UpdatePanel from "./UpdatePanel.svelte";
   import { syncValue } from "./sync";
@@ -35,6 +36,7 @@
 {#if page === "security"}
   <SettingsPage title="Security">
     <TouchIdPanel {latest} onstate={(s) => (latest = s)} />
+    <AutofillPanel {latest} onstate={(s) => (latest = s)} />
     <CredentialsPanel />
     <SecretKeyPanel {latest} onstate={(s) => (latest = s)} />
     <RecoveryPanel />
