@@ -83,7 +83,7 @@ impl Desk {
         }
         set_wanted(&home, true)?;
         if let Err(e) = self.autofill_publish(true) {
-            let _ = set_wanted(&home, false);
+            self.stop_autofill();
             return Err(CmdError::new("autofill_failed", e));
         }
         self.state()

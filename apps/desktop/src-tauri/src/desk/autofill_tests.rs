@@ -172,3 +172,26 @@ fn autofill_locked_inner() {
     d.lock();
     assert_eq!(code_of(d.turn_autofill_on().unwrap_err()), "locked");
 }
+
+#[test]
+fn a_failed_turn_on_leaves_nothing_in_the_container() {
+    scenario("autofill_failed_inner");
+}
+
+#[test]
+#[ignore = "runs as a child of the test above"]
+fn autofill_failed_inner() {
+    let d = desk();
+    unlocked(&d);
+    pretend_secure_enclave_touch_id_is_on();
+    // The shared keychain cannot be written (a file where its folder should be), as on a build not signed for AutoFill.
+    std::fs::write(test_dir().join("shared-secrets"), b"not a folder").unwrap();
+    assert_eq!(
+        code_of(d.turn_autofill_on().unwrap_err()),
+        "autofill_failed"
+    );
+    let view = d.autofill_view();
+    assert!(!view.on && !view.published);
+    assert!(!test_dir().join("group/vault").exists());
+    assert!(!test_dir().join("group/device").exists());
+}
