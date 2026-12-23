@@ -109,16 +109,7 @@ jobs:
         if: runner.environment != 'self-hosted'
       - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
         if: runner.environment == 'self-hosted'
-        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
-        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
-        run: |
-          keep="$HOME/ci-target"
-          mkdir -p "$keep"
-          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
-            echo "the kept Rust build passed 15 GB, starting over"
-            rm -rf "$keep" && mkdir -p "$keep"
-          fi
-          rm -rf target && ln -s "$keep" target
+        run: scripts/ci-keep-build.sh target rust-target 15
       - name: System libraries for the Tauri desktop app
         if: runner.os == 'Linux'
         # A mirror that does not resolve must fail in minutes, not stall the job for a quarter of an hour.
@@ -227,16 +218,11 @@ jobs:
         if: runner.environment != 'self-hosted'
       - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
         if: runner.environment == 'self-hosted'
-        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
-        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
-        run: |
-          keep="$HOME/ci-target"
-          mkdir -p "$keep"
-          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
-            echo "the kept Rust build passed 15 GB, starting over"
-            rm -rf "$keep" && mkdir -p "$keep"
-          fi
-          rm -rf target && ln -s "$keep" target
+        run: scripts/ci-keep-build.sh target rust-target 15
+      - name: Keep the Xcode build between runs (self-hosted Mac, FIG-439)
+        if: runner.environment == 'self-hosted'
+        # DerivedData for the Shared package, the app and the UI tests. Logs holds this run's result bundles only.
+        run: scripts/ci-keep-build.sh apps/ios/build ios-build 12 Logs
       - name: SwiftLint and swift-format
         run: just ios-lint
       - name: Shared package tests on a simulator (cross-compiles figlock-ffi, generates the Swift bindings)
@@ -272,16 +258,7 @@ jobs:
         if: runner.environment != 'self-hosted'
       - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
         if: runner.environment == 'self-hosted'
-        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
-        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
-        run: |
-          keep="$HOME/ci-target"
-          mkdir -p "$keep"
-          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
-            echo "the kept Rust build passed 15 GB, starting over"
-            rm -rf "$keep" && mkdir -p "$keep"
-          fi
-          rm -rf target && ln -s "$keep" target
+        run: scripts/ci-keep-build.sh target rust-target 15
       - name: Rust targets and cargo-ndk for Android
         run: rustup target add aarch64-linux-android x86_64-linux-android
       - uses: taiki-e/install-action@v2
@@ -318,6 +295,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Instrumented tests on a managed emulator (debug build)
+        # One emulator: two (numManagedDeviceShards=2) next to the iOS UI tests overloaded the 16 GB Mac (load up to
+        # ~900, 10 GB swap) and lost tests (FIG-439).
         run: just android-uitest-managed
       - name: Smoke test of the R8 release build on a managed emulator
         run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api33ReleaseAndroidTest
