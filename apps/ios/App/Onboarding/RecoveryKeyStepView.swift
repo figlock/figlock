@@ -22,11 +22,11 @@ struct RecoveryKeyStepView: View {
 
     @ViewBuilder private var choose: some View {
         ErrorNotice(model: model)
-        Busy(label: "Creating vault", busy: model.busy)
         Button("Create Recovery Key") { model.beginRecoveryKey() }
             .buttonStyle(PrimaryActionStyle()).disabled(model.busy)
-        Button("Skip for now") { Task { await model.finishCreation(withRecoveryKey: false) } }
-            .buttonStyle(SecondaryActionStyle()).disabled(model.busy)
+        BusyButton("Skip for now", busyTitle: "Creating vault", busy: model.busy, style: SecondaryActionStyle()) {
+            Task { await model.finishCreation(withRecoveryKey: false) }
+        }
         Text("You can turn it on later in Settings.")
             .font(FLFont.ui(FLText.sm, relativeTo: .footnote)).foregroundStyle(FLColor.textTertiary)
     }
@@ -70,9 +70,10 @@ struct RecoveryKeyStepView: View {
                 .font(FLFont.mono(FLText.md))
         }
         ErrorNotice(model: model)
-        Busy(label: "Creating vault", busy: model.busy)
-        Button("Create vault") { Task { await model.finishCreation(withRecoveryKey: true) } }
-            .buttonStyle(PrimaryActionStyle()).disabled(model.recoveryVerification.count < 8 || model.busy)
+        BusyButton("Create vault", busyTitle: "Creating vault", busy: model.busy) {
+            Task { await model.finishCreation(withRecoveryKey: true) }
+        }
+        .disabled(model.recoveryVerification.count < 8)
         Button("Show the code again") { model.recoveryStage = .show }
             .buttonStyle(SecondaryActionStyle()).disabled(model.busy)
         Button("Skip for now") { Task { await model.finishCreation(withRecoveryKey: false) } }
