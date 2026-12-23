@@ -1,7 +1,8 @@
 import Foundation
 import LocalAuthentication
+
 #if canImport(UIKit)
-import UIKit
+    import UIKit
 #endif
 
 /// Which biometric the device has, so every sentence, button and icon names the right one: Face ID on an iPhone or
@@ -78,12 +79,12 @@ public enum DeviceNoun {
 
     public static var current: String {
         #if canImport(UIKit)
-        switch UIDevice.current.model {
-        case let model where model.hasPrefix("iPad"): "iPad"
-        default: "iPhone"
-        }
+            switch UIDevice.current.model {
+            case let model where model.hasPrefix("iPad"): "iPad"
+            default: "iPhone"
+            }
         #else
-        "Mac"
+            "Mac"
         #endif
     }
 }

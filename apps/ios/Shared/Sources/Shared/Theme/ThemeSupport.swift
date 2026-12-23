@@ -1,9 +1,9 @@
 import SwiftUI
 
 #if canImport(UIKit)
-import UIKit
+    import UIKit
 #else
-import AppKit
+    import AppKit
 #endif
 
 /// An sRGB color with 8 bit channels, as written in `design/tokens.css`.
@@ -21,31 +21,31 @@ public struct FLRGBA: Equatable, Sendable {
     }
 
     #if canImport(UIKit)
-    var uiColor: UIColor {
-        UIColor(
-            red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: CGFloat(alpha))
-    }
+        var uiColor: UIColor {
+            UIColor(
+                red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: CGFloat(alpha))
+        }
     #else
-    var nsColor: NSColor {
-        NSColor(
-            srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255,
-            alpha: CGFloat(alpha))
-    }
+        var nsColor: NSColor {
+            NSColor(
+                srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255,
+                alpha: CGFloat(alpha))
+        }
     #endif
 }
 
 /// A color that follows the system appearance: `light` in light mode, `dark` in dark mode.
 public func flDynamicColor(light: FLRGBA, dark: FLRGBA) -> Color {
     #if canImport(UIKit)
-    Color(
-        uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark ? dark.uiColor : light.uiColor
-        })
+        Color(
+            uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark ? dark.uiColor : light.uiColor
+            })
     #else
-    Color(
-        nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark.nsColor : light.nsColor
-        })
+        Color(
+            nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark.nsColor : light.nsColor
+            })
     #endif
 }
 
@@ -110,12 +110,12 @@ public enum FLMotion {
 }
 
 #if canImport(UIKit)
-public typealias FLTextStyle = UIFont.TextStyle
+    public typealias FLTextStyle = UIFont.TextStyle
 #else
-/// The text styles of `UIFont.TextStyle`, so token fonts read the same on a Mac, where they do not scale.
-public enum FLTextStyle: Sendable {
-    case largeTitle, title1, title2, title3, headline, subheadline, body, callout, footnote, caption1, caption2
-}
+    /// The text styles of `UIFont.TextStyle`, so token fonts read the same on a Mac, where they do not scale.
+    public enum FLTextStyle: Sendable {
+        case largeTitle, title1, title2, title3, headline, subheadline, body, callout, footnote, caption1, caption2
+    }
 #endif
 
 /// A font at a token size that scales with Dynamic Type. It is resolved against the environment's
@@ -130,11 +130,11 @@ public struct FLFontSpec: Equatable, Sendable {
     /// The point size at `dynamicTypeSize`, scaled like `style`. A Mac has no Dynamic Type, so it keeps the token size.
     public func scaledSize(for dynamicTypeSize: DynamicTypeSize) -> CGFloat {
         #if canImport(UIKit)
-        UIFontMetrics(forTextStyle: style).scaledValue(
-            for: size,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.contentSizeCategory))
+            UIFontMetrics(forTextStyle: style).scaledValue(
+                for: size,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.contentSizeCategory))
         #else
-        size
+            size
         #endif
     }
 
@@ -145,26 +145,26 @@ public struct FLFontSpec: Equatable, Sendable {
 }
 
 #if canImport(UIKit)
-extension DynamicTypeSize {
-    /// The UIKit category with the same step, so `UIFontMetrics` can scale for it.
-    var contentSizeCategory: UIContentSizeCategory {
-        switch self {
-        case .xSmall: .extraSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .extraLarge
-        case .xxLarge: .extraExtraLarge
-        case .xxxLarge: .extraExtraExtraLarge
-        case .accessibility1: .accessibilityMedium
-        case .accessibility2: .accessibilityLarge
-        case .accessibility3: .accessibilityExtraLarge
-        case .accessibility4: .accessibilityExtraExtraLarge
-        case .accessibility5: .accessibilityExtraExtraExtraLarge
-        @unknown default: .large
+    extension DynamicTypeSize {
+        /// The UIKit category with the same step, so `UIFontMetrics` can scale for it.
+        var contentSizeCategory: UIContentSizeCategory {
+            switch self {
+            case .xSmall: .extraSmall
+            case .small: .small
+            case .medium: .medium
+            case .large: .large
+            case .xLarge: .extraLarge
+            case .xxLarge: .extraExtraLarge
+            case .xxxLarge: .extraExtraExtraLarge
+            case .accessibility1: .accessibilityMedium
+            case .accessibility2: .accessibilityLarge
+            case .accessibility3: .accessibilityExtraLarge
+            case .accessibility4: .accessibilityExtraExtraLarge
+            case .accessibility5: .accessibilityExtraExtraExtraLarge
+            @unknown default: .large
+            }
         }
     }
-}
 #endif
 
 /// Fonts: SF Pro for the UI and SF Mono for secrets, scaled with the person's Dynamic Type setting. Pass the
