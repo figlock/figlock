@@ -46,6 +46,7 @@
     view = "welcome";
     reading = false;
     locked = "";
+    fresh = false;
   };
   /** Into the vault from onboarding. */
   const enterNew = (s: VaultState) => {

@@ -158,3 +158,24 @@ fn setup_key_inner() {
     d.unlock(&pw, Some(&key)).unwrap();
     assert!(d.inner().setup_auk.is_none());
 }
+
+#[test]
+fn closing_the_setup_prompt_drops_the_key_for_touch_id() {
+    scenario("forget_setup_key_inner");
+}
+
+#[test]
+#[ignore = "runs as a child of the test above"]
+fn forget_setup_key_inner() {
+    let d = desk();
+    create_in(&d, test_dir().join("vault").to_str().unwrap(), &password());
+    assert!(d.inner().setup_auk.is_some());
+
+    // "Not now" closes the prompt; Touch ID then needs the password in Settings.
+    d.forget_setup_key();
+    assert!(d.inner().setup_auk.is_none());
+    assert_eq!(
+        code_of(d.turn_touch_id_on_after_setup().unwrap_err()),
+        "setup_over"
+    );
+}

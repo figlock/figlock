@@ -192,7 +192,7 @@ struct Inner {
     held_key: Option<SecretKey>,
     /// The Account Unlock Key of a vault this Mac was just set up with (create, open, join, recovery), kept in
     /// memory so the "Finish setting up this Mac" prompt can turn on Touch ID without asking for the password
-    /// again (FIG-434). Dropped once Touch ID is on, or with the session.
+    /// again (FIG-434). Dropped once that prompt uses it or closes, or with the session.
     setup_auk: Option<Key>,
     /// List rows and the search index of the unlocked vault; rebuilt after any change.
     cache: Option<items::Cache>,

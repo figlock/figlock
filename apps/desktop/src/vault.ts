@@ -219,9 +219,11 @@ export const turnTouchIdOff = () => invoke<VaultState>("turn_touch_id_off");
 /** Unlock with Touch ID from now on. The password confirms; the Secret Key only when none is on hand. */
 export const turnTouchIdOn = (password: string, secretKey: string) =>
   invoke<VaultState>("turn_touch_id_on", { password, secretKey });
-/** Turn AutoFill on: the copy the extension reads is made now. */
 /** Touch ID from the prompt right after setup, with no password asked again (FIG-434). */
 export const turnTouchIdOnAfterSetup = () => invoke<VaultState>("turn_touch_id_on_after_setup");
+/** The setup prompt closed: drop the key it kept for Touch ID. */
+export const forgetSetupKey = () => invoke<void>("forget_setup_key");
+/** Turn AutoFill on: the copy the extension reads is made now. */
 export const turnAutofillOn = () => invoke<VaultState>("turn_autofill_on");
 /** Turn AutoFill off and remove what it shared. */
 export const turnAutofillOff = () => invoke<VaultState>("turn_autofill_off");

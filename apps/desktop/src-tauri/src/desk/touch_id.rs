@@ -52,7 +52,8 @@ impl Desk {
     }
 
     /// Touch ID from the prompt right after setup, with the key the setup already derived (FIG-434). The key is
-    /// used once: it is dropped whether or not Touch ID turned on, so it never outlives the prompt.
+    /// used once: it is dropped whether or not Touch ID turned on. Closing the prompt drops it too
+    /// ([`Desk::forget_setup_key`]), and so does a lock.
     pub fn turn_touch_id_on_after_setup(&self) -> CmdRes<VaultState> {
         if self.inner().session.is_none() {
             return Err(locked());
@@ -71,5 +72,10 @@ impl Desk {
             .ok_or_else(|| CmdError::new("setup_over", "Turn on Touch ID in Settings."))?;
         q.enable(&peek_vault_id()?, &auk)?;
         self.state()
+    }
+
+    /// The "Finish setting up this Mac" prompt closed: drop the key it kept for Touch ID (FIG-434).
+    pub fn forget_setup_key(&self) {
+        self.inner().setup_auk = None;
     }
 }

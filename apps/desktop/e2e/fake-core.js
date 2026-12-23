@@ -573,6 +573,7 @@
       core.quickUnlock = true;
       return state();
     },
+    forget_setup_key: () => {},
     drive_sign_out: () => {
       core.sync = { ...core.sync, signedIn: false };
       return { revoked: true };

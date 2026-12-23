@@ -26,12 +26,20 @@ const core = vi.hoisted(() => ({
   joinFinish: vi.fn(),
   joinCancel: vi.fn(),
   turnTouchIdOnAfterSetup: vi.fn(),
+  forgetSetupKey: vi.fn(),
+  unlock: vi.fn(),
   turnAutofillOn: vi.fn(),
   openAutofillSettings: vi.fn(),
 }));
 
+/** The app core's auto-lock event, fired by a test. */
+const autoLock = vi.hoisted(() => ({ fire: () => {} }));
+
 vi.mock("./vault", () => ({
-  onAutoLock: () => Promise.resolve(() => {}),
+  onAutoLock: (handler: () => void) => {
+    autoLock.fire = handler;
+    return Promise.resolve(() => {});
+  },
   activity: () => Promise.resolve(),
   lock: () => Promise.resolve(),
   errorOf: (e: unknown) => e,
@@ -90,11 +98,23 @@ beforeEach(() => {
   core.openExisting.mockResolvedValue(UNLOCKED);
   core.joinCancel.mockResolvedValue(undefined);
   core.cancelCreate.mockResolvedValue(undefined);
+  core.forgetSetupKey.mockResolvedValue(undefined);
 });
 
 async function pasteKey(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByLabelText("Secret Key group 1 of 8"));
   await user.paste(KEY);
+}
+
+/** Open a vault from a folder on this Mac, all the way into it. */
+async function openFromFolder(user: ReturnType<typeof userEvent.setup>) {
+  core.chooseFolder.mockResolvedValue("/Users/test/Vault");
+  await user.click(screen.getByRole("button", { name: "Open from a folder on this Mac" }));
+  await screen.findByText("Found a vault in that folder");
+  await pasteKey(user);
+  await user.type(screen.getByLabelText("Password"), PW);
+  await user.click(screen.getByRole("button", { name: "Open vault" }));
+  await waitFor(() => expect(core.openExisting).toHaveBeenCalledTimes(1));
 }
 
 async function toOpen() {
@@ -220,13 +240,38 @@ test("after setup the vault offers Touch ID and AutoFill once, with no password 
 });
 
 test("the prompt is not shown when Touch ID and AutoFill are already on", async () => {
-  core.finishCreate.mockResolvedValue({
+  core.openExisting.mockResolvedValue({
     ...UNLOCKED,
     quickUnlock: true,
     autofill: { available: true, on: true, published: true },
   });
-  core.vaultState.mockResolvedValue({ ...UNLOCKED, quickUnlock: true });
-  render(App);
+  const user = await toOpen();
+  await openFromFolder(user);
+  expect(await screen.findByRole("button", { name: "Settings" })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Not now drops the key kept for Touch ID", async () => {
+  const user = await toOpen();
+  await openFromFolder(user);
+  const dialog = await screen.findByRole("dialog", { name: "Finish setting up this Mac" });
+  await user.click(within(dialog).getByRole("button", { name: "Not now" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(core.forgetSetupKey).toHaveBeenCalledTimes(1);
+  expect(core.turnTouchIdOnAfterSetup).not.toHaveBeenCalled();
+});
+
+test("after a lock, an ordinary unlock does not bring the prompt back", async () => {
+  const user = await toOpen();
+  await openFromFolder(user);
+  await screen.findByRole("dialog", { name: "Finish setting up this Mac" });
+
+  // The vault locks by itself while the prompt is still open.
+  core.vaultState.mockResolvedValue({ ...UNLOCKED, phase: "locked", secretKeyKept: true });
+  autoLock.fire();
+  await user.type(await screen.findByLabelText("Password"), PW);
+  core.unlock.mockResolvedValue(UNLOCKED);
+  await user.click(screen.getByRole("button", { name: "Unlock" }));
   expect(await screen.findByRole("button", { name: "Settings" })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });

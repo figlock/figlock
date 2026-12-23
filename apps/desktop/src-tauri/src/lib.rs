@@ -61,6 +61,12 @@ async fn turn_touch_id_on_after_setup(desk: State<'_, Desk>) -> CmdRes<VaultStat
     desk.turn_touch_id_on_after_setup()
 }
 
+/// The "Finish setting up this Mac" prompt closed: drop the key it kept for Touch ID (FIG-434).
+#[tauri::command]
+fn forget_setup_key(desk: State<'_, Desk>) {
+    desk.forget_setup_key();
+}
+
 /// The native folder picker; `None` when the person cancels.
 #[tauri::command]
 async fn choose_folder(app: AppHandle) -> Option<String> {
@@ -1147,6 +1153,7 @@ pub fn run() {
             find_vault,
             copy_new_secret_key,
             turn_touch_id_on_after_setup,
+            forget_setup_key,
             choose_folder,
             create_vault,
             save_emergency_kit,

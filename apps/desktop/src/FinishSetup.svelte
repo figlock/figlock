@@ -3,6 +3,7 @@
 
   import {
     errorOf,
+    forgetSetupKey,
     openAutofillSettings,
     turnAutofillOn,
     turnTouchIdOnAfterSetup,
@@ -11,7 +12,7 @@
 
   /**
    * Shown once, right after onboarding (FIG-434): turn on Touch ID and AutoFill without a trip to Settings. Each
-   * row is there only while it is off. Touch ID uses the key the setup still holds, so no password is asked.
+   * row is there only while it is off. Touch ID uses the key the setup still holds, so no password is asked; closing the prompt drops that key.
    */
   type Props = { vault: VaultState; onstate: (s: VaultState) => void; ondone: () => void };
   let { vault, onstate, ondone }: Props = $props();
@@ -62,6 +63,7 @@
   }
 
   function close() {
+    forgetSetupKey().catch(() => {});
     dialog?.close();
     ondone();
   }
