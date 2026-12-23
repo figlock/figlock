@@ -6,7 +6,7 @@ import PackageDescription
 // `just ios-xcframework` and are not committed, so they always match the Rust core they were built from.
 let package = Package(
     name: "Shared",
-    platforms: [.iOS(.v18)],
+    platforms: [.iOS(.v18), .macOS(.v14)],
     products: [
         .library(name: "Shared", targets: ["Shared"])
     ],

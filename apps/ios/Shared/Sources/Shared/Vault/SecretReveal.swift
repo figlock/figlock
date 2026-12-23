@@ -19,6 +19,7 @@ public struct DeviceAuthenticator: Authenticating {
     }
 }
 
+#if canImport(UIKit)
 /// Showing secrets of one item: masked by default, shown for 10 seconds when the person taps the eye, then masked
 /// again (`DESIGN.md` 8). The vault is already unlocked, so the eye asks for nothing (FIG-340); only a recorded,
 /// mirrored or externally displayed screen refuses it. Only this type asks the session for a secret value, and
@@ -110,3 +111,4 @@ public final class SecretReveal {
         try? session.revealField(itemId: itemId, field: field)
     }
 }
+#endif

@@ -1,5 +1,10 @@
 import SwiftUI
+
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// An sRGB color with 8 bit channels, as written in `design/tokens.css`.
 public struct FLRGBA: Equatable, Sendable {
@@ -15,18 +20,33 @@ public struct FLRGBA: Equatable, Sendable {
         self.alpha = alpha
     }
 
+    #if canImport(UIKit)
     var uiColor: UIColor {
         UIColor(
             red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: CGFloat(alpha))
     }
+    #else
+    var nsColor: NSColor {
+        NSColor(
+            srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255,
+            alpha: CGFloat(alpha))
+    }
+    #endif
 }
 
 /// A color that follows the system appearance: `light` in light mode, `dark` in dark mode.
 public func flDynamicColor(light: FLRGBA, dark: FLRGBA) -> Color {
+    #if canImport(UIKit)
     Color(
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark ? dark.uiColor : light.uiColor
         })
+    #else
+    Color(
+        nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark.nsColor : light.nsColor
+        })
+    #endif
 }
 
 /// A shadow token: offset and blur in points, with a color for each appearance.
@@ -89,6 +109,15 @@ public enum FLMotion {
     }
 }
 
+#if canImport(UIKit)
+public typealias FLTextStyle = UIFont.TextStyle
+#else
+/// The text styles of `UIFont.TextStyle`, so token fonts read the same on a Mac, where they do not scale.
+public enum FLTextStyle: Sendable {
+    case largeTitle, title1, title2, title3, headline, subheadline, body, callout, footnote, caption1, caption2
+}
+#endif
+
 /// A font at a token size that scales with Dynamic Type. It is resolved against the environment's
 /// `dynamicTypeSize` when applied with `View.font(_:)`, so text follows a text size change made while the app
 /// is open (a plain `Font.system(size:)` keeps the size it had when the view body ran).
@@ -96,13 +125,17 @@ public struct FLFontSpec: Equatable, Sendable {
     public let size: CGFloat
     public let weight: Font.Weight
     public let design: Font.Design
-    public let style: UIFont.TextStyle
+    public let style: FLTextStyle
 
-    /// The point size at `dynamicTypeSize`, scaled like `style`.
+    /// The point size at `dynamicTypeSize`, scaled like `style`. A Mac has no Dynamic Type, so it keeps the token size.
     public func scaledSize(for dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        #if canImport(UIKit)
         UIFontMetrics(forTextStyle: style).scaledValue(
             for: size,
             compatibleWith: UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.contentSizeCategory))
+        #else
+        size
+        #endif
     }
 
     /// The font at `dynamicTypeSize`.
@@ -111,6 +144,7 @@ public struct FLFontSpec: Equatable, Sendable {
     }
 }
 
+#if canImport(UIKit)
 extension DynamicTypeSize {
     /// The UIKit category with the same step, so `UIFontMetrics` can scale for it.
     var contentSizeCategory: UIContentSizeCategory {
@@ -131,20 +165,21 @@ extension DynamicTypeSize {
         }
     }
 }
+#endif
 
 /// Fonts: SF Pro for the UI and SF Mono for secrets, scaled with the person's Dynamic Type setting. Pass the
 /// result to `.font(_:)`.
 public enum FLFont {
     /// The UI font at a token size, scaled like `style` so it follows Dynamic Type.
     public static func ui(
-        _ size: CGFloat, weight: Font.Weight = FLWeight.regular, relativeTo style: UIFont.TextStyle = .body
+        _ size: CGFloat, weight: Font.Weight = FLWeight.regular, relativeTo style: FLTextStyle = .body
     ) -> FLFontSpec {
         FLFontSpec(size: size, weight: weight, design: .default, style: style)
     }
 
     /// The monospaced font for secrets, tokens and codes, scaled like `style`.
     public static func mono(
-        _ size: CGFloat, weight: Font.Weight = FLWeight.regular, relativeTo style: UIFont.TextStyle = .body
+        _ size: CGFloat, weight: Font.Weight = FLWeight.regular, relativeTo style: FLTextStyle = .body
     ) -> FLFontSpec {
         FLFontSpec(size: size, weight: weight, design: .monospaced, style: style)
     }

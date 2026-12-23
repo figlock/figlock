@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import Observation
 import UIKit
@@ -74,3 +75,4 @@ public final class ClipboardCopier {
         copiedKey = nil
     }
 }
+#endif

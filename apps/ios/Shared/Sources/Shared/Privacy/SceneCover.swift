@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 
 /// What one window shows over its content (ADR-0048 decision 4 and 5): the app switcher and the Stage Manager
@@ -28,3 +29,4 @@ public enum SceneCover: Equatable, Sendable {
         }
     }
 }
+#endif

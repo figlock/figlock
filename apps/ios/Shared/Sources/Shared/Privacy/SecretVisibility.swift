@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import UIKit
 
@@ -57,3 +58,4 @@ public final class SecretVisibility {
         hideAll()
     }
 }
+#endif

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-compile figlock-ffi for iPhone (device and simulator), generate the Swift bindings from the built
+# Cross-compile figlock-ffi for iPhone (device and simulator) and Apple silicon Macs, generate the Swift bindings from the built
 # library, and package the static libraries as Shared/Frameworks/FigLockFFI.xcframework. Nothing generated is
 # committed (see apps/ios/.gitignore). Run from anywhere: `just ios-xcframework`.
 set -euo pipefail
@@ -8,9 +8,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 shared="$root/apps/ios/Shared"
 profile="${PROFILE:-release}"
 out="$root/target/ios-xcframework"
-targets=(aarch64-apple-ios aarch64-apple-ios-sim)
+targets=(aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin)
 # Keep the deployment target in step with project.yml.
 export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-18.0}"
+# The Mac AutoFill extension (ADR-0057) uses the same package; keep this in step with apps/desktop/autofill/project.yml.
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
 
 cd "$root"
 flags=()

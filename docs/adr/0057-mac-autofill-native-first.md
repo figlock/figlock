@@ -71,6 +71,38 @@ Read from the repo and Apple's documentation; nothing here was built yet.
    (`Autofill/ServiceMatch.swift`, `CredentialIdentities.swift`, `Unlock/*`). The extension should share it
    through that Swift package rather than copy it.
 
+## Vault wiring design (FIG-429, 2026-12-23)
+
+What the extension needs to open the vault, read from `AutofillAccess` (iOS) and the Rust unlock path:
+
+- the vault folder (`vault.json`, `devices/`, `log/`), read-only;
+- the quick unlock blobs: `quick-unlock.qk` (the opaque Secure Enclave key blob) and `quick-unlock.blob` (the Account
+  Unlock Key wrapped to it). The Mac files have the iOS layout already, and the CLI and the desktop app already share
+  them across two differently signed processes, so a third process of the same team can use them;
+- the device keys. `open_quick_unlock` binds the blob to the device id and `unlock_vault_with_key` takes the device
+  keys (they carry the revoked-device check), so throwaway keys would skip that check. The extension needs the real
+  ones.
+
+It does not need the Secret Key or the password, so finding 3's open question narrows to the device keys.
+
+1. **The app publishes, the extension only reads.** After an unlock or a sync the desktop app copies the three items
+   above into the App Group container `8MA98VD2G2.com.figlock.shared`: `vault/`, `device/`, `qk` and `blob` files.
+   The extension opens that container read-only. Nothing in it is plain text except what is already ciphertext; the
+   device keys are the one secret.
+2. **Device keys in a shared keychain group.** The device keys go into the data protection keychain under the access
+   group `8MA98VD2G2.com.figlock.shared`, as iOS does (`KeychainSecretStore(accessGroup:)`), not into a file. Both
+   profiles grant `8MA98VD2G2.*`. The CLI keeps using the login keychain; the app is the only writer of the shared
+   copy, so the CLI needs no profile.
+3. **Swift side.** `apps/ios/Shared` builds for macOS 14 (done: the xcframework has a macOS slice, UIKit-only files are
+   gated). The extension reuses `LocalVault`, `SecretKeyKeeper`, `QuickUnlock`, `AutofillAccess`, `ServiceMatch` and
+   `VaultLog`; the one new piece is a chip over the Mac key blob (`CryptoKit` `dataRepresentation`, as
+   `figlock-biometric/swift/enclave.swift`), where iOS keeps a permanent keychain key.
+4. **Slices.** (a) Shared for macOS (this PR); (b) the extension with that chip, reading a vault from the container
+   (a test publisher in the spike host fills it, so Touch ID, the list and the fill run end to end); (c) the desktop
+   app's publisher and the shared keychain write (Rust plus a Swift shim); (d) `ASCredentialIdentityStore` so Safari
+   suggests logins by site; (e) packaging in `bundle.macOS.files`, signing in `sign-macos-app.sh`, the release
+   workflow secrets; (f) the 10,000 login memory measurement.
+
 ## Open questions, still to settle before code
 
 - Does a notarized Developer ID build with both profiles embedded load the extension on a clean Mac (finding 1)?

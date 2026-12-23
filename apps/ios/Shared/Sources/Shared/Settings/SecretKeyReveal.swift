@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import Observation
 
@@ -131,3 +132,4 @@ public final class SecretKeyReveal {
         kitFile = nil
     }
 }
+#endif

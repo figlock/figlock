@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import Observation
 import UIKit
@@ -96,3 +97,4 @@ public final class ScreenExposureMonitor: ExposureProviding {
         if now != exposure { exposure = now }
     }
 }
+#endif

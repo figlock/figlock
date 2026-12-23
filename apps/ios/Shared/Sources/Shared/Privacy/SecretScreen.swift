@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 
@@ -136,3 +137,4 @@ public struct PrivacyCover: View {
         }
     }
 }
+#endif
