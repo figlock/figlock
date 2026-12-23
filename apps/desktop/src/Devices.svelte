@@ -18,6 +18,8 @@
   /** The session holds the key and the device does not keep one, so nothing prompts (ADR-0030). */
   let keyHeld = $state(false);
   let adding = $state(false);
+  /** The vault removed this Mac: it cannot add a device, and sync is not there to ask for. */
+  const removed = $derived(w.sync.view?.removed === true);
 
   /** "This Mac" has no date worth showing; the others say when the vault recorded them. */
   function addedOn(d: Device): string {
@@ -128,8 +130,15 @@
       encrypted.
     </p>
     <div class="w-full max-w-72">
-      <Button block variant="primary" onclick={() => void startAdd()}>Add device</Button>
+      <Button block variant="primary" disabled={removed} onclick={() => void startAdd()}
+        >Add device</Button
+      >
     </div>
+    {#if removed}
+      <p class="text-sm text-text-secondary" data-testid="devices-add-removed">
+        This Mac was removed from the vault, so it cannot add devices.
+      </p>
+    {/if}
   </div>
 
   {#if error}<Alert>{error}</Alert>{/if}

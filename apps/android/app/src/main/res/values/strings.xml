@@ -341,6 +341,7 @@
     <string name="devices_revoke_failed">FigLock could not revoke the device. Nothing was changed.</string>
     <string name="devices_add_intro">You can add other devices to your vault. Each one is approved here and keeps the vault encrypted.</string>
     <string name="devices_add">Add device</string>
+    <string name="devices_add_removed_hint">This phone was removed from the vault, so it cannot add devices.</string>
     <string name="devices_add_needs_sync_hint">Turn on Sync in Settings first. The new device finds your vault in Google Drive.</string>
     <string name="devices_add_title">Add a device</string>
     <string name="devices_add_close">Close</string>

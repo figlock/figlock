@@ -64,11 +64,13 @@ import kotlinx.coroutines.launch
 
 /**
  * The top of Settings > Devices: what adding a device means, and the button that starts it. The new device finds the
- * vault in Google Drive, so the button is off, with the reason under it, while sync is off ([canAdd] false).
+ * vault in Google Drive, so the button is off, with the reason under it, while sync is off ([canAdd] false). A phone the
+ * vault removed ([removed]) cannot add anyone, and says so rather than asking for sync it cannot turn on.
  */
 @Composable
 fun AddDeviceBanner(
     canAdd: Boolean,
+    removed: Boolean,
     onAdd: () -> Unit,
 ) {
     GroupCard {
@@ -86,7 +88,9 @@ fun AddDeviceBanner(
             PrimaryButton(stringResource(R.string.devices_add), onAdd, enabled = canAdd)
             if (!canAdd) {
                 Text(
-                    stringResource(R.string.devices_add_needs_sync_hint),
+                    stringResource(
+                        if (removed) R.string.devices_add_removed_hint else R.string.devices_add_needs_sync_hint,
+                    ),
                     style = flText(FLText.sm, color = FigLock.colors.textSecondary),
                     textAlign = TextAlign.Center,
                 )
