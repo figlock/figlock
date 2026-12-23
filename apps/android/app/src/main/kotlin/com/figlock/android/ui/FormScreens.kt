@@ -215,6 +215,12 @@ fun ItemFormScreen(
                         )
                     }
                 }
+                // Next to Save, not at the end of the form: a refused save must be seen without scrolling.
+                model.saveFailure?.let {
+                    Box(
+                        Modifier.padding(horizontal = FLSpace.s4),
+                    ) { ErrorText(stringResource(failureRes(it))) }
+                }
                 Column(
                     modifier =
                         Modifier
@@ -388,7 +394,6 @@ fun ItemFormScreen(
                                 it,
                             )
                         }?.let { ErrorText(stringResource(problemRes(it))) }
-                    model.saveFailure?.let { ErrorText(stringResource(failureRes(it))) }
                     if (model.saving) BusyRow(stringResource(R.string.form_saving))
                 }
             }
