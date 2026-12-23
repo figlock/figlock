@@ -28,4 +28,12 @@ public enum FigLockCore {
         let out = FigLockFFI.formatKeyInput(text: text, caret: UInt32(max(0, caret)))
         return (out.text, Int(out.caret))
     }
+
+    /// A pairing code as it should read in the field once `text` is typed, pasted or scanned: a dash after every
+    /// four characters, upper case, at most 20 characters. `caret` counts characters from the start. The Rust core
+    /// owns the rules, so the iPhone formats the code as Android does. This does not check the code.
+    public static func formattedInviteCode(_ text: String, caret: Int) -> (text: String, caret: Int) {
+        let out = FigLockFFI.formatInviteInput(text: text, caret: UInt32(max(0, caret)))
+        return (out.text, Int(out.caret))
+    }
 }

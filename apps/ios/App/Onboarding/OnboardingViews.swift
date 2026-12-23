@@ -79,9 +79,10 @@ struct CreatePasswordView: View {
                 Notice(text: "The passwords don't match.", isError: true)
             }
             ErrorNotice(model: model)
-            Busy(label: "Making your vault", busy: model.busy)
-            Button("Continue") { Task { await model.startCreation() } }
-                .buttonStyle(PrimaryActionStyle()).disabled(!model.canContinuePassword)
+            BusyButton("Continue", busyTitle: "Making your vault", busy: model.busy) {
+                Task { await model.startCreation() }
+            }
+            .disabled(!model.canContinuePassword)
         }
     }
 }
@@ -186,9 +187,9 @@ struct PairCodeView: View {
             SourcePicker(model: model)
             if model.hasRemote {
                 LabeledField(label: "Pairing code", hint: "20 letters and numbers, like ABCD-EFGH-JKMN-PQRS-TVWX.") {
-                    TextField("", text: $model.code)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    KeyInputField("", text: $model.code, format: .inviteCode)
                         .font(FLFont.mono(FLText.md))
+                        .accessibilityIdentifier("pair-code")
                 }
                 Button {
                     scanning = true
@@ -198,9 +199,10 @@ struct PairCodeView: View {
                 .buttonStyle(SecondaryActionStyle()).disabled(model.busy)
                 .accessibilityIdentifier("pair-scan-qr")
                 ErrorNotice(model: model)
-                Busy(label: "Sending the request", busy: model.busy)
-                Button("Continue") { Task { await model.beginPairing() } }
-                    .buttonStyle(PrimaryActionStyle()).disabled(model.code.isEmpty || model.busy)
+                BusyButton("Continue", busyTitle: "Sending the request", busy: model.busy) {
+                    Task { await model.beginPairing() }
+                }
+                .disabled(model.code.isEmpty)
             } else {
                 RemoteChooser(model: model, purpose: "Pairing goes through")
             }
@@ -249,9 +251,10 @@ struct PairApprovedView: View {
             }
             FaceIDToggle(model: model)
             ErrorNotice(model: model)
-            Busy(label: "Opening your vault", busy: model.busy)
-            Button("Open my vault") { Task { await model.finishPairing() } }
-                .buttonStyle(PrimaryActionStyle()).disabled(model.password.isEmpty || model.busy)
+            BusyButton("Open my vault", busyTitle: "Opening your vault", busy: model.busy) {
+                Task { await model.finishPairing() }
+            }
+            .disabled(model.password.isEmpty)
         }
         .navigationBarBackButtonHidden()
     }
@@ -283,10 +286,10 @@ struct DriveOpenView: View {
                 }
                 FaceIDToggle(model: model)
                 ErrorNotice(model: model)
-                Busy(label: "Opening your vault", busy: model.busy)
-                Button("Open vault") { Task { await model.openFromRemote() } }
-                    .buttonStyle(PrimaryActionStyle())
-                    .disabled(model.typedSecretKey.isEmpty || model.password.isEmpty || model.busy)
+                BusyButton("Open vault", busyTitle: "Opening your vault", busy: model.busy) {
+                    Task { await model.openFromRemote() }
+                }
+                .disabled(model.typedSecretKey.isEmpty || model.password.isEmpty)
             } else {
                 ErrorNotice(model: model)
                 Busy(

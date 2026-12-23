@@ -37,3 +37,25 @@ private let key = "FL1-ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789"
 @Test func aRecoveryKeyGetsTheSameTreatment() {
     #expect(FigLockCore.formattedKey("flr1abcde", caret: 9).text == "FLR1-ABCD-E")
 }
+
+// FIG-437: a pairing code gets the same dashes after every four characters as it is typed or pasted.
+private let code = "ABCD-EFGH-JKMN-PQRS-TVWX"
+
+@Test func aPairingCodePastedOrTypedWithoutDashesGetsThem() {
+    let flat = code.replacingOccurrences(of: "-", with: "").lowercased()
+    #expect(FigLockCore.formattedInviteCode(flat, caret: flat.count).text == code)
+    var typed = ""
+    for character in flat {
+        typed.append(character)
+        typed = FigLockCore.formattedInviteCode(typed, caret: typed.count).text
+    }
+    #expect(typed == code)
+    #expect(FigLockCore.formattedInviteCode(code, caret: code.count).text == code)
+    #expect(FigLockCore.formattedInviteCode(code + "YZ", caret: code.count + 2).text == code, "at most 20 characters")
+}
+
+@Test func aPairingCodeEditedInTheMiddleKeepsItsCaret() {
+    let edit = FigLockCore.formattedInviteCode("ABCXD-EFGH", caret: 4)
+    #expect(edit.text == "ABCX-DEFG-H")
+    #expect(edit.caret == 4)
+}

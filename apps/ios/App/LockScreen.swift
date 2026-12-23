@@ -318,8 +318,15 @@ extension View {
 
 /// Dimmed look shared by the action styles. A `ButtonStyle` cannot read the environment in `makeBody`, so the
 /// label is wrapped in a view that reads `\.isEnabled`.
+extension EnvironmentValues {
+    /// True while the button's own action runs. The button stays at full colour (it is working, not unavailable)
+    /// though it takes no taps; `BusyButton` sets it.
+    @Entry var actionBusy = false
+}
+
 private struct ActionBody<Background: View>: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.actionBusy) private var busy
     let configuration: ButtonStyle.Configuration
     let foreground: Color
     let background: Background
@@ -328,11 +335,12 @@ private struct ActionBody<Background: View>: View {
         configuration.label
             .font(FLFont.ui(FLText.md, weight: FLWeight.semibold))
             .foregroundStyle(foreground)
+            .tint(foreground)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: FLSize.controlHeightLg)
             .background(background)
             .clipShape(Capsule())
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled || busy ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }

@@ -104,6 +104,45 @@ struct FaceIDToggle: View {
     }
 }
 
+/// An action button that shows its own progress: while `busy` the title gives way to a spinner and `busyTitle`
+/// inside the button, which takes no taps until the work ends. Disable it for other reasons with `.disabled`.
+struct BusyButton<Style: ButtonStyle>: View {
+    let title: String
+    let busyTitle: String
+    let busy: Bool
+    let style: Style
+    let action: () -> Void
+
+    init(
+        _ title: String, busyTitle: String, busy: Bool, style: Style = PrimaryActionStyle(),
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.busyTitle = busyTitle
+        self.busy = busy
+        self.style = style
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            if busy {
+                HStack(spacing: FLSpace.s2) {
+                    ProgressView()
+                    Text(busyTitle)
+                }
+            } else {
+                Text(title)
+            }
+        }
+        .buttonStyle(style)
+        .disabled(busy)
+        .environment(\.actionBusy, busy)
+        .accessibilityLabel(busy ? busyTitle : title)
+    }
+}
+
+/// Progress that belongs to no button, such as looking for the vault when a screen opens.
 struct Busy: View {
     let label: String
     let busy: Bool

@@ -83,9 +83,10 @@ struct ForgotPasswordView: View {
                     .accessibilityLabel("Recovery Key")
             }
             notice()
-            Busy(label: "Checking the Recovery Key", busy: model.busy)
-            Button("Continue") { Task { await model.findVault() } }
-                .buttonStyle(PrimaryActionStyle()).disabled(model.recoveryKey.isEmpty || model.busy)
+            BusyButton("Continue", busyTitle: "Checking the Recovery Key", busy: model.busy) {
+                Task { await model.findVault() }
+            }
+            .disabled(model.recoveryKey.isEmpty)
             VStack(spacing: FLSpace.s2) {
                 Text("I lost my Recovery Key")
                     .font(FLFont.ui(FLText.base, weight: FLWeight.semibold, relativeTo: .callout))
@@ -126,9 +127,10 @@ struct ForgotPasswordView: View {
                 Notice(text: "The passwords don't match.", isError: true)
             }
             notice()
-            Busy(label: "Making your new Secret Key", busy: model.busy)
-            Button("Continue") { Task { await model.choosePassword() } }
-                .buttonStyle(PrimaryActionStyle()).disabled(!model.canContinuePassword)
+            BusyButton("Continue", busyTitle: "Making your new Secret Key", busy: model.busy) {
+                Task { await model.choosePassword() }
+            }
+            .disabled(!model.canContinuePassword)
         }
     }
 
@@ -171,11 +173,10 @@ struct ForgotPasswordView: View {
                 }
             #endif
             notice()
-            Busy(label: "Changing your vault", busy: model.busy)
-            Button("Change password and Secret Key") {
+            BusyButton("Change password and Secret Key", busyTitle: "Changing your vault", busy: model.busy) {
                 Task { if await model.finish() { dismiss() } }
             }
-            .buttonStyle(PrimaryActionStyle()).disabled(model.verification.count < 8 || model.busy)
+            .disabled(model.verification.count < 8)
         }
         .onChange(of: model.verification) { _, _ in model.clearError() }
     }
