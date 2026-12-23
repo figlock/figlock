@@ -28,6 +28,6 @@
   >
     <Icon name={icon} size={large ? 26 : 22} />
   </span>
-  <span class="mt-auto pt-3 font-semibold {large ? 'text-(length:--text-lg)' : ''}">{title}</span>
+  <span class="pt-3 font-semibold {large ? 'text-(length:--text-lg)' : ''}">{title}</span>
   <span class="text-(length:--text-sm) text-text-secondary">{detail}</span>
 </button>
