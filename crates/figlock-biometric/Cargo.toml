@@ -19,6 +19,7 @@ objc2-local-authentication = { version = "0.3", default-features = false, featur
 block2 = "0.6"
 core-foundation = "0.10"
 core-foundation-sys = "0.8"
+security-framework = { version = "3", features = ["OSX_10_15"] }
 security-framework-sys = "2"
 
 # This crate is the one place that calls into the operating system's UI frameworks, which needs `unsafe`.

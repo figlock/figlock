@@ -138,6 +138,9 @@ pub struct VaultState {
     /// This unlocked session holds the Secret Key it was unlocked with, so steps that rewrap the vault key
     /// need not ask for it again (ADR-0030). Gone when the vault locks; says nothing about a restart.
     pub secret_key_held: bool,
+    /// AutoFill in Safari and other apps (ADR-0057): whether this Mac can offer it, whether it is on and whether the
+    /// extension has its copy.
+    pub autofill: autofill::AutofillView,
     pub autolock_secs: u64,
     /// The vault has a Recovery Key (`vault.json` carries `rk_pub`). Only while unlocked.
     pub recovery_enabled: bool,
@@ -543,6 +546,7 @@ impl Desk {
             secret_key_protection,
             secret_key_opted_out,
             secret_key_held,
+            autofill: self.autofill_view(),
             autolock_secs: self.autolock().as_secs(),
             recovery_enabled,
             pending_kit,
@@ -919,6 +923,8 @@ impl Desk {
         drop(inner);
         self.clear_needs_unlock();
         self.start_broker();
+        // A full unlock here is the moment the AutoFill copy is made current (a no-op when it is off).
+        self.autofill_refresh(true);
     }
 
     /// Drop the unlocked vault. Its keys are zeroed as it drops.
@@ -1065,6 +1071,7 @@ fn folder_path(folder: &str, create: bool) -> CmdRes<PathBuf> {
 
 pub mod agent_requests;
 pub mod agents;
+pub mod autofill;
 pub mod broker_host;
 pub mod cli_tool;
 pub mod credentials;
@@ -1091,6 +1098,8 @@ mod wake;
 mod agent_request_tests;
 #[cfg(test)]
 mod agents_tests;
+#[cfg(test)]
+mod autofill_tests;
 #[cfg(test)]
 mod broker_host_tests;
 #[cfg(test)]

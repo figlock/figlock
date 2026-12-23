@@ -35,6 +35,12 @@ pub(super) fn scenario_in(module: &str, name: &str) {
         .env("FIGLOCK_CLIPBOARD_COPY", dir.path().join("copy.sh"))
         .env("FIGLOCK_CLIPBOARD_PASTE", dir.path().join("paste.sh"))
         .env("FIGLOCK_TEST_DIR", dir.path())
+        // The AutoFill copy and its device keys go to folders, never the real App Group or keychain group.
+        .env("FIGLOCK_AUTOFILL_CONTAINER", dir.path().join("group"))
+        .env(
+            "FIGLOCK_AUTOFILL_SECRETS",
+            dir.path().join("shared-secrets"),
+        )
         // Never the real iCloud Drive: a scenario that wants one makes this folder.
         .env("FIGLOCK_ICLOUD_DIR", dir.path().join("icloud"))
         .output()

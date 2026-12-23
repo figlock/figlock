@@ -21,6 +21,8 @@ impl Desk {
             return Err(locked());
         }
         quick::system()?.forget(&peek_vault_id()?)?;
+        // The AutoFill extension unlocks with the same key, so it goes with it.
+        self.stop_autofill();
         self.state()
     }
 

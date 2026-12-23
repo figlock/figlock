@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 pub mod enclave;
+pub mod identities;
 #[cfg(target_os = "macos")]
 pub mod keychain;
 pub mod power;
