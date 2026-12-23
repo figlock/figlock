@@ -924,7 +924,8 @@ impl Desk {
     fn enter(&self, typed: Typed, touch_id: bool) -> CmdRes<VaultState> {
         let held = typed.copy_secret_key();
         let (session, auk) = Session::open_full(Box::new(typed)).map_err(unlock_error)?;
-        let mut offer = Some(auk);
+        // Kept for the prompt inside the vault only where this Mac can ask for Touch ID at all.
+        let mut offer = quick::system().is_ok_and(|q| q.available()).then_some(auk);
         if touch_id {
             // Touch ID is a convenience: failing to turn it on never undoes the setup.
             if let (Ok(vault), Ok(q), Some(auk)) = (

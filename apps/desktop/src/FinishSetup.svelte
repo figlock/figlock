@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Alert, Button, Icon } from "@figlock/ui";
+  import { onDestroy } from "svelte";
 
   import {
     errorOf,
@@ -62,8 +63,11 @@
     }
   }
 
-  function close() {
+  onDestroy(() => {
     forgetSetupKey().catch(() => {});
+  });
+
+  function close() {
     dialog?.close();
     ondone();
   }

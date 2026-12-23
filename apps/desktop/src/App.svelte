@@ -62,6 +62,7 @@
     openStart = "choose";
     forgotFrom = null;
     fresh = s.touchAvailable && (!s.quickUnlock || !s.autofill?.on);
+    if (!fresh) void forgetSetupKey().catch(() => {});
   };
   const openAt = (start: "choose" | "pair" | "folder") => {
     openStart = start;

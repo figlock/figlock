@@ -249,6 +249,7 @@ test("the prompt is not shown when Touch ID and AutoFill are already on", async 
   await openFromFolder(user);
   expect(await screen.findByRole("button", { name: "Settings" })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(core.forgetSetupKey).toHaveBeenCalledTimes(1);
 });
 
 test("Not now drops the key kept for Touch ID", async () => {
@@ -347,6 +348,28 @@ test("a Drive with no vault is never a dead end", async () => {
   await user.click(screen.getByRole("button", { name: "Use another account" }));
   expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeTruthy();
   expect(core.driveSignOut).toHaveBeenCalled();
+});
+
+test("a sign-out Google could not confirm says how to remove the access", async () => {
+  core.driveStatus.mockResolvedValue({ canSignIn: true, signedIn: true });
+  core.driveSignOut.mockResolvedValue({ revoked: false });
+  const user = await toOpen();
+  await user.click(screen.getByTestId("source-drive"));
+  await screen.findByText("Found your vault in Google Drive");
+  core.driveStatus.mockResolvedValue({ canSignIn: true, signedIn: false });
+  await user.click(screen.getByRole("button", { name: "Use another account" }));
+  expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  expect(screen.getByText(/Google could not be reached/)).toBeTruthy();
+});
+
+test("a sign-out that fails says why on the open screen", async () => {
+  core.driveStatus.mockResolvedValue({ canSignIn: true, signedIn: true });
+  core.driveSignOut.mockRejectedValue({ code: "failed", message: "Could not sign out of Google." });
+  const user = await toOpen();
+  await user.click(screen.getByTestId("source-drive"));
+  await screen.findByText("Found your vault in Google Drive");
+  await user.click(screen.getByRole("button", { name: "Use another account" }));
+  expect(await screen.findByText("Could not sign out of Google.")).toBeTruthy();
 });
 
 test("iCloud Drive opens with no folder to pick, and says when the vault has not arrived", async () => {

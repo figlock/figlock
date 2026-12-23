@@ -146,7 +146,8 @@ fn setup_key_inner() {
     let d = desk();
     let pw = password();
     let key = create_in(&d, test_dir().join("vault").to_str().unwrap(), &pw);
-    assert!(d.inner().setup_auk.is_some());
+    // Kept only where this Mac can ask for Touch ID; a machine without it never holds the key.
+    assert_eq!(d.inner().setup_auk.is_some(), touch_available());
 
     // Locking drops it, and an ordinary unlock never makes one.
     d.lock();
@@ -169,13 +170,20 @@ fn closing_the_setup_prompt_drops_the_key_for_touch_id() {
 fn forget_setup_key_inner() {
     let d = desk();
     create_in(&d, test_dir().join("vault").to_str().unwrap(), &password());
-    assert!(d.inner().setup_auk.is_some());
+    assert_eq!(d.inner().setup_auk.is_some(), touch_available());
 
     // "Not now" closes the prompt; Touch ID then needs the password in Settings.
     d.forget_setup_key();
     assert!(d.inner().setup_auk.is_none());
-    assert_eq!(
-        code_of(d.turn_touch_id_on_after_setup().unwrap_err()),
-        "setup_over"
-    );
+    let refused = code_of(d.turn_touch_id_on_after_setup().unwrap_err());
+    if touch_available() {
+        assert_eq!(refused, "setup_over");
+    } else {
+        assert_eq!(refused, "touch_unavailable");
+    }
+}
+
+/// Whether this machine can show the Touch ID or device password prompt at all.
+fn touch_available() -> bool {
+    quick::system().is_ok_and(|q| q.available())
 }

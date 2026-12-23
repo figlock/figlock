@@ -81,6 +81,7 @@
       : "FigLock keeps the encrypted vault in its own hidden folder. It can't see anything else in your Drive."}
   >
     {#if storage.drive?.signedIn}
+      {#if storage.signInError}<div class="mb-4"><Alert>{storage.signInError}</Alert></div>{/if}
       <VaultForm
         storage={DRIVE}
         foundTitle="Found your vault in Google Drive"

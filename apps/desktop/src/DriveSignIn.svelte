@@ -23,6 +23,12 @@
   {:else}
     <Button variant="primary" block onclick={() => storage.signIn()}>Continue with Google</Button>
   {/if}
+  {#if storage.notRevoked}
+    <Alert tone="warning">
+      Signed out on this Mac, but Google could not be reached. To be sure FigLock has no access,
+      remove it under Google Account, Security, Third-party access.
+    </Alert>
+  {/if}
   {#if storage.signInError}<Alert>{storage.signInError}</Alert>{/if}
   <div class="flex gap-2">
     {#if storage.signingIn}
