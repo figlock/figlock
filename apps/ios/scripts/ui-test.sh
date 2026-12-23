@@ -18,11 +18,16 @@ retry=build/Logs/Test/ui-tests-retry.xcresult
 rm -rf "$first" "$retry"
 mkdir -p build/Logs/Test
 
+# Simulator clones that run the tests side by side (FIG-439). FIGLOCK_UI_TEST_WORKERS=1 runs them one at a time.
+workers=${FIGLOCK_UI_TEST_WORKERS:-2}
+
 run() {
   local action=$1 bundle=$2
   shift 2
   xcodebuild "$action" -project FigLock.xcodeproj -scheme FigLock -destination "platform=iOS Simulator,id=$id" \
-    -derivedDataPath build -resultBundlePath "$bundle" "$@"
+    -derivedDataPath build -resultBundlePath "$bundle" \
+    -parallel-testing-enabled "$([ "$workers" -gt 1 ] && echo YES || echo NO)" -parallel-testing-worker-count "$workers" \
+    "$@"
 }
 
 # Sorts the test cases of a result bundle into lines "pass <id>", "fail <id>" and "system <name>". An <id> is
