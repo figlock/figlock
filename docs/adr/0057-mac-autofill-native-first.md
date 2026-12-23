@@ -28,7 +28,7 @@ extension (phase 4, WXT) with a native-messaging host.
 
 ## Spike findings (FIG-429, 2026-12-23)
 
-Read from the repo and Apple's documentation; nothing here was built yet.
+Read from the repo and Apple's documentation, and confirmed with a spike host and extension (finding 1).
 
 1. **Signing works on a Developer ID build (verified 2026-12-23).** The credential provider needs the
    `com.apple.developer.authentication-services.autofill-credential-provider` entitlement on the extension and on
