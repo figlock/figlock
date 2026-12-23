@@ -294,9 +294,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Instrumented tests on two managed emulators (debug build)
-        env:
-          FIGLOCK_ANDROID_TEST_SHARDS: 2
+      - name: Instrumented tests on a managed emulator (debug build)
+        # One emulator: two (numManagedDeviceShards=2) next to the iOS UI tests overloaded the 16 GB Mac (load up to
+        # ~900, 10 GB swap) and lost tests (FIG-439).
         run: just android-uitest-managed
       - name: Smoke test of the R8 release build on a managed emulator
         run: cd apps/android && ./gradlew --no-daemon -Pfiglock.testBuildType=release :app:pixel6Api33ReleaseAndroidTest

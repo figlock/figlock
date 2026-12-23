@@ -18,8 +18,9 @@ retry=build/Logs/Test/ui-tests-retry.xcresult
 rm -rf "$first" "$retry"
 mkdir -p build/Logs/Test
 
-# Simulator clones that run the tests side by side (FIG-439). FIGLOCK_UI_TEST_WORKERS=1 runs them one at a time.
-workers=${FIGLOCK_UI_TEST_WORKERS:-2}
+# Simulator clones that run the tests side by side. One by default: two, next to the Android emulator on the 16 GB
+# CI Mac, made the run slower (32 min instead of 22) and overloaded the machine (FIG-439).
+workers=${FIGLOCK_UI_TEST_WORKERS:-1}
 
 run() {
   local action=$1 bundle=$2

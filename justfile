@@ -145,6 +145,6 @@ android-bundle:
     cd apps/android && ./gradlew --no-daemon :app:bundleRelease -Pfiglock.versionName="$MARKETING_VERSION" -Pfiglock.versionCode="$CURRENT_PROJECT_VERSION"
 
 # Android: instrumented tests on a Gradle managed emulator (what CI runs; needs KVM on Linux).
-# FIGLOCK_ANDROID_TEST_SHARDS splits the tests over that many emulators run side by side (CI uses 2, FIG-439).
+# FIGLOCK_ANDROID_TEST_SHARDS splits the tests over that many emulators run side by side (default 1; CI keeps 1, FIG-439).
 android-uitest-managed:
     cd apps/android && ./gradlew --no-daemon :app:pixel6Api33DebugAndroidTest -Pfiglock.testBuildType=debug -Pandroid.experimental.androidTest.numManagedDeviceShards=${FIGLOCK_ANDROID_TEST_SHARDS:-1}
