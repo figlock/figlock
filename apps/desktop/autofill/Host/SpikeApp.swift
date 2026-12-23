@@ -1,31 +1,59 @@
+import AppKit
 import SwiftUI
 
 /// Stand-in for the desktop app while the AutoFill extension is proved (FIG-429). The real app is the Tauri
 /// bundle; this only carries the extension and a login form to fill, so it can be signed, registered and tried.
+/// The form is plain AppKit on purpose: a Tauri window is a web view, and the SwiftUI form only filled one field.
 @main
 struct SpikeApp: App {
     var body: some Scene {
         WindowGroup {
-            LoginForm()
+            LoginForm().frame(width: 380, height: 200)
         }
     }
 }
 
-struct LoginForm: View {
-    @State private var user = ""
-    @State private var password = ""
+struct LoginForm: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let user = NSTextField()
+        user.placeholderString = "Username"
+        user.contentType = .username
+        let password = NSSecureTextField()
+        password.placeholderString = "Password"
+        password.contentType = .password
+        let caption = NSTextField(labelWithString: "")
+        let title = NSTextField(labelWithString: "FigLock AutoFill spike (AppKit)")
+        let stack = NSStackView(views: [title, user, password, caption])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 12
+        stack.edgeInsets = NSEdgeInsets(top: 30, left: 30, bottom: 30, right: 30)
+        for field in [user, password] { field.widthAnchor.constraint(equalToConstant: 300).isActive = true }
+        context.coordinator.user = user
+        context.coordinator.password = password
+        context.coordinator.caption = caption
+        NotificationCenter.default.addObserver(
+            context.coordinator, selector: #selector(Coordinator.changed), name: NSControl.textDidChangeNotification,
+            object: nil)
+        Timer.scheduledTimer(timeInterval: 0.3, target: context.coordinator, selector: #selector(Coordinator.changed), userInfo: nil, repeats: true)
+        user.delegate = context.coordinator
+        password.delegate = context.coordinator
+        return stack
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("FigLock AutoFill spike").font(.headline)
-            TextField("Username", text: $user)
-                .textContentType(.username)
-            SecureField("Password", text: $password)
-                .textContentType(.password)
-            Text("user: \(user)  password length: \(password.count)")
-                .font(.caption)
+    func updateNSView(_ nsView: NSView, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var user: NSTextField?
+        var password: NSTextField?
+        var caption: NSTextField?
+
+        func controlTextDidChange(_ obj: Notification) { changed() }
+        func controlTextDidEndEditing(_ obj: Notification) { changed() }
+        @objc func changed() {
+            caption?.stringValue =
+                "user: \(user?.stringValue ?? "")  password length: \(password?.stringValue.count ?? 0)"
         }
-        .frame(width: 320)
-        .padding(30)
     }
 }

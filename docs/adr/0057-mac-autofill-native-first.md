@@ -44,7 +44,12 @@ Read from the repo and Apple's documentation; nothing here was built yet.
    and launched on macOS 27: `codesign --verify --strict --deep` passed, the extension registered with
    pluginkit and appeared under System Settings > General > AutoFill & Passwords as "FigLock". Apple notarized it (status Accepted, no profile or entitlement
    complaints), and a quarantined copy passes `spctl` as Notarized Developer ID and registers the extension.
-   Still to prove: a run on a second, clean Mac, and an actual fill into a login form. The profiles are not committed; the release workflow needs them as secrets.
+   A fill test then ran against a login form in the spike host
+   (Edit > AutoFill > Passwords, choose FigLock, click the test button). A SwiftUI form
+   (`textContentType`) filled only the password field. A plain AppKit form (`NSTextField.contentType` set to
+   username and password) filled both fields, so the system treats it as one login form. Web views in the
+   Tauri window and in browsers are untested. Still to prove: a run on a second, clean Mac, a fill into a
+   real Safari login page, and the Tauri web view. The profiles are not committed; the release workflow needs them as secrets.
 2. **The extension must be sandboxed; the desktop app is not.** A macOS app extension runs in the App Sandbox.
    It cannot read the vault folder the person picked, `~/Library/Application Support/figlock` or the CLI's
    files. As on iOS, the app writes a copy the extension can read into a shared App Group container. On macOS
