@@ -331,6 +331,11 @@ fn drive_inner() {
         storage_place(&drive_only(), true).unwrap().remotes,
         [Remote::Drive]
     );
+    // Opening or joining from Drive keeps Drive as the vault's remote, so sync is on once the person is in.
+    assert_eq!(
+        storage_place(&drive_only(), false).unwrap().remotes,
+        [Remote::Drive]
+    );
 
     // A damaged token file is removed on sign-out, with nothing to revoke at Google.
     let token = config::home().unwrap().join("drive-token.json");
@@ -789,6 +794,18 @@ fn icloud_remote_inner() {
     assert!(icloud.join("FigLock/vault.json").is_file());
     assert!(icloud.join("FigLock/README.txt").is_file());
     assert!(!v.signed_in, "iCloud has no sign-in");
+
+    // Opening or joining from iCloud Drive keeps that folder as the vault's remote: sync is on with nothing to
+    // switch on in Settings, and Google Drive is not involved.
+    let from_icloud = Storage {
+        path: None,
+        drive: false,
+        icloud: true,
+    };
+    assert_eq!(
+        storage_place(&from_icloud, false).unwrap().remotes,
+        [Remote::Folder(figlock_session::icloud::folder().unwrap())]
+    );
 
     // Google Drive can be on beside it; each is its own row, and sync-now of one leaves the other alone.
     config::add_remote(Remote::Drive).unwrap();
