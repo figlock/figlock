@@ -25,7 +25,10 @@ vi.mock("./vault", () => ({
   lock: () => Promise.resolve(),
   unlock: state.unlock,
   quickUnlock: state.quickUnlock,
-  suggestedFolder: () => Promise.resolve("/Users/test/FigLock"),
+  defaultFolder: () => Promise.resolve({ path: "/Users/test/FigLock/vault", hasVault: false }),
+  driveStatus: () => Promise.resolve({ canSignIn: true, signedIn: false }),
+  icloudStatus: () =>
+    Promise.resolve({ available: true, ready: true, folderExists: false, help: null }),
   chooseFolder: () => Promise.resolve(null),
   errorOf: (e: unknown) => e,
   saveEmergencyKit: () => Promise.resolve(true),
@@ -66,21 +69,24 @@ beforeEach(() => {
   };
 });
 
-test("a device with no vault is offered the three ways to start", async () => {
+test("a device with no vault is offered two ways to start, as on iPhone and Android", async () => {
   render(App);
-  expect(await screen.findByRole("button", { name: "Create a vault" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Create a new vault" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Open an existing vault" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Add this Mac with an invite code" })).toBeTruthy();
+  expect(screen.getAllByRole("button")).toHaveLength(2);
 });
 
-test("create asks for a folder and matching passwords before it goes on", async () => {
+test("create asks for matching passwords and shows no folder or sync choice up front", async () => {
   const user = userEvent.setup();
   render(App);
-  await user.click(await screen.findByRole("button", { name: "Create a vault" }));
-  expect(await screen.findByDisplayValue("/Users/test/FigLock")).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: "Create a new vault" }));
+  expect(await screen.findByText("Saved on this Mac.")).toBeTruthy();
+  expect(screen.queryByDisplayValue("/Users/test/FigLock/vault")).toBeNull();
+  expect(screen.queryByText(/Sync with/)).toBeNull();
+  expect(screen.queryByText(/Touch ID/)).toBeNull();
 
   await user.type(screen.getByLabelText("Password"), "short");
-  await user.type(screen.getByLabelText("Repeat password"), "short");
+  await user.type(screen.getByLabelText("Confirm password"), "short");
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByText("Use at least 8 characters.")).toBeTruthy();
 });
@@ -286,7 +292,7 @@ test("a Mac the vault removed is told so, and can keep reading, leave, or join a
   expect(state.leaveVault).not.toHaveBeenCalled();
   await user.click(within(dialog).getByRole("button", { name: "Continue" }));
   await waitFor(() => expect(state.leaveVault).toHaveBeenCalledTimes(1));
-  expect(await screen.findByLabelText(/invite code/i)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Pair this Mac" })).toBeTruthy();
 });
 
 test("removing the vault from a removed Mac asks first and then starts over", async () => {
@@ -300,7 +306,7 @@ test("removing the vault from a removed Mac asks first and then starts over", as
   const dialog = await screen.findByRole("dialog", { name: "Remove this vault from this Mac?" });
   await user.click(within(dialog).getByRole("button", { name: "Remove from this Mac" }));
   await waitFor(() => expect(state.leaveVault).toHaveBeenCalledTimes(1));
-  expect(await screen.findByRole("button", { name: "Create a vault" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Create a new vault" })).toBeTruthy();
 });
 
 test("a vault that did not remove this Mac shows no banner and no screen", async () => {

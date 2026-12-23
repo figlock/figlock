@@ -100,7 +100,7 @@ test.describe("a missing vault folder (FIG-118)", () => {
 
     await page.getByRole("button", { name: "Create a new vault" }).click();
     await page.getByRole("button", { name: "Stop using the old vault" }).click();
-    await expect(page.getByRole("heading", { name: "Create your vault" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose a password" })).toBeVisible();
   });
 
   test("removing the vault from this Mac needs a confirmation, then shows the welcome screen", async ({

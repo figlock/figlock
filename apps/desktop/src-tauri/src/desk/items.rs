@@ -382,6 +382,26 @@ impl Desk {
         })
     }
 
+    /// Copy the Secret Key of the vault being created, before there is a session (FIG-434). It leaves the
+    /// clipboard on the same timer as any copied secret.
+    pub fn copy_new_secret_key(&self) -> CmdRes<u64> {
+        let mut inner = self.inner();
+        let key = inner
+            .creating
+            .as_ref()
+            .ok_or_else(super::nothing_to_do)?
+            .created
+            .secret_key
+            .format()
+            .to_string();
+        clipboard::copy(&key).map_err(CmdError::from)?;
+        inner.copied = Some(Copied {
+            value: Zeroizing::new(key),
+            clear_at: Instant::now() + self.clipboard_clear,
+        });
+        Ok(self.clipboard_clear.as_secs())
+    }
+
     /// Clear what a copy left on the clipboard once its time is up, or at once when `now`. Whatever else was
     /// copied since is left alone.
     pub(super) fn clear_clipboard(&self, now: bool) {

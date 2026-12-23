@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Alert, Button, TextField } from "@figlock/ui";
-  import { onDestroy } from "svelte";
+  import { onDestroy, onMount } from "svelte";
 
   import {
     errorOf,
@@ -19,8 +19,19 @@
     backLabel?: string;
     /** The vault locked or another device changed it. */
     onerror?: (code: string, message: string) => void;
+    /** Make the key at once, skipping the explanation: the person already chose to create one (FIG-434). */
+    autostart?: boolean;
+    /** The confirm button's words. */
+    confirmLabel?: string;
   };
-  let { onconfirmed, onback, backLabel = "Back", onerror }: Props = $props();
+  let {
+    onconfirmed,
+    onback,
+    backLabel = "Back",
+    onerror,
+    autostart = false,
+    confirmLabel = "Confirm",
+  }: Props = $props();
 
   type Step = "choose" | "show" | "verify";
   let step = $state<Step>("choose");
@@ -37,8 +48,12 @@
     if (!done) void recoveryCancel().catch(() => {});
   });
 
-  async function make(e: Event) {
-    e.preventDefault();
+  onMount(() => {
+    if (autostart) void make();
+  });
+
+  async function make(e?: Event) {
+    e?.preventDefault();
     error = "";
     busy = true;
     try {
@@ -90,11 +105,18 @@
   async function startOver() {
     await recoveryCancel().catch(() => {});
     material = null;
-    step = "choose";
+    if (autostart) onback();
+    else step = "choose";
   }
 </script>
 
-{#if step === "choose"}
+{#if step === "choose" && autostart}
+  <div class="flex flex-col gap-4">
+    {#if error}<Alert>{error}</Alert>{/if}
+    {#if busy}<p class="text-text-secondary">Making your Recovery Key...</p>{/if}
+    <div class="flex gap-2"><Button onclick={onback}>{backLabel}</Button></div>
+  </div>
+{:else if step === "choose"}
   <form class="flex flex-col gap-4" onsubmit={make}>
     {#if error}<Alert>{error}</Alert>{/if}
     <p class="text-text-secondary">
@@ -123,12 +145,14 @@
       {material.code}
     </p>
     <div class="flex flex-wrap gap-2">
-      <Button onclick={save}>{saved ? "Saved. Save again" : "Save as PDF"}</Button>
+      <Button onclick={save}>
+        {saved ? "Saved. Download again" : "Download Recovery Key"}
+      </Button>
     </div>
     <div class="flex gap-2">
-      <Button onclick={startOver}>Start over</Button>
+      <Button onclick={startOver}>{autostart ? "Back" : "Start over"}</Button>
       <div class="flex-1"></div>
-      <Button variant="primary" onclick={() => (step = "verify")}>I have saved it</Button>
+      <Button variant="primary" onclick={() => (step = "verify")}>I saved it, continue</Button>
     </div>
   </div>
 {:else if step === "verify" && material}
@@ -149,7 +173,7 @@
       <Button onclick={() => (step = "show")}>Back</Button>
       <div class="flex-1"></div>
       <Button variant="primary" type="submit" disabled={busy}>
-        {busy ? "Checking..." : "Confirm"}
+        {busy ? "Checking..." : confirmLabel}
       </Button>
     </div>
   </form>

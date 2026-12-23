@@ -42,10 +42,23 @@ async fn set_autolock(desk: State<'_, Desk>, secs: u64) -> CmdRes<VaultState> {
     desk.set_autolock(secs)
 }
 
-/// The folder a new vault goes in unless the person picks another.
+/// FigLock's own folder on this Mac, where a new vault goes unless the person picks another, and whether a
+/// vault is already in it (FIG-434).
 #[tauri::command]
-async fn suggested_folder() -> Option<String> {
-    Desk::suggested_folder().map(|p| p.display().to_string())
+async fn default_folder() -> CmdRes<desk::DefaultFolder> {
+    Desk::default_folder()
+}
+
+/// Whether a vault is in this storage, before the Secret Key and password are asked for (FIG-434).
+#[tauri::command]
+async fn find_vault(desk: State<'_, Desk>, storage: Storage) -> CmdRes<bool> {
+    desk.find_vault(&storage)
+}
+
+/// Touch ID from the "Finish setting up this Mac" prompt, with no password asked again (FIG-434).
+#[tauri::command]
+async fn turn_touch_id_on_after_setup(desk: State<'_, Desk>) -> CmdRes<VaultState> {
+    desk.turn_touch_id_on_after_setup()
 }
 
 /// The native folder picker; `None` when the person cancels.
@@ -933,6 +946,12 @@ async fn copy_field(desk: State<'_, Desk>, id: String, field: String) -> CmdRes<
     desk.copy_field(&id, &field)
 }
 
+/// Copies the Secret Key of the vault being created; resolves the seconds until it is cleared (FIG-434).
+#[tauri::command]
+async fn copy_new_secret_key(desk: State<'_, Desk>) -> CmdRes<u64> {
+    desk.copy_new_secret_key()
+}
+
 /// Copies a generated value in the app core; resolves the seconds until it is cleared.
 #[tauri::command]
 async fn copy_text(desk: State<'_, Desk>, value: String) -> CmdRes<u64> {
@@ -1124,7 +1143,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             vault_state,
-            suggested_folder,
+            default_folder,
+            find_vault,
+            copy_new_secret_key,
+            turn_touch_id_on_after_setup,
             choose_folder,
             create_vault,
             save_emergency_kit,

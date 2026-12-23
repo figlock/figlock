@@ -14,21 +14,13 @@ import type { IcloudView } from "./sync";
 export type StorageKind = "folder" | "drive" | "icloud";
 
 /**
- * Where the person is putting, or finding, the vault.
- *
- * Creating (`mode: "create"`): a folder on this Mac, and whether to also sync it to Google Drive, iCloud Drive
- * or both (ADR-0043).
- * Opening or joining (`mode: "source"`): a folder that holds the vault, Google Drive or iCloud Drive, which
- * download a copy into this Mac's default folder and keep it synced.
+ * Where the person finds the vault: a folder that holds it, Google Drive or iCloud Drive, which download a copy
+ * into this Mac's default folder and keep it synced. A new vault needs none of this: it goes in FigLock's own
+ * folder and sync is turned on later in Settings (FIG-434).
  */
 export class StorageChoice {
-  /** Source mode only. */
   kind = $state<StorageKind>("folder");
   folder = $state("");
-  /** Create mode only: also keep a synced copy in Google Drive. */
-  syncDrive = $state(false);
-  /** Create mode only: also keep a synced copy in iCloud Drive. */
-  syncIcloud = $state(false);
   /** `null` until iCloud Drive's state is known. It has no sign-in: only whether it is on. */
   icloud = $state<IcloudView | null>(null);
   /** `null` until Drive's state is known. */
@@ -39,27 +31,19 @@ export class StorageChoice {
   /** Set after signing out: Google could not confirm the access is gone. */
   notRevoked = $state(false);
 
-  constructor(readonly mode: "create" | "source" = "source") {}
-
-  /** Whether Drive is part of the choice. */
-  usesDrive = $derived(this.mode === "create" ? this.syncDrive : this.kind === "drive");
-  /** Whether iCloud Drive is part of the choice. */
-  usesIcloud = $derived(this.mode === "create" ? this.syncIcloud : this.kind === "icloud");
   /** What the commands take. */
   value = $derived<Storage>(
-    this.mode === "create"
-      ? { path: this.folder, drive: this.syncDrive, icloud: this.syncIcloud }
-      : this.kind === "drive"
-        ? { drive: true }
-        : this.kind === "icloud"
-          ? { icloud: true }
-          : { path: this.folder },
+    this.kind === "drive"
+      ? { drive: true }
+      : this.kind === "icloud"
+        ? { icloud: true }
+        : { path: this.folder },
   );
   /** Enough is chosen to go on: a folder (or Drive, or iCloud), a sign-in when Drive is used, iCloud Drive on. */
   ready = $derived(
-    (this.mode === "create" || this.kind === "folder" ? this.folder !== "" : true) &&
-      (!this.usesDrive || this.drive?.signedIn === true) &&
-      (!this.usesIcloud || this.icloud?.ready === true),
+    (this.kind !== "folder" || this.folder !== "") &&
+      (this.kind !== "drive" || this.drive?.signedIn === true) &&
+      (this.kind !== "icloud" || this.icloud?.ready === true),
   );
 
   async refresh() {

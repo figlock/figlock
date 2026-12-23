@@ -18,6 +18,8 @@
     focus?: boolean;
     /** A control that sits to the right of the input, such as Show or Choose. */
     trailing?: Snippet;
+    /** A small icon button drawn inside the input at its right edge, such as the eye that shows a password. */
+    inside?: Snippet;
     oninput?: () => void;
     /**
      * Reshape what is typed or pasted (dashes in a key, say). Gets the text and the caret position and returns
@@ -41,6 +43,7 @@
     mono = false,
     focus = false,
     trailing,
+    inside,
     oninput,
     format,
   }: Props = $props();
@@ -77,25 +80,30 @@
     {label}{#if required}<span class="text-danger" aria-hidden="true"> *</span>{/if}
   </label>
   <div class="flex items-center gap-2">
-    <input
-      {id}
-      bind:this={input}
-      bind:value
-      {type}
-      {placeholder}
-      {maxlength}
-      {autocomplete}
-      {disabled}
-      {readonly}
-      oninput={handleInput}
-      spellcheck="false"
-      aria-required={required ? "true" : undefined}
-      aria-invalid={error ? "true" : undefined}
-      aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined}
-      class="h-(--control-height-md) w-full min-w-0 rounded-(--radius-sm) border bg-surface px-3 text-text placeholder:text-text-tertiary disabled:opacity-50 {error
-        ? 'border-danger'
-        : 'border-border-strong'} {mono ? 'font-mono' : ''}"
-    />
+    <div class="relative w-full min-w-0">
+      <input
+        {id}
+        bind:this={input}
+        bind:value
+        {type}
+        {placeholder}
+        {maxlength}
+        {autocomplete}
+        {disabled}
+        {readonly}
+        oninput={handleInput}
+        spellcheck="false"
+        aria-required={required ? "true" : undefined}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined}
+        class="h-(--control-height-md) w-full min-w-0 rounded-(--radius-sm) border bg-surface px-3 text-text placeholder:text-text-tertiary disabled:opacity-50 {error
+          ? 'border-danger'
+          : 'border-border-strong'} {mono ? 'font-mono' : ''} {inside ? 'pr-10' : ''}"
+      />
+      {#if inside}
+        <div class="absolute inset-y-0 right-1 flex items-center">{@render inside()}</div>
+      {/if}
+    </div>
     {@render trailing?.()}
   </div>
   {#if error}

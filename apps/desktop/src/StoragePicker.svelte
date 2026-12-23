@@ -105,77 +105,38 @@
 {/snippet}
 
 <div class="flex flex-col gap-3">
-  {#if storage.mode === "create"}
-    <FolderField
-      bind:value={storage.folder}
-      help={folderHelp ?? "The vault is always kept in a folder on this Mac."}
-      error={folderError}
-      label={folderLabel}
-    />
-    <label
-      class="flex cursor-pointer items-start gap-3 rounded-(--radius-md) border p-3 {storage.syncDrive
-        ? 'border-primary bg-surface-sunken'
-        : 'border-border-strong hover:bg-surface-sunken'}"
-    >
-      <input type="checkbox" bind:checked={storage.syncDrive} class="mt-1" />
-      <span class="flex flex-col gap-1">
-        <span class="font-medium">Sync with Google Drive</span>
-        <span class="text-(length:--text-xs) leading-4 text-text-secondary">
-          Use your vault on other devices. You can change this later.
-        </span>
-      </span>
-    </label>
-    {#if storage.syncDrive}{@render drivePanel()}{/if}
-    {#if storage.icloud?.available}
-      <label
-        class="flex cursor-pointer items-start gap-3 rounded-(--radius-md) border p-3 {storage.syncIcloud
+  <div
+    role="radiogroup"
+    aria-label="Where the vault is kept"
+    class="grid gap-2 {kinds.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}"
+  >
+    {#each kinds as k (k.kind)}
+      <button
+        type="button"
+        role="radio"
+        aria-checked={storage.kind === k.kind}
+        onclick={() => (storage.kind = k.kind)}
+        class="flex flex-col gap-1 rounded-(--radius-md) border p-3 text-left {storage.kind ===
+        k.kind
           ? 'border-primary bg-surface-sunken'
           : 'border-border-strong hover:bg-surface-sunken'}"
       >
-        <input type="checkbox" bind:checked={storage.syncIcloud} class="mt-1" />
-        <span class="flex flex-col gap-1">
-          <span class="font-medium">Sync with iCloud Drive</span>
-          <span class="text-(length:--text-xs) leading-4 text-text-secondary">
-            Use your vault on your other Apple devices. Can be on with Google Drive.
-          </span>
-        </span>
-      </label>
-      {#if storage.syncIcloud}{@render icloudPanel()}{/if}
-    {/if}
-  {:else}
-    <div
-      role="radiogroup"
-      aria-label="Where the vault is kept"
-      class="grid gap-2 {kinds.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}"
-    >
-      {#each kinds as k (k.kind)}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={storage.kind === k.kind}
-          onclick={() => (storage.kind = k.kind)}
-          class="flex flex-col gap-1 rounded-(--radius-md) border p-3 text-left {storage.kind ===
-          k.kind
-            ? 'border-primary bg-surface-sunken'
-            : 'border-border-strong hover:bg-surface-sunken'}"
-        >
-          <span class="font-medium">{k.title}</span>
-          <span class="text-(length:--text-xs) leading-4 text-text-secondary">{k.text}</span>
-        </button>
-      {/each}
-    </div>
+        <span class="font-medium">{k.title}</span>
+        <span class="text-(length:--text-xs) leading-4 text-text-secondary">{k.text}</span>
+      </button>
+    {/each}
+  </div>
 
-    {#if storage.kind === "folder"}
-      <FolderField
-        bind:value={storage.folder}
-        help={folderHelp}
-        error={folderError}
-        label={folderLabel}
-      />
-    {:else if storage.kind === "icloud"}
-      {@render icloudPanel()}
-    {:else}
-      {@render drivePanel()}
-    {/if}
+  {#if storage.kind === "folder"}
+    <FolderField
+      bind:value={storage.folder}
+      help={folderHelp}
+      error={folderError}
+      label={folderLabel}
+    />
+  {:else if storage.kind === "icloud"}
+    {@render icloudPanel()}
+  {:else}
+    {@render drivePanel()}
   {/if}
 </div>

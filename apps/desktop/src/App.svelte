@@ -3,9 +3,9 @@
 
   import CantUnlock from "./CantUnlock.svelte";
   import Create from "./Create.svelte";
+  import FinishSetup from "./FinishSetup.svelte";
   import Forgot from "./Forgot.svelte";
   import NewKitDialog from "./NewKitDialog.svelte";
-  import Join from "./Join.svelte";
   import MissingFolder from "./MissingFolder.svelte";
   import OpenExisting from "./OpenExisting.svelte";
   import RemovedDevice from "./RemovedDevice.svelte";
@@ -14,12 +14,22 @@
   import { updates } from "./updates.svelte";
   import Welcome from "./Welcome.svelte";
   import Workspace from "./Workspace.svelte";
-  import { activity, lock, onAutoLock, vaultState, type VaultState } from "./vault";
+  import { activity, lock, onAutoLock, vaultState, type Storage, type VaultState } from "./vault";
 
   let vault = $state<VaultState | null>(null);
   let failed = $state(false);
   let notice = $state("");
-  let view = $state<"welcome" | "create" | "open" | "join" | "forgot">("welcome");
+  let view = $state<"welcome" | "create" | "open" | "forgot">("welcome");
+  /** Where "Open an existing vault" begins: its choice, pairing, or a folder on this Mac. */
+  let openStart = $state<"choose" | "pair" | "folder">("choose");
+  /** The place "Forgot your password?" was asked from, on the open screen. */
+  let forgotFrom = $state<Storage | null>(null);
+  /** This Mac was just set up: offer Touch ID and AutoFill once, inside the vault (FIG-434). */
+  let fresh = $state(false);
+  // Decided on the way in; turning both on inside the prompt keeps it open until Done.
+  const offerSetup = $derived(
+    fresh && vault?.phase === "unlocked" && !vault.pendingKit && vault.removedAtMs === null,
+  );
   /** The person chose to keep reading the copy of a vault that removed this Mac (FIG-135). */
   let reading = $state(false);
   /** The locked Mac's way back in: `help` lists the cases, `recovery` is the Recovery Key flow (FIG-139). */
@@ -36,6 +46,17 @@
     view = "welcome";
     reading = false;
     locked = "";
+  };
+  /** Into the vault from onboarding. */
+  const enterNew = (s: VaultState) => {
+    enter(s);
+    openStart = "choose";
+    forgotFrom = null;
+    fresh = s.touchAvailable && (!s.quickUnlock || !s.autofill?.on);
+  };
+  const openAt = (start: "choose" | "pair" | "folder") => {
+    openStart = start;
+    view = "open";
   };
 
   onMount(() => {
@@ -90,7 +111,7 @@
     }}
     onjoin={() => {
       reading = false;
-      view = "join";
+      openAt("pair");
       void refresh();
     }}
   />
@@ -104,6 +125,9 @@
       void refresh();
     }}
   />
+  {#if offerSetup}
+    <FinishSetup {vault} onstate={(s) => (vault = s)} ondone={() => (fresh = false)} />
+  {/if}
   {#if vault.pendingKit}
     <NewKitDialog
       secretKey={vault.pendingKit}
@@ -140,17 +164,31 @@
 {:else if vault.phase === "locked"}
   <Unlock {vault} {notice} ondone={enter} onforgot={() => (locked = "help")} />
 {:else if view === "create"}
-  <Create touchAvailable={vault.touchAvailable} onback={() => (view = "welcome")} ondone={enter} />
+  <Create
+    onback={() => (view = "welcome")}
+    ondone={enterNew}
+    onopenfolder={() => openAt("folder")}
+  />
 {:else if view === "open"}
   <OpenExisting
-    touchAvailable={vault.touchAvailable}
-    onback={() => (view = "welcome")}
-    ondone={enter}
+    start={openStart}
+    onback={() => {
+      openStart = "choose";
+      view = "welcome";
+    }}
+    ondone={enterNew}
+    onforgot={(from) => {
+      forgotFrom = from;
+      view = "forgot";
+    }}
   />
-{:else if view === "join"}
-  <Join touchAvailable={vault.touchAvailable} onback={() => (view = "welcome")} ondone={enter} />
 {:else if view === "forgot"}
-  <Forgot touchAvailable={vault.touchAvailable} onback={() => (view = "welcome")} ondone={enter} />
+  <Forgot
+    touchAvailable={vault.touchAvailable}
+    from={forgotFrom}
+    onback={() => openAt("choose")}
+    ondone={enterNew}
+  />
 {:else}
   <Welcome onpick={(v) => (view = v)} />
 {/if}

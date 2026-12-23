@@ -29,6 +29,12 @@ export type Options = {
   icloudState?: string;
   icloudMessage?: string;
   pickedFolder?: string;
+  /** FigLock's own folder on this Mac already holds a vault (FIG-434). */
+  vaultAtDefault?: boolean;
+  /** The place opened from holds no vault. */
+  noVault?: boolean;
+  /** The vault has not come down from iCloud Drive yet. */
+  icloudNotArrived?: boolean;
   /** The Google sign-in waits for the browser until the person cancels. */
   signInHangs?: boolean;
   /** Restore from Google Drive fails with this error (code and words). */

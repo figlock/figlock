@@ -32,7 +32,7 @@ fn belongs(p: &mut Page, y: &mut f32, name: &str, storage: &str, created: &str) 
     *y -= 18.0;
     for (k, v) in [("Vault", name), ("Storage", storage), ("Created", created)] {
         p.text("F2", 10.0, MARGIN, *y, k);
-        p.text("F1", 10.0, MARGIN + 60.0, *y, v);
+        p.text("F1", 10.0, MARGIN + 72.0, *y, v);
         *y -= 15.0;
     }
     *y -= 12.0;
