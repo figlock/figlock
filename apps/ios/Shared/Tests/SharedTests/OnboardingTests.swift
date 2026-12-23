@@ -179,6 +179,8 @@ func lastTwoGroups(of secretKey: String) -> String {
         return
     }
     #expect(vaultId == found.vaultId)
+    // Opening from Drive is choosing Drive: it syncs from now on, with nothing to turn on in Settings.
+    #expect(RemoteList(container: phone.container).entries().map(\.id) == ["drive"])
     // New device keys, and no Secret Key yet: the unlock screen has to ask for it.
     #expect(try phone.keeper.deviceKeys(vaultId: vaultId) != nil)
     #expect(try phone.keeper.needsTyping(vaultId: vaultId))

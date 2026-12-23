@@ -505,6 +505,7 @@ class AppViewModel(
             if (failure == null) {
                 foundInDrive = false
                 sync.enabled = true
+                syncEnabled = true
                 throttle = withContext(worker) { throttleStore.load() }
                 needsSecretKey = true
                 typedSecretKey = ""
@@ -1080,6 +1081,7 @@ class AppViewModel(
             return
         }
         sync.enabled = true
+        syncEnabled = true
         val opened = withContext(worker) { runCatching { vault.unlock(password) } }.getOrNull()
         busy = false
         pairing = null

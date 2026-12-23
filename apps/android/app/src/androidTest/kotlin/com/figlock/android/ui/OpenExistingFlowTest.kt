@@ -57,6 +57,7 @@ class OpenExistingFlowTest : AppFlowTest() {
         typeInto(1, password)
         click("Unlock")
         waitForText("Drive Note")
+        assertSyncIsOn()
     }
 
     @Test
@@ -124,6 +125,15 @@ class OpenExistingFlowTest : AppFlowTest() {
             click("Ask to join")
         }
         waitForText("Paired Note")
+        assertSyncIsOn()
+    }
+
+    /** Joining or opening from Drive is the person's choice of Drive, so sync is on without a trip to Settings. */
+    private fun assertSyncIsOn() {
+        var found: AppViewModel? = null
+        scenario!!.onActivity { found = it.model }
+        assertTrue(app.syncSettings.driveEnabled)
+        assertTrue("the screens still show sync as off", found!!.syncEnabled)
     }
 
     @Test
