@@ -186,6 +186,36 @@ test("a Recovery Key code is shown, checked by typing its end back, and then the
   expect(core.recoverySkip).not.toHaveBeenCalled();
 });
 
+test("Create vault cannot be sent again while the vault is being written", async () => {
+  core.recoveryPrepare.mockResolvedValue(code);
+  core.recoveryCheck.mockResolvedValue(true);
+  let written: (s: unknown) => void = () => {};
+  core.finishCreate.mockReturnValue(new Promise((resolve) => (written = resolve)));
+  const user = await toRecoveryStep();
+  await user.click(screen.getByRole("button", { name: "Create a Recovery Key" }));
+  await user.click(await screen.findByRole("button", { name: "I saved it, continue" }));
+  const field = screen.getByLabelText("Last two groups");
+  await user.type(field, "drwy-zt1f");
+  await user.click(screen.getByRole("button", { name: "Create vault" }));
+  const busy = (await screen.findByRole("button", {
+    name: "Creating vault...",
+  })) as HTMLButtonElement;
+  await waitFor(() => expect(core.finishCreate).toHaveBeenCalledTimes(1));
+  expect(busy.disabled).toBe(true);
+  await user.click(busy);
+  await user.type(field, "{Enter}");
+  expect(core.recoveryCheck).toHaveBeenCalledTimes(1);
+  expect(core.recoveryUseDraft).toHaveBeenCalledTimes(1);
+  expect(core.finishCreate).toHaveBeenCalledTimes(1);
+  written({
+    phase: "unlocked",
+    version: "9.9.9",
+    quickUnlock: false,
+    touchAvailable: false,
+    autolockSecs: 300,
+  });
+});
+
 test("an empty answer is not sent to be checked", async () => {
   core.recoveryPrepare.mockResolvedValue(code);
   const user = await toRecoveryStep();

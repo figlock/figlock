@@ -23,6 +23,8 @@
     autostart?: boolean;
     /** The confirm button's words. */
     confirmLabel?: string;
+    /** The parent is still acting on the confirmation, so it cannot be sent again. */
+    pending?: boolean;
   };
   let {
     onconfirmed,
@@ -31,6 +33,7 @@
     onerror,
     autostart = false,
     confirmLabel = "Confirm",
+    pending = false,
   }: Props = $props();
 
   type Step = "choose" | "show" | "verify";
@@ -170,9 +173,9 @@
       focus
     />
     <div class="flex gap-2">
-      <Button onclick={() => (step = "show")}>Back</Button>
+      <Button onclick={() => (step = "show")} disabled={pending}>Back</Button>
       <div class="flex-1"></div>
-      <Button variant="primary" type="submit" disabled={busy}>
+      <Button variant="primary" type="submit" disabled={busy || pending}>
         {busy ? "Checking..." : confirmLabel}
       </Button>
     </div>

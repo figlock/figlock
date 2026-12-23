@@ -439,6 +439,29 @@ test("pairing asks for the code and password together and opens the vault once a
   await waitFor(() => expect(core.joinFinish).toHaveBeenCalledWith(PW, false), { timeout: 4000 });
 });
 
+test("pairing through iCloud Drive that is off says what to switch on before the code is typed", async () => {
+  core.icloudStatus.mockResolvedValue({
+    available: true,
+    ready: false,
+    folderExists: false,
+    help: "Turn on iCloud Drive in System Settings.",
+  });
+  const user = await toOpen();
+  await user.click(screen.getByTestId("source-pair"));
+  await user.click(await screen.findByTestId("pair-icloud"));
+  expect(await screen.findByText("Turn on iCloud Drive in System Settings.")).toBeTruthy();
+  expect(screen.queryByLabelText("Invite code")).toBeNull();
+  core.icloudStatus.mockResolvedValue({
+    available: true,
+    ready: true,
+    folderExists: true,
+    help: null,
+  });
+  await user.click(screen.getByRole("button", { name: "Check again" }));
+  expect(await screen.findByRole("heading", { name: "Enter the invite code" })).toBeTruthy();
+  expect(core.joinStart).not.toHaveBeenCalled();
+});
+
 test("a wrong password after approval asks for it again without a new code", async () => {
   core.joinStart.mockResolvedValue("K7M 2QX");
   core.joinAnswered.mockResolvedValue(true);

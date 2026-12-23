@@ -27,7 +27,7 @@
 
   const POLL_MS = 2000;
 
-  type Step = "where" | "signin" | "code" | "waiting" | "password";
+  type Step = "where" | "signin" | "icloud" | "code" | "waiting" | "password";
   let step = $state<Step>("where");
   const storage = new StorageChoice();
   let source = $state<{ value: Storage; title: string; detail: string } | null>(null);
@@ -55,7 +55,7 @@
 
   function useIcloud() {
     source = { value: { icloud: true }, title: "iCloud Drive", detail: "iCloud Drive › FigLock" };
-    step = "code";
+    step = storage.icloud?.ready ? "code" : "icloud";
   }
 
   async function useFolder() {
@@ -68,6 +68,7 @@
   // Signing in finishes on its own in the browser: move on as soon as Google answers.
   $effect(() => {
     if (step === "signin" && storage.drive?.signedIn) step = "code";
+    if (step === "icloud" && storage.icloud?.ready) step = "code";
   });
 
   async function request(e: Event) {
@@ -171,6 +172,17 @@
     subtitle="Pairing goes through FigLock's hidden folder in your Drive. It can't see anything else."
   >
     <DriveSignIn {storage} onback={() => (step = "where")} />
+  </Shell>
+{:else if step === "icloud"}
+  <Shell
+    title="Turn on iCloud Drive"
+    subtitle="Pairing goes through FigLock's folder in iCloud Drive."
+  >
+    <div class="flex flex-col gap-4">
+      {#if storage.icloud?.help}<Alert tone="warning">{storage.icloud.help}</Alert>{/if}
+      <Button variant="primary" block onclick={() => storage.refresh()}>Check again</Button>
+      <div class="flex gap-2"><Button onclick={() => (step = "where")}>Back</Button></div>
+    </div>
   </Shell>
 {:else if step === "code" && source}
   <Shell

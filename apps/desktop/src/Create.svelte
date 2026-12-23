@@ -309,6 +309,7 @@
       <RecoverySetup
         autostart
         confirmLabel={busy ? "Creating vault..." : "Create vault"}
+        pending={busy}
         onconfirmed={() => create(true)}
         onback={() => (adding = false)}
       />
