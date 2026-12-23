@@ -302,6 +302,9 @@ jobs:
         with:
           # The self-hosted Mac keeps its Gradle home; saving it to the GitHub cache took ~2.5 minutes (FIG-438).
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
+      - name: Gradle distribution, downloaded with curl (FIG-435)
+        # The wrapper's own Java download keeps trying one GitHub address that does not answer from some networks.
+        run: apps/android/scripts/fetch-gradle.sh
       - name: ktlint and Android Lint
         run: just android-lint
       - name: JVM unit tests
