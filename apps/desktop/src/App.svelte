@@ -14,7 +14,15 @@
   import { updates } from "./updates.svelte";
   import Welcome from "./Welcome.svelte";
   import Workspace from "./Workspace.svelte";
-  import { activity, lock, onAutoLock, vaultState, type Storage, type VaultState } from "./vault";
+  import {
+    activity,
+    forgetSetupKey,
+    lock,
+    onAutoLock,
+    vaultState,
+    type Storage,
+    type VaultState,
+  } from "./vault";
 
   let vault = $state<VaultState | null>(null);
   let failed = $state(false);
@@ -158,9 +166,13 @@
 {:else if vault.phase === "locked" && locked === "recovery"}
   <Forgot
     here
+    from={{}}
     touchAvailable={vault.touchAvailable}
     onback={() => (locked = "help")}
-    ondone={enter}
+    ondone={(s) => {
+      enter(s);
+      void forgetSetupKey().catch(() => {});
+    }}
   />
 {:else if vault.phase === "locked"}
   <Unlock {vault} {notice} ondone={enter} onforgot={() => (locked = "help")} />
@@ -183,7 +195,7 @@
       view = "forgot";
     }}
   />
-{:else if view === "forgot"}
+{:else if view === "forgot" && forgotFrom}
   <Forgot
     touchAvailable={vault.touchAvailable}
     from={forgotFrom}
