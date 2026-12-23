@@ -1,6 +1,6 @@
 # ADR-0057: Mac AutoFill starts with the native credential provider, the browser extension follows
 
-- Status: Proposed (spike findings added, signing verified in the portal)
+- Status: Proposed (spike findings added, signing verified on a local build)
 - Date: 2026-12-22
 - Decision: D57 in `docs/decisions.md`
 - Task: FIG-429
@@ -39,9 +39,11 @@ Read from the repo and Apple's documentation; nothing here was built yet.
    registered with it (`com.figlock.desktop` for the app and `com.figlock.desktop.autofill` for the extension),
    and a Developer ID profile was generated for each against the existing Developer ID Application
    certificate. Decoding both profiles shows platform OSX, team `8MA98VD2G2`, the AutoFill entitlement set to
-   true, and `keychain-access-groups = 8MA98VD2G2.*`. Still to prove: a notarized build with the profiles
-   embedded is accepted by Gatekeeper and the extension appears under System Settings > General > AutoFill &
-   Passwords. The profiles are not committed; the release workflow needs them as secrets.
+   true, and `keychain-access-groups = 8MA98VD2G2.*`. A minimal host app and extension (`apps/desktop/autofill`) was then signed with
+   `scripts/sign-macos-autofill.sh` (Developer ID, hardened runtime, both profiles embedded, sandboxed extension)
+   and launched on macOS 27: `codesign --verify --strict --deep` passed, the extension registered with
+   pluginkit and appeared under System Settings > General > AutoFill & Passwords as "FigLock". Still to prove:
+   notarization and a clean-Mac run, and an actual fill into a login form. The profiles are not committed; the release workflow needs them as secrets.
 2. **The extension must be sandboxed; the desktop app is not.** A macOS app extension runs in the App Sandbox.
    It cannot read the vault folder the person picked, `~/Library/Application Support/figlock` or the CLI's
    files. As on iOS, the app writes a copy the extension can read into a shared App Group container. On macOS
