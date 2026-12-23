@@ -291,7 +291,8 @@ to give several people recovery. This number is kept so references to 7.3 and 7.
 
 ### 7.3 Using the Recovery Key
 
-1. User chooses "I forgot my password" on a fresh install, selects the storage and "Use Recovery Key".
+1. On a fresh install, user chooses "Open an existing vault", selects the storage, then "Forgot your password?"
+   next to the password field and "Use Recovery Key".
 2. They type the code. The app reads `rk_priv` from it and opens `wrapped_vk_rk`.
 3. It derives the authority key, shows what it found (vault name, number of items, last change), and asks
    for a **new password**. A new Secret Key is generated, `AUK` derived, `VK` rewrapped, `vault.json`

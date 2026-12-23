@@ -312,7 +312,7 @@ at the end and is not ticked anywhere.
 
 | # | Feature | Mac | iPhone / iPad | Android | CLI | Notes |
 | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 17.1 | Welcome screen with create / open / join / forgot | ✅ | ✅ | ✅ | ❌ | |
+| 17.1 | Welcome screen with create / open (join and "Forgot your password?" sit under open) | ✅ | ✅ | ✅ | ❌ | |
 | 17.2 | Create a vault wizard (storage, password, Secret Key, kit check) | ✅ | ✅ | ✅ | ✅ | CLI: `init` |
 | 17.3 | Choose where the vault is kept (Drive, iCloud, folder) | ✅ | ✅ | ✅ | ✅ | |
 | 17.4 | Offer a Recovery Key during setup | ✅ | ✅ | ✅ | ❌ | |
