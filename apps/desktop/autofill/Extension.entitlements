@@ -7,5 +7,10 @@
 	<key>com.apple.developer.authentication-services.autofill-credential-provider</key><true/>
 	<!-- A macOS app extension must be sandboxed, so it reads only an App Group copy of the vault (ADR-0057). -->
 	<key>com.apple.security.app-sandbox</key><true/>
+	<!-- The App Group holds the vault copy the desktop app publishes; the keychain group holds the device keys (ADR-0057). -->
+	<key>com.apple.security.application-groups</key>
+	<array><string>8MA98VD2G2.com.figlock.shared</string></array>
+	<key>keychain-access-groups</key>
+	<array><string>8MA98VD2G2.com.figlock.shared</string></array>
 </dict>
 </plist>

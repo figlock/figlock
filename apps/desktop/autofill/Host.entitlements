@@ -6,5 +6,10 @@
 	<key>com.apple.developer.team-identifier</key><string>8MA98VD2G2</string>
 	<!-- Restricted: the provisioning profile embedded in the app must allow it (ADR-0057). -->
 	<key>com.apple.developer.authentication-services.autofill-credential-provider</key><true/>
+	<!-- The App Group holds the vault copy the desktop app publishes; the keychain group holds the device keys (ADR-0057). -->
+	<key>com.apple.security.application-groups</key>
+	<array><string>8MA98VD2G2.com.figlock.shared</string></array>
+	<key>keychain-access-groups</key>
+	<array><string>8MA98VD2G2.com.figlock.shared</string></array>
 </dict>
 </plist>

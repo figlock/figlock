@@ -15,6 +15,8 @@ struct SpikeApp: App {
 
 struct LoginForm: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
+        let published =
+            ProcessInfo.processInfo.arguments.contains("-figlock-publish-demo") ? DemoPublisher.run() : ""
         let user = NSTextField()
         user.placeholderString = "Username"
         user.contentType = .username
@@ -22,8 +24,9 @@ struct LoginForm: NSViewRepresentable {
         password.placeholderString = "Password"
         password.contentType = .password
         let caption = NSTextField(labelWithString: "")
+        let status = NSTextField(labelWithString: published)
         let title = NSTextField(labelWithString: "FigLock AutoFill spike (AppKit)")
-        let stack = NSStackView(views: [title, user, password, caption])
+        let stack = NSStackView(views: [title, user, password, caption, status])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
