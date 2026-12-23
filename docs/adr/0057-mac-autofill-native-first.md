@@ -1,6 +1,6 @@
 # ADR-0057: Mac AutoFill starts with the native credential provider, the browser extension follows
 
-- Status: Proposed
+- Status: Proposed (spike findings added, signing unverified)
 - Date: 2026-12-22
 - Decision: D57 in `docs/decisions.md`
 - Task: FIG-429
@@ -26,18 +26,46 @@ extension (phase 4, WXT) with a native-messaging host.
 4. **Same team signing, no prompts.** The extension is signed by our team so it reads the shared keychain items
    without a prompt (ADR-0031 and ADR-0056).
 
-## Open questions, to settle before code
+## Spike findings (FIG-429, 2026-12-23)
 
-- **Vault access path:** the desktop vault lives in a user folder, outside the extension's sandbox. Candidates: an
-  App Group container copy the app writes after each commit (as on iOS), or a security-scoped bookmark. The App
-  Group copy is the working assumption.
-- **Packaging an appex inside the Tauri bundle:** Tauri copies extra files into the bundle through
-  `bundle.macOS.files`, and the appex is built with Xcode or `xcodebuild` in the release workflow and signed
-  and notarized with the app. Needs a spike.
-- **Quick unlock from a second process:** confirm the Secure Enclave key can be used from the extension process
-  (the iOS design says yes, with a shared keychain group).
-- **Memory and item count:** measure a full replay of 10,000 logins in the extension process, as FIG-166 did on
-  iOS.
+Read from the repo and Apple's documentation; nothing here was built yet.
+
+1. **Signing is the first gate, and it is unverified.** The credential provider needs the
+   `com.apple.developer.authentication-services.autofill-credential-provider` entitlement on the extension and on
+   the app that contains it. It is a restricted entitlement, so it must be allowed by a provisioning profile.
+   Release builds today are signed with a plain Developer ID Application certificate and carry no profile and no
+   entitlements (`docs/macos-signing.md`, `scripts/sign-macos-app.sh`). A Developer ID build with this
+   capability needs an explicit App ID with the AutoFill Credential Provider capability and a Developer ID
+   provisioning profile embedded in the app and in the extension. Forum reports differ on whether the Developer
+   ID profile can carry it (one Xcode 13 era report says no, others show a profile that does), and Apple's
+   capabilities page table could not be read here. This must be tried on the real developer account before any
+   other work.
+2. **The extension must be sandboxed; the desktop app is not.** A macOS app extension runs in the App Sandbox.
+   It cannot read the vault folder the person picked, `~/Library/Application Support/figlock` or the CLI's
+   files. As on iOS, the app writes a copy the extension can read into a shared App Group container. On macOS
+   the group id must start with the team id (`8MA98VD2G2.<name>`), and an App Groups entitlement is not
+   restricted, so it needs no profile.
+3. **Quick unlock from the extension.** The Secure Enclave key blob is a file (`quick-unlock.blob`), not a
+   keychain item, so it can be copied into the group container and used by the extension with a Touch ID
+   prompt. Whether a sandboxed extension can read the Secret Key, kept in the login keychain with a team
+   partition list (ADR-0031), is not known: sandboxed apps normally reach only their own keychain access
+   group. The likely answer is the same as iOS: the app also writes the Secret Key (or an `AUK`-sealed
+   autofill index, ADR-0041 decision 7) into the group container sealed under the Secure Enclave key.
+4. **Packaging.** Tauri's `bundle.macOS.files` can place `FigLockAutoFill.appex` under `Contents/PlugIns/`
+   (the CLI is already added through `externalBin`). The appex is built with `xcodebuild` from a small
+   XcodeGen project, as `apps/ios/` does, then signed inside-out before the app by `sign-macos-app.sh`
+   (nested code first), with its own entitlements and profile. The release workflow runs on `macos-latest`
+   and has Xcode.
+5. **Reuse.** `apps/ios/Shared` already holds the matching, identity-store and quick unlock code
+   (`Autofill/ServiceMatch.swift`, `CredentialIdentities.swift`, `Unlock/*`). The extension should share it
+   through that Swift package rather than copy it.
+
+## Open questions, still to settle before code
+
+- Does a Developer ID profile with the AutoFill Credential Provider capability work (finding 1)? This needs
+  the owner's Apple developer account.
+- How does the sandboxed extension get the Secret Key (finding 3)?
+- Memory and item count: measure a full replay of 10,000 logins in the extension process, as FIG-166 did.
 
 ## Alternatives considered
 
