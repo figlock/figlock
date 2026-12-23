@@ -726,6 +726,29 @@ async fn forget_secret_key(desk: State<'_, Desk>) -> CmdRes<VaultState> {
     desk.forget_secret_key()
 }
 
+/// Turn AutoFill in Safari and other apps on (ADR-0057): the copy the extension reads is made now.
+#[tauri::command]
+async fn turn_autofill_on(desk: State<'_, Desk>) -> CmdRes<VaultState> {
+    desk.turn_autofill_on()
+}
+
+/// Turn AutoFill off and remove what it shared.
+#[tauri::command]
+async fn turn_autofill_off(desk: State<'_, Desk>) -> CmdRes<VaultState> {
+    desk.turn_autofill_off()
+}
+
+/// Open System Settings on AutoFill & Passwords, where the person switches FigLock on once.
+#[tauri::command]
+async fn open_autofill_settings() -> CmdRes<()> {
+    if cfg!(target_os = "macos") {
+        let _ = std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.Passwords-Settings.extension")
+            .status();
+    }
+    Ok(())
+}
+
 /// Stop unlocking this vault with Touch ID.
 #[tauri::command]
 async fn turn_touch_id_off(desk: State<'_, Desk>) -> CmdRes<VaultState> {
@@ -1166,6 +1189,9 @@ pub fn run() {
             set_autolock,
             quick_unlock,
             turn_touch_id_off,
+            turn_autofill_on,
+            turn_autofill_off,
+            open_autofill_settings,
             turn_touch_id_on,
             lock,
             broker_status,

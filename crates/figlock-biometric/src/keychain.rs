@@ -261,6 +261,31 @@ fn partition_list(service: &str, account: &str) -> Result<String, i32> {
     }
 }
 
+/// Keep a secret in the data protection keychain under a shared access group, so a sandboxed app extension of the
+/// same team can read it (ADR-0057). Needs the `keychain-access-groups` entitlement and a provisioning profile: a
+/// build without them fails with `errSecMissingEntitlement` (-34018). The login keychain items above stay as they
+/// are for the command line tool. The error is the raw `OSStatus`.
+pub fn put_in_group(group: &str, service: &str, account: &str, secret: &[u8]) -> Result<(), i32> {
+    use security_framework::passwords::{PasswordOptions, set_generic_password_options};
+    let mut options = PasswordOptions::new_generic_password(service, account);
+    options.use_protected_keychain();
+    options.set_access_group(group);
+    set_generic_password_options(secret, options).map_err(|e| e.code())
+}
+
+/// Remove an item made by [`put_in_group`]. A missing item is fine.
+pub fn delete_in_group(group: &str, service: &str, account: &str) -> Result<(), i32> {
+    use security_framework::passwords::{PasswordOptions, delete_generic_password_options};
+    let mut options = PasswordOptions::new_generic_password(service, account);
+    options.use_protected_keychain();
+    options.set_access_group(group);
+    match delete_generic_password_options(options) {
+        Ok(()) => Ok(()),
+        Err(e) if e.code() == -25300 => Ok(()),
+        Err(e) => Err(e.code()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::process::Command;

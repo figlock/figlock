@@ -35,6 +35,8 @@ Never put the certificate, the key or any password in git, issues, logs or scree
    | `NOTARY_KEY` | the contents of the `.p8` |
    | `NOTARY_KEY_ID` | the API key id |
    | `NOTARY_ISSUER` | the API issuer id |
+   | `MACOS_APP_PROFILE` | the Developer ID provisioning profile for `com.figlock.desktop`, base64 encoded (AutoFill, below) |
+   | `MACOS_AUTOFILL_PROFILE` | the one for `com.figlock.desktop.autofill`, base64 encoded |
    | `FIGLOCK_BUILD_GOOGLE_CLIENT_SECRET` | the Google client secret for release builds (ADR-0021) |
 
    Keep the `.p12` and `.p8` in your password manager, then delete the loose copies.
@@ -49,7 +51,8 @@ secret fails the first step with the name of the secret.
 `scripts/sign-macos-app.sh <FigLock.app> <out-dir>` does, in this order:
 
 1. Signs the CLI inside the app (`Contents/MacOS/figlock`), then the app itself, both with the hardened runtime.
-   Nested code is always signed before the bundle that contains it. Neither needs entitlements.
+   Nested code is always signed before the bundle that contains it. The CLI needs no entitlements; the app and
+   its AutoFill extension are signed with theirs and their provisioning profiles (see below).
 2. Notarizes the app (as a zip) and staples the ticket to it, so it opens offline once dragged out of the dmg.
 3. Builds the dmg with the app and an `Applications` shortcut, signs it, notarizes it and staples it.
 
@@ -60,6 +63,25 @@ same architectures, and the CLI inside runs.
 
 No new secrets: the app uses the same certificate and notarization key, and the build secret
 `FIGLOCK_BUILD_GOOGLE_CLIENT_SECRET` so Google Drive sign-in works in the release build.
+
+## AutoFill in Safari and other apps
+
+The app carries a sandboxed AutoFill extension, `Contents/PlugIns/FigLockAutoFill.appex` (ADR-0057, FIG-429).
+`scripts/build-macos-autofill.sh` builds it (XcodeGen and Xcode, both architectures for the universal build) and
+`tauri.bundle.conf.json` bundles it. The `com.apple.developer.authentication-services.autofill-credential-provider`
+entitlement is restricted: Apple allows it only through a provisioning profile, so signing embeds two profiles.
+
+1. At developer.apple.com, Identifiers, the App IDs `com.figlock.desktop` and `com.figlock.desktop.autofill` need
+   the AutoFill Credential Provider capability, and the first also needs App Groups with
+   `8MA98VD2G2.com.figlock.shared` on both.
+2. Profiles, create two **Developer ID** profiles, one for each App ID, using the Developer ID Application
+   certificate, and download them.
+3. Set them as the `MACOS_APP_PROFILE` and `MACOS_AUTOFILL_PROFILE` secrets (`base64 -i x.provisionprofile`).
+   They expire (a few years out): renew them in the portal and replace the secrets, as with the certificate.
+
+`scripts/sign-macos-autofill.sh` (called by `sign-macos-app.sh`) embeds them and signs the extension and then the
+app with `apps/desktop/autofill/Extension.entitlements` and `Host.entitlements`. To sign locally set `HOST_PROFILE`
+and `EXTENSION_PROFILE` to the two profile files as well. An app built without the extension signs as before.
 
 ## Signing locally
 

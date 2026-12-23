@@ -28,10 +28,12 @@ jobs:
           NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+          MACOS_APP_PROFILE: ${{ secrets.MACOS_APP_PROFILE }}
+          MACOS_AUTOFILL_PROFILE: ${{ secrets.MACOS_AUTOFILL_PROFILE }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          for v in MACOS_CERT_P12 MACOS_CERT_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+          for v in MACOS_CERT_P12 MACOS_CERT_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER MACOS_APP_PROFILE MACOS_AUTOFILL_PROFILE TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
             if [ -z "${!v}" ]; then
               echo "::error::secret $v is not set, see docs/macos-signing.md"
               exit 1
@@ -116,7 +118,14 @@ jobs:
           NOTARY_KEY_PATH: ${{ runner.temp }}/notary.p8
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+          MACOS_APP_PROFILE: ${{ secrets.MACOS_APP_PROFILE }}
+          MACOS_AUTOFILL_PROFILE: ${{ secrets.MACOS_AUTOFILL_PROFILE }}
         run: |
+          # The two Developer ID provisioning profiles the AutoFill extension needs (ADR-0057).
+          umask 077
+          printf '%s' "$MACOS_APP_PROFILE" | base64 --decode > "$RUNNER_TEMP/app.provisionprofile"
+          printf '%s' "$MACOS_AUTOFILL_PROFILE" | base64 --decode > "$RUNNER_TEMP/autofill.provisionprofile"
+          export HOST_PROFILE="$RUNNER_TEMP/app.provisionprofile" EXTENSION_PROFILE="$RUNNER_TEMP/autofill.provisionprofile"
           scripts/sign-macos-app.sh target/universal-apple-darwin/release/bundle/macos/FigLock.app dist
 
       - name: Verify the dmg

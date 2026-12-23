@@ -8,6 +8,11 @@
     "externalBin": [
       "binaries/figlock"
     ],
+    "macOS": {
+      "files": {
+        "PlugIns/FigLockAutoFill.appex": "autofill/FigLockAutoFill.appex"
+      }
+    },
     "icon": [
       "icons/icon.icns",
       "icons/icon.png"

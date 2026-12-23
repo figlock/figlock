@@ -729,7 +729,10 @@ impl Desk {
         if self.sync_state().running {
             return false;
         }
-        self.run_remotes(if dirty { Which::Unblocked } else { Which::Due }, false)
+        let ran = self.run_remotes(if dirty { Which::Unblocked } else { Which::Due }, false);
+        // A save and a pull both end here, so this is where the AutoFill copy catches up (ADR-0057).
+        self.autofill_refresh(false);
+        ran
     }
 }
 

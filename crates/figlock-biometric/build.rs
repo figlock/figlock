@@ -10,6 +10,7 @@ use std::process::Command;
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(figlock_enclave)");
     println!("cargo:rerun-if-changed=swift/enclave.swift");
+    println!("cargo:rerun-if-changed=swift/identities.swift");
     println!("cargo:rerun-if-changed=build.rs");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
         return;
@@ -25,7 +26,7 @@ fn main() {
         .args(["-O", "-parse-as-library", "-emit-library", "-static"])
         .args(["-module-name", "FigLockEnclave"])
         .args(["-target", &format!("{arch}-apple-macos12.0")])
-        .arg("swift/enclave.swift")
+        .args(["swift/enclave.swift", "swift/identities.swift"])
         .arg("-o")
         .arg(&lib)
         .status();

@@ -8,9 +8,14 @@
 # Environment (as sign-macos.sh): SIGN_IDENTITY, NOTARY_KEY_PATH, NOTARY_KEY_ID, NOTARY_ISSUER, and optionally
 # SIGN_KEYCHAIN.
 #
+# The app carries the AutoFill extension (ADR-0057, FIG-429): it and the app are signed with entitlements and the two
+# provisioning profiles (HOST_PROFILE, EXTENSION_PROFILE, paths to the Developer ID profiles), by
+# sign-macos-autofill.sh. Without the extension the app is signed plainly, with no entitlements.
+#
 # Order matters: nested code is signed before the bundle that contains it, and the app is stapled before it goes
-# in the dmg, so it still opens offline once dragged out of the dmg. Neither the app nor the CLI needs
-# entitlements (hardened runtime, the login keychain, Touch ID and the Secure Enclave work without any).
+# in the dmg, so it still opens offline once dragged out of the dmg. The CLI needs no entitlements (hardened
+# runtime, the login keychain, Touch ID and the Secure Enclave work without any); the app and its extension do, for
+# AutoFill.
 set -euo pipefail
 
 app=${1:?usage: sign-macos-app.sh <FigLock.app> <out-dir>}
@@ -61,7 +66,13 @@ if [ -d "$app/Contents/Frameworks" ]; then
   while IFS= read -r f; do sign --options runtime "$f"; done \
     < <(find "$app/Contents/Frameworks" \( -name '*.dylib' -o -name '*.framework' \) -prune)
 fi
-sign --options runtime "$app"
+if [ -d "$app/Contents/PlugIns/FigLockAutoFill.appex" ]; then
+  : "${HOST_PROFILE:?the app has the AutoFill extension, so HOST_PROFILE is needed}"
+  : "${EXTENSION_PROFILE:?the app has the AutoFill extension, so EXTENSION_PROFILE is needed}"
+  "$here/sign-macos-autofill.sh" "$app"
+else
+  sign --options runtime "$app"
+fi
 codesign --verify --deep --strict --verbose=2 "$app"
 need_runtime "$exe"
 need_runtime "$cli"

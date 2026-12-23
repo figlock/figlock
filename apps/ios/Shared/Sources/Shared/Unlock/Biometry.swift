@@ -1,6 +1,9 @@
 import Foundation
 import LocalAuthentication
-import UIKit
+
+#if canImport(UIKit)
+    import UIKit
+#endif
 
 /// Which biometric the device has, so every sentence, button and icon names the right one: Face ID on an iPhone or
 /// an iPad Pro, Touch ID on an iPad with the sensor in the top button (ADR-0048 decision 7). Nothing outside this
@@ -66,12 +69,22 @@ public struct Biometry: Equatable, Sendable {
 /// depends on it).
 public enum DeviceNoun {
     /// The SF Symbol of this device, for the "this device" row of the device list.
-    public static var symbol: String { current == "iPad" ? "ipad" : "iphone" }
+    public static var symbol: String {
+        switch current {
+        case "iPad": "ipad"
+        case "Mac": "laptopcomputer"
+        default: "iphone"
+        }
+    }
 
     public static var current: String {
-        switch UIDevice.current.model {
-        case let model where model.hasPrefix("iPad"): "iPad"
-        default: "iPhone"
-        }
+        #if canImport(UIKit)
+            switch UIDevice.current.model {
+            case let model where model.hasPrefix("iPad"): "iPad"
+            default: "iPhone"
+            }
+        #else
+            "Mac"
+        #endif
     }
 }

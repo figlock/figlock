@@ -22,6 +22,8 @@ export type VaultState = {
   secretKeyOptedOut: boolean;
   /** This unlocked session holds the Secret Key it was unlocked with, until the vault locks (ADR-0030). */
   secretKeyHeld: boolean;
+  /** AutoFill in Safari and other apps (ADR-0057). */
+  autofill: AutofillState;
   autolockSecs: number;
   /** The vault has a Recovery Key. Only while unlocked. */
   recoveryEnabled: boolean;
@@ -34,6 +36,15 @@ export type VaultState = {
    * copy stays readable (FIG-135).
    */
   removedAtMs: number | null;
+};
+
+export type AutofillState = {
+  /** Touch ID is on through the Secure Enclave, which the extension unlocks with. */
+  available: boolean;
+  /** The person turned AutoFill on here. */
+  on: boolean;
+  /** The extension has its copy of the vault. */
+  published: boolean;
 };
 
 export type MissingFolder = {
@@ -201,6 +212,12 @@ export const turnTouchIdOff = () => invoke<VaultState>("turn_touch_id_off");
 /** Unlock with Touch ID from now on. The password confirms; the Secret Key only when none is on hand. */
 export const turnTouchIdOn = (password: string, secretKey: string) =>
   invoke<VaultState>("turn_touch_id_on", { password, secretKey });
+/** Turn AutoFill on: the copy the extension reads is made now. */
+export const turnAutofillOn = () => invoke<VaultState>("turn_autofill_on");
+/** Turn AutoFill off and remove what it shared. */
+export const turnAutofillOff = () => invoke<VaultState>("turn_autofill_off");
+/** Open System Settings on AutoFill & Passwords. */
+export const openAutofillSettings = () => invoke<void>("open_autofill_settings");
 export const lock = () => invoke<void>("lock");
 export const activity = () => invoke<void>("activity");
 

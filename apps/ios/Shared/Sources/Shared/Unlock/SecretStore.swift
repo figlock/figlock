@@ -32,6 +32,11 @@ public struct KeychainSecretStore: SecretStore {
             kSecAttrAccount as String: account,
             kSecAttrSynchronizable as String: false,
         ]
+        #if os(macOS)
+            // A Mac's default keychain is the login keychain, which a sandboxed extension cannot reach. The data
+            // protection keychain has the shared access groups iOS has (ADR-0057).
+            query[kSecUseDataProtectionKeychain as String] = true
+        #endif
         if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
         return query
     }

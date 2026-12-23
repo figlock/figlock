@@ -299,10 +299,10 @@ at the end and is not ticked anywhere.
 
 | # | Feature | Mac | iPhone / iPad | Android | CLI | Notes |
 | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 16.1 | iOS AutoFill credential provider extension | ❌ | ✅ | ✅ | ❌ | Read-only, Face ID only (ADR-0041). Android: Autofill service and Credential Manager provider, unlock with biometrics or password |
-| 16.2 | AutoFill matches logins by website | ❌ | ✅ | ✅ | ❌ | |
-| 16.3 | AutoFill falls back to all logins, with search, when none match | ❌ | ✅ | ✅ | ❌ | "No saved login for <site>" |
-| 16.4 | AutoFill identities kept in the system store | ❌ | ✅ | ❌ | ❌ | |
+| 16.1 | AutoFill credential provider extension | 🔸 | ✅ | ✅ | ❌ | Read-only, Face ID only (ADR-0041). Mac: Safari and native apps, Touch ID only, switched on in Settings (ADR-0057); other browsers wait for the browser extension. Android: Autofill service and Credential Manager provider, unlock with biometrics or password |
+| 16.2 | AutoFill matches logins by website | 🔸 | ✅ | ✅ | ❌ | |
+| 16.3 | AutoFill falls back to all logins, with search, when none match | 🔸 | ✅ | ✅ | ❌ | "No saved login for <site>" |
+| 16.4 | AutoFill identities kept in the system store | 🔸 | ✅ | ❌ | ❌ | |
 | 16.5 | Open a file in Files / save to Files | ✅ | ✅ | ✅ | ❌ | |
 | 16.6 | Share sheet for the Emergency Kit | ❌ | ✅ | 🔸 | ❌ | Android: Emergency Kit is saved as a PDF to a place you pick |
 | 16.7 | Tauri hardened CSP, no remote content | ✅ | ❌ | ❌ | ❌ | |
@@ -361,7 +361,7 @@ Every surface runs the same Rust core (`figlock-core`, `figlock-store`, `figlock
 | Git and S3 storage adapters | Planned, "later" |
 | Optional relay for remote approvals (`relay.figlock.com`) | Planned |
 | Live TOTP code generation | Not built. Only the setup key is stored |
-| Mac AutoFill / browser autofill | Not built (needs the extension) |
+| Browser autofill outside Safari (Chrome, Firefox) | Not built (needs the browser extension). Mac AutoFill for Safari and native apps is built (ADR-0057) |
 | Import and export screens in the iPhone app | Not built (Mac, Android and CLI have them) |
 | Password health on iPhone and CLI | Not built (Mac only) |
 | Agent reveal as a user command | Spec only |
