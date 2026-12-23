@@ -1,6 +1,6 @@
 # ADR-0057: Mac AutoFill starts with the native credential provider, the browser extension follows
 
-- Status: Proposed (spike findings added, signing unverified)
+- Status: Proposed (spike findings added, signing verified in the portal)
 - Date: 2026-12-22
 - Decision: D57 in `docs/decisions.md`
 - Task: FIG-429
@@ -30,16 +30,18 @@ extension (phase 4, WXT) with a native-messaging host.
 
 Read from the repo and Apple's documentation; nothing here was built yet.
 
-1. **Signing is the first gate, and it is unverified.** The credential provider needs the
+1. **Signing works on a Developer ID build (verified 2026-12-23).** The credential provider needs the
    `com.apple.developer.authentication-services.autofill-credential-provider` entitlement on the extension and on
-   the app that contains it. It is a restricted entitlement, so it must be allowed by a provisioning profile.
-   Release builds today are signed with a plain Developer ID Application certificate and carry no profile and no
-   entitlements (`docs/macos-signing.md`, `scripts/sign-macos-app.sh`). A Developer ID build with this
-   capability needs an explicit App ID with the AutoFill Credential Provider capability and a Developer ID
-   provisioning profile embedded in the app and in the extension. Forum reports differ on whether the Developer
-   ID profile can carry it (one Xcode 13 era report says no, others show a profile that does), and Apple's
-   capabilities page table could not be read here. This must be tried on the real developer account before any
-   other work.
+   the app that contains it, and it is a restricted entitlement, so a provisioning profile must allow it.
+   Release builds are signed today with a plain Developer ID Application certificate, no profile and no
+   entitlements (`docs/macos-signing.md`, `scripts/sign-macos-app.sh`). The Apple Developer portal lists the
+   capability for iOS, visionOS and macOS with Developer ID provisioning support. Two explicit App IDs were
+   registered with it (`com.figlock.desktop` for the app and `com.figlock.desktop.autofill` for the extension),
+   and a Developer ID profile was generated for each against the existing Developer ID Application
+   certificate. Decoding both profiles shows platform OSX, team `8MA98VD2G2`, the AutoFill entitlement set to
+   true, and `keychain-access-groups = 8MA98VD2G2.*`. Still to prove: a notarized build with the profiles
+   embedded is accepted by Gatekeeper and the extension appears under System Settings > General > AutoFill &
+   Passwords. The profiles are not committed; the release workflow needs them as secrets.
 2. **The extension must be sandboxed; the desktop app is not.** A macOS app extension runs in the App Sandbox.
    It cannot read the vault folder the person picked, `~/Library/Application Support/figlock` or the CLI's
    files. As on iOS, the app writes a copy the extension can read into a shared App Group container. On macOS
@@ -50,7 +52,8 @@ Read from the repo and Apple's documentation; nothing here was built yet.
    prompt. Whether a sandboxed extension can read the Secret Key, kept in the login keychain with a team
    partition list (ADR-0031), is not known: sandboxed apps normally reach only their own keychain access
    group. The likely answer is the same as iOS: the app also writes the Secret Key (or an `AUK`-sealed
-   autofill index, ADR-0041 decision 7) into the group container sealed under the Secure Enclave key.
+   autofill index, ADR-0041 decision 7) into the group container sealed under the Secure Enclave key. Both profiles grant the keychain access group
+   `8MA98VD2G2.*`, so the data protection keychain shared between the app and the extension is also possible.
 4. **Packaging.** Tauri's `bundle.macOS.files` can place `FigLockAutoFill.appex` under `Contents/PlugIns/`
    (the CLI is already added through `externalBin`). The appex is built with `xcodebuild` from a small
    XcodeGen project, as `apps/ios/` does, then signed inside-out before the app by `sign-macos-app.sh`
@@ -62,8 +65,7 @@ Read from the repo and Apple's documentation; nothing here was built yet.
 
 ## Open questions, still to settle before code
 
-- Does a Developer ID profile with the AutoFill Credential Provider capability work (finding 1)? This needs
-  the owner's Apple developer account.
+- Does a notarized Developer ID build with both profiles embedded load the extension on a clean Mac (finding 1)?
 - How does the sandboxed extension get the Secret Key (finding 3)?
 - Memory and item count: measure a full replay of 10,000 logins in the extension process, as FIG-166 did.
 
