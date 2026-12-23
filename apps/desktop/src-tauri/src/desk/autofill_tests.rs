@@ -2,9 +2,11 @@
 //! (see `tests.rs`); the App Group is a folder and the shared keychain group is a folder, and the Secure Enclave
 //! quick unlock files are stand-ins, because the publisher only checks that they exist and copies them.
 
+#[cfg(target_os = "macos")]
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
 use super::items::ItemDraft;
 use super::tests::{code_of, created_key, desk, password, scenario_in};
 use super::*;
@@ -29,6 +31,7 @@ fn unlocked(d: &Desk) {
     assert_eq!(d.finish_create(false).unwrap().phase, "unlocked");
 }
 
+#[cfg(target_os = "macos")]
 fn login(title: &str, url: &str) -> ItemDraft {
     ItemDraft {
         fields: [
@@ -52,6 +55,7 @@ fn pretend_secure_enclave_touch_id_is_on() {
     std::fs::write(home.join("quick-unlock.blob"), b"blob").unwrap();
 }
 
+#[cfg(target_os = "macos")]
 fn ops_in_copy() -> usize {
     fn count(dir: &std::path::Path) -> usize {
         std::fs::read_dir(dir).map_or(0, |entries| {
@@ -70,11 +74,15 @@ fn ops_in_copy() -> usize {
     count(&test_dir().join("group/vault/log"))
 }
 
+// AutoFill is only ever available on macOS (the credential provider extension), so the scenario that turns it on
+// runs there. The others hold on every platform: Linux CI (Dependabot pull requests) runs them too.
+#[cfg(target_os = "macos")]
 #[test]
 fn autofill_is_turned_on_kept_current_and_turned_off() {
     scenario("autofill_lifecycle_inner");
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 #[ignore = "runs as a child of the test above"]
 fn autofill_lifecycle_inner() {
