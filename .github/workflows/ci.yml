@@ -101,7 +101,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        with:
+          # The self-hosted Mac keeps its tools in each runner's home; restoring the GitHub cache only downloads them
+          # again at ~1 MB/s (FIG-438).
+          cache: ${{ runner.environment != 'self-hosted' }}
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment != 'self-hosted'
+      - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
+        if: runner.environment == 'self-hosted'
+        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
+        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
+        run: |
+          keep="$HOME/ci-target"
+          mkdir -p "$keep"
+          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
+            echo "the kept Rust build passed 15 GB, starting over"
+            rm -rf "$keep" && mkdir -p "$keep"
+          fi
+          rm -rf target && ln -s "$keep" target
       - name: System libraries for the Tauri desktop app
         if: runner.os == 'Linux'
         # A mirror that does not resolve must fail in minutes, not stall the job for a quarter of an hour.
@@ -133,6 +150,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        with:
+          # The self-hosted Mac keeps its tools in each runner's home; restoring the GitHub cache only downloads them
+          # again at ~1 MB/s (FIG-438).
+          cache: ${{ runner.environment != 'self-hosted' }}
       - name: Design tokens meet WCAG AA and the Swift theme matches them
         run: just design-check
       - name: Install, lint and test
@@ -163,6 +184,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        with:
+          # The self-hosted Mac keeps its tools in each runner's home; restoring the GitHub cache only downloads them
+          # again at ~1 MB/s (FIG-438).
+          cache: ${{ runner.environment != 'self-hosted' }}
       - name: Test vectors have not drifted and all cases verify
         run: just vectors-check
 
@@ -194,7 +219,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        with:
+          # The self-hosted Mac keeps its tools in each runner's home; restoring the GitHub cache only downloads them
+          # again at ~1 MB/s (FIG-438).
+          cache: ${{ runner.environment != 'self-hosted' }}
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment != 'self-hosted'
+      - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
+        if: runner.environment == 'self-hosted'
+        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
+        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
+        run: |
+          keep="$HOME/ci-target"
+          mkdir -p "$keep"
+          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
+            echo "the kept Rust build passed 15 GB, starting over"
+            rm -rf "$keep" && mkdir -p "$keep"
+          fi
+          rm -rf target && ln -s "$keep" target
       - name: SwiftLint and swift-format
         run: just ios-lint
       - name: Shared package tests on a simulator (cross-compiles figlock-ffi, generates the Swift bindings)
@@ -222,12 +264,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        with:
+          # The self-hosted Mac keeps its tools in each runner's home; restoring the GitHub cache only downloads them
+          # again at ~1 MB/s (FIG-438).
+          cache: ${{ runner.environment != 'self-hosted' }}
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment != 'self-hosted'
+      - name: Keep the Rust build between runs (self-hosted Mac, FIG-438)
+        if: runner.environment == 'self-hosted'
+        # The checkout cleans the workspace, so target/ is a link to a folder in the runner's own home (one per
+        # runner, so two jobs never wait on each other's build lock). It starts over when it outgrows 15 GB.
+        run: |
+          keep="$HOME/ci-target"
+          mkdir -p "$keep"
+          if [ "$(du -sk "$keep" | cut -f1)" -gt $((15 * 1024 * 1024)) ]; then
+            echo "the kept Rust build passed 15 GB, starting over"
+            rm -rf "$keep" && mkdir -p "$keep"
+          fi
+          rm -rf target && ln -s "$keep" target
       - name: Rust targets and cargo-ndk for Android
         run: rustup target add aarch64-linux-android x86_64-linux-android
       - uses: taiki-e/install-action@v2
+        if: runner.environment != 'self-hosted'
         with:
           tool: cargo-ndk@4.1.2
+      - name: cargo-ndk, installed once in the runner's home (self-hosted Mac, FIG-438)
+        if: runner.environment == 'self-hosted'
+        run: cargo ndk --version 2>/dev/null | grep -q ' 4\.1\.2' || cargo install --locked cargo-ndk@4.1.2
       - uses: actions/setup-java@v5
         with:
           distribution: corretto
@@ -237,7 +300,11 @@ jobs:
           packages: "platforms;android-37.2 build-tools;36.0.0 ndk;28.2.13676358"
       - uses: gradle/actions/setup-gradle@v6
         with:
-          working-directory: apps/android
+          # The self-hosted Mac keeps its Gradle home; saving it to the GitHub cache took ~2.5 minutes (FIG-438).
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+      - name: Gradle distribution, downloaded with curl (FIG-435)
+        # The wrapper's own Java download keeps trying one GitHub address that does not answer from some networks.
+        run: apps/android/scripts/fetch-gradle.sh
       - name: ktlint and Android Lint
         run: just android-lint
       - name: JVM unit tests
