@@ -1,6 +1,6 @@
 # ADR-0057: Mac AutoFill starts with the native credential provider, the browser extension follows
 
-- Status: Proposed (spike findings added, signing verified on a local build)
+- Status: Proposed (implemented in FIG-429: the extension, the publisher, the Settings switch and the packaging; awaiting review)
 - Date: 2026-12-22
 - Decision: D57 in `docs/decisions.md`
 - Task: FIG-429
@@ -103,11 +103,30 @@ It does not need the Secret Key or the password, so finding 3's open question na
    suggests logins by site; (e) packaging in `bundle.macOS.files`, signing in `sign-macos-app.sh`, the release
    workflow secrets; (f) the 10,000 login memory measurement.
 
-## Open questions, still to settle before code
+## As built (FIG-429)
 
-- Does a notarized Developer ID build with both profiles embedded load the extension on a clean Mac (finding 1)?
-- How does the sandboxed extension get the Secret Key (finding 3)?
+- **Publisher.** `figlock-session::autofill` mirrors the vault folder into the App Group container, copies the two
+  quick unlock files, and writes the 80 byte device keys into the shared keychain group
+  (`figlock-biometric::keychain::put_in_group`). It is serialized with the vault by living in the desktop app's
+  `Desk` (`desk/autofill.rs`): a full unlock republishes everything, the sync round (which a save also triggers)
+  republishes what changed. `quick-unlock.json` (the failed attempt count the extension keeps) is only reset on a
+  full unlock, so the extension's counter is not wiped by a background sync.
+- **The Secret Key is not shared.** The quick unlock blob wraps the Account Unlock Key, which is all the extension
+  needs, so the finding 3 question is closed: no password and no Secret Key reach the container.
+- **Off means gone.** The Settings switch, Touch ID off and anything that ends the Secure Enclave key remove the
+  copy, the shared device keys and the system identities. The wanted flag is `autofill.json` in the FigLock home.
+- **Safari suggestions.** `figlock-biometric::identities` hands `ASCredentialIdentityStore` the site, username and
+  record id of every login (no password). Logins with no username are left out, as on the iPhone.
+- **Packaging.** `scripts/build-macos-autofill.sh` builds the extension (both architectures for the universal
+  release), `tauri.bundle.conf.json` places it in `Contents/PlugIns`, and `sign-macos-app.sh` signs it and the app
+  with their entitlements and the two Developer ID profiles. The release workflow needs the secrets
+  `MACOS_APP_PROFILE` and `MACOS_AUTOFILL_PROFILE` (see `docs/macos-signing.md`).
+
+## Still open
+
+- A real Safari fill on a website and a clean-Mac install of the final signed release build.
 - Memory and item count: measure a full replay of 10,000 logins in the extension process, as FIG-166 did.
+- The browser extension, for browsers other than Safari.
 
 ## Alternatives considered
 

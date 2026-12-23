@@ -7,7 +7,8 @@
 # The tool is built from the same commit and put where Tauri expects a sidecar
 # (apps/desktop/src-tauri/binaries/figlock-<target>); `tauri.bundle.conf.json` then bundles it as
 # FigLock.app/Contents/MacOS/figlock. That config is only merged here, so ordinary builds, tests and lint
-# do not need the binary. Signing and the dmg are separate steps (FIG-111).
+# do not need the binary. The AutoFill extension is built next to it and bundled as
+# FigLock.app/Contents/PlugIns/FigLockAutoFill.appex. Signing and the dmg are separate steps (FIG-111).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -35,6 +36,9 @@ case "$target" in
     cp "target/$target/release/figlock" "$bins/figlock-$target"
     ;;
 esac
+
+# The AutoFill extension goes inside the app (ADR-0057); sign-macos-app.sh signs it with its profile.
+scripts/build-macos-autofill.sh "$target"
 
 cd apps/desktop
 pnpm tauri build --target "$target" --config src-tauri/tauri.bundle.conf.json
