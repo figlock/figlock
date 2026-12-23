@@ -42,8 +42,9 @@ Read from the repo and Apple's documentation; nothing here was built yet.
    true, and `keychain-access-groups = 8MA98VD2G2.*`. A minimal host app and extension (`apps/desktop/autofill`) was then signed with
    `scripts/sign-macos-autofill.sh` (Developer ID, hardened runtime, both profiles embedded, sandboxed extension)
    and launched on macOS 27: `codesign --verify --strict --deep` passed, the extension registered with
-   pluginkit and appeared under System Settings > General > AutoFill & Passwords as "FigLock". Still to prove:
-   notarization and a clean-Mac run, and an actual fill into a login form. The profiles are not committed; the release workflow needs them as secrets.
+   pluginkit and appeared under System Settings > General > AutoFill & Passwords as "FigLock". Apple notarized it (status Accepted, no profile or entitlement
+   complaints), and a quarantined copy passes `spctl` as Notarized Developer ID and registers the extension.
+   Still to prove: a run on a second, clean Mac, and an actual fill into a login form. The profiles are not committed; the release workflow needs them as secrets.
 2. **The extension must be sandboxed; the desktop app is not.** A macOS app extension runs in the App Sandbox.
    It cannot read the vault folder the person picked, `~/Library/Application Support/figlock` or the CLI's
    files. As on iOS, the app writes a copy the extension can read into a shared App Group container. On macOS
