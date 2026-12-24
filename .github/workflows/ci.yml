@@ -223,6 +223,10 @@ jobs:
         if: runner.environment == 'self-hosted'
         # DerivedData for the Shared package, the app and the UI tests. Logs holds this run's result bundles only.
         run: scripts/ci-keep-build.sh apps/ios/build ios-build 12 Logs
+      - name: Use this runner's own simulators (self-hosted Mac, FIG-447)
+        if: runner.environment == 'self-hosted'
+        # Both runners found the same "iPhone 17", and overlapping jobs killed each other's tests.
+        run: apps/ios/scripts/ci-simulators.sh >> "$GITHUB_ENV"
       - name: SwiftLint and swift-format
         run: just ios-lint
       - name: Shared package tests on a simulator (cross-compiles figlock-ffi, generates the Swift bindings)
@@ -240,6 +244,10 @@ jobs:
           name: ios-build-logs
           path: apps/ios/build/Logs/
           if-no-files-found: ignore
+      - name: Shut down this runner's simulators (self-hosted Mac, FIG-447)
+        if: always() && runner.environment == 'self-hosted' && env.SIMULATOR_ID != ''
+        # A booted simulator holds over a GB the Android emulator and the other runner need on the 16 GB Mac.
+        run: xcrun simctl shutdown "$SIMULATOR_ID" 2>/dev/null || true
 
   # Android app (ADR-0055): only when the app or the Rust crates it links change (ADR-0015).
   android:
