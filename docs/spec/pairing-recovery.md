@@ -302,6 +302,11 @@ to give several people recovery. This number is kept so references to 7.3 and 7.
 5. It recommends revoking all other devices and re-pairing them, since whoever held the old credentials may
    still hold them.
 
+On the phones (iPhone and Android, FIG-441) step 4 is not offered yet: the Recovery Key stays valid after a reset and a
+user who wants a new one uses Settings > Security > Replace Recovery Key. Every reset still makes a new Secret Key, so
+the Secret Key screen says it is new and that other devices need it. This is a known gap against step 4, not a decision
+to drop the rotation; the CLI and desktop follow step 4.
+
 ### 7.3.1 In the CLI (FIG-290)
 
 `figlock init --recovery-key` (or answering yes when asked at a terminal) makes the key with the vault;

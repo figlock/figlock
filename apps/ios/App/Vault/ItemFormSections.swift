@@ -16,6 +16,12 @@ private struct FormCard: ViewModifier {
 
 extension View {
     fileprivate func formCard() -> some View { modifier(FormCard()) }
+
+    /// A secret value typed into the item form is FigLock's, not iCloud Keychain's (FIG-443). iOS offers "Save
+    /// Password?" when a secure field with text leaves the screen unless the field says it is not a password.
+    func keepOutOfSystemPasswords() -> some View {
+        textContentType(.oneTimeCode).autocorrectionDisabled()
+    }
 }
 
 private struct SectionTitle: View {
@@ -100,6 +106,7 @@ struct EnvironmentSection: View {
                     }
                     SecureField(entry.isNew ? "Value" : "Unchanged", text: $entry.value)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .keepOutOfSystemPasswords()
                         .font(FLFont.mono(FLText.base))
                 }
                 .formCard()
@@ -125,6 +132,7 @@ struct CustomFieldsSection: View {
                     }
                     SecureField(entry.isNew ? "Secret value" : "Unchanged", text: $entry.value)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .keepOutOfSystemPasswords()
                         .font(FLFont.mono(FLText.base))
                 }
                 .formCard()

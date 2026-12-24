@@ -4,7 +4,14 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
+import com.figlock.android.vault.BreachRangeFetcher
+import com.figlock.android.vault.BreachState
+import com.figlock.android.vault.PasswordHealthModel
 import com.figlock.android.vault.RevokeFailure
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,5 +139,47 @@ class DevicesHealthFlowTest : AppFlowTest() {
         openSettingsPage("Password health")
         waitForText("No problems found")
         assertTrue(shown("Checked 1 password"))
+    }
+
+    private fun healthWith(fetcher: BreachRangeFetcher): PasswordHealthModel {
+        seedLogin("Delta Account", "generated-Strong-unique-7c1e5a9b3d-Rt")
+        return PasswordHealthModel(model().openSession!!, fetcher)
+    }
+
+    /** FIG-440: a failing range service ends the check in Unreachable, never in a silent Checking. */
+    @Test
+    fun aBreachCheckThatCannotReachTheServiceEndsInAnError() {
+        launch()
+        createVault(password)
+        val health =
+            healthWith(
+                object : BreachRangeFetcher {
+                    override suspend fun range(prefix: String): String = error("offline")
+                },
+            )
+        runBlocking { health.load() }
+        runBlocking { health.checkBreaches() }
+        assertEquals(BreachState.Unreachable, health.breaches)
+    }
+
+    /** FIG-440: leaving the screen mid-check cancels it; the button must work again afterwards. */
+    @Test
+    fun aBreachCheckThatIsCancelledGoesBackToNotChecked() {
+        launch()
+        createVault(password)
+        val health =
+            healthWith(
+                object : BreachRangeFetcher {
+                    override suspend fun range(prefix: String): String = awaitCancellation()
+                },
+            )
+        runBlocking { health.load() }
+        runBlocking {
+            val job = launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) { health.checkBreaches() }
+            while (health.breaches != BreachState.Checking) kotlinx.coroutines.yield()
+            job.cancel()
+            job.join()
+        }
+        assertEquals(BreachState.NotChecked, health.breaches)
     }
 }

@@ -147,7 +147,7 @@ class SettingsMoreFlowTest : AppFlowTest() {
         click("Import 2 items")
         waitForText("Imported 2 items")
         waitForText("plain text")
-        runBlocking { model().browser!!.refresh() }
+        // FIG-442: the list is current as soon as the import ends, with no refresh and no lock and unlock.
         assertEquals(2, model().browser!!.visible.size)
     }
 

@@ -212,6 +212,7 @@ private fun ForgotSecretKey(
         subtitle = stringResource(R.string.secret_key_subtitle),
         onBack = model::back,
     ) {
+        Notice(stringResource(R.string.forgot_secret_key_new_notice), isError = false)
         Notice(stringResource(R.string.secret_key_notice), isError = false)
         val shown = flow.secretKeyShown
         CodeBox(
