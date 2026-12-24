@@ -129,6 +129,7 @@ struct ItemFormView: View {
             }
             .font(FLFont.mono(FLText.base))
             .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .keepOutOfSystemPasswords()
         } trailing: {
             if !spec.isMultiline {
                 Button {

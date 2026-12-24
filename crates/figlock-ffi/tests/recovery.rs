@@ -120,6 +120,39 @@ fn the_recovery_key_sets_a_new_password_and_secret_key() {
 }
 
 #[test]
+fn the_same_recovery_key_still_opens_the_vault_after_a_reset_and_each_reset_makes_a_new_secret_key()
+{
+    let w = world();
+    let first = start_recovery(
+        w.code.clone(),
+        w.vault_json.clone(),
+        vec![w.record.clone()],
+        w.device.clone(),
+        "phone".to_owned(),
+        T0 + 1,
+    )
+    .unwrap()
+    .prepare(NEW_PASSWORD.to_owned(), T0 + 2)
+    .unwrap();
+    let first_secret = first.secret_key_text();
+    // FIG-441: the phone keeps the Recovery Key (pairing-recovery.md 7.3), so the code works on the new file too,
+    // and a second reset makes yet another Secret Key.
+    let second = start_recovery(
+        w.code.clone(),
+        first.vault_json(),
+        vec![w.record.clone()],
+        w.device.clone(),
+        "phone".to_owned(),
+        T0 + 3,
+    )
+    .unwrap()
+    .prepare("generated-newer-password-3".to_owned(), T0 + 4)
+    .unwrap();
+    assert_ne!(second.secret_key_text(), first_secret);
+    assert_ne!(second.secret_key_text(), w.old_secret);
+}
+
+#[test]
 fn a_wrong_or_malformed_recovery_key_is_refused() {
     let w = world();
     let other = RecoveryKey::random().unwrap().format().to_string();

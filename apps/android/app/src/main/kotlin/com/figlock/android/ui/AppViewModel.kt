@@ -816,7 +816,7 @@ class AppViewModel(
 
     private fun openImport() {
         val writer = editor ?: return
-        importer = ImportModel(writer, worker)
+        importer = ImportModel(writer, worker) { browser?.refresh() }
     }
 
     private fun openExport() {

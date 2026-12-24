@@ -7,7 +7,13 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import uniffi.figlock_ffi.BreachHit
 import uniffi.figlock_ffi.HealthFinding
 import uniffi.figlock_ffi.RangeAnswer
@@ -130,24 +136,50 @@ class PasswordHealthModel(
         }
     }
 
-    /** Ask the range service for every prefix. A prefix that fails fails the check: a half-checked vault is never clean. */
+    /**
+     * Ask the range service for every prefix, a few at a time and within [BREACH_DEADLINE_MS] overall. A prefix that
+     * fails, or a check that runs out of time, fails the check: a half-checked vault is never clean. The state always
+     * leaves Checking: leaving the screen mid-check (which cancels this) puts it back to NotChecked, so the button
+     * works again when the person returns.
+     */
     suspend fun checkBreaches() {
         if (breaches == BreachState.Checking) return
         breaches = BreachState.Checking
+        var done = false
         try {
             val found =
-                withContext(worker) {
-                    val check = session.startBreachCheck()
-                    val answers = check.prefixes().map { RangeAnswer(it, fetcher.range(it)) }
-                    check.finish(answers)
+                withTimeout(BREACH_DEADLINE_MS) {
+                    withContext(worker) {
+                        val check = session.startBreachCheck()
+                        val gate = Semaphore(PARALLEL_REQUESTS)
+                        val answers =
+                            check
+                                .prefixes()
+                                .map { prefix ->
+                                    async { gate.withPermit { RangeAnswer(prefix, fetcher.range(prefix)) } }
+                                }.awaitAll()
+                        check.finish(answers)
+                    }
                 }
             hits = found
             rows = HealthRows.merge(findings, hits)
             breaches = BreachState.Checked
+            done = true
+        } catch (e: TimeoutCancellationException) {
+            breaches = BreachState.Unreachable
+            done = true
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             breaches = BreachState.Unreachable
+            done = true
+        } finally {
+            if (!done) breaches = BreachState.NotChecked
         }
+    }
+
+    companion object {
+        const val BREACH_DEADLINE_MS = 60_000L
+        const val PARALLEL_REQUESTS = 6
     }
 }

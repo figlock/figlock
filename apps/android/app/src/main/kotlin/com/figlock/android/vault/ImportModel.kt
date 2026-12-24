@@ -41,6 +41,8 @@ sealed interface ImportOutcome {
 class ImportModel(
     private val editor: VaultEditor,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    /** Called after items were added (also when an import stopped part way), so the Vault list shows them at once. */
+    private val onAdded: suspend () -> Unit = {},
 ) {
     var source by mutableStateOf(ImportSource.Chrome)
         private set
@@ -108,6 +110,11 @@ class ImportModel(
             }
         drop()
         preview = null
+        when (val result = outcome) {
+            is ImportOutcome.Imported -> onAdded()
+            is ImportOutcome.Stopped -> if (result.added > 0) onAdded()
+            else -> Unit
+        }
     }
 
     /** Back to choosing a source, nothing added. */
