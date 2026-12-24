@@ -23,7 +23,15 @@ final class RecentlyDeletedUITests: XCTestCase {
         item.tap()
         app.buttons["Item actions"].tap()
         app.buttons["Delete"].tap()
-        app.buttons["Delete"].firstMatch.tap()
+        // The menu's Delete (its identifier is the "trash" symbol) can linger while the menu closes, so confirm with
+        // the dialog's own button rather than the first "Delete" found.
+        let dialogDelete = NSPredicate(format: "label == 'Delete' AND identifier != 'trash'")
+        let confirm = app.buttons.matching(dialogDelete).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        // Wait for the detail screen to be gone, not only for the Vault bar that already shows during the pop, so the
+        // next tap does not land mid-transition.
+        XCTAssertTrue(app.buttons["Item actions"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["Vault"].waitForExistence(timeout: 10))
     }
 

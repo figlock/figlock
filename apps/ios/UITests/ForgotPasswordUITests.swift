@@ -29,7 +29,12 @@ final class ForgotPasswordUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(key)
-        app.buttons["Continue"].tap()
+        tapSheetContinue()
+    }
+
+    /// The keyboard can expose a "Continue" key in its own window, so take the button inside the sheet's scroll view.
+    private func tapSheetContinue() {
+        app.scrollViews.buttons["Continue"].tap()
     }
 
     private func typeNewPassword() {
@@ -46,7 +51,7 @@ final class ForgotPasswordUITests: XCTestCase {
             }
             field.typeText(Self.newPassword)
         }
-        app.buttons["Continue"].tap()
+        tapSheetContinue()
         XCTAssertTrue(app.staticTexts["Download your new Secret Key"].waitForExistence(timeout: 30))
     }
 
@@ -95,6 +100,9 @@ final class ForgotPasswordUITests: XCTestCase {
         openForgot()
         enterKeyAndContinue(Self.recoveryKey)
         typeNewPassword()
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'This is a new Secret Key'")).firstMatch
+                .exists)
         app.buttons["Download Secret Key"].tap()
         // Close the share sheet; the kit was opened, so the next step is offered.
         let close = app.buttons["Close"].firstMatch
