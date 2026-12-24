@@ -29,7 +29,12 @@ final class ForgotPasswordUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(key)
-        app.buttons["Continue"].tap()
+        tapSheetContinue()
+    }
+
+    /// The keyboard can expose a "Continue" key in its own window, so take the button inside the sheet's scroll view.
+    private func tapSheetContinue() {
+        app.scrollViews.buttons["Continue"].tap()
     }
 
     private func typeNewPassword() {
@@ -46,7 +51,7 @@ final class ForgotPasswordUITests: XCTestCase {
             }
             field.typeText(Self.newPassword)
         }
-        app.buttons["Continue"].tap()
+        tapSheetContinue()
         XCTAssertTrue(app.staticTexts["Download your new Secret Key"].waitForExistence(timeout: 30))
     }
 
