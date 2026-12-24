@@ -2,3 +2,8 @@
 # (FIG-112). The manifest is the latest release's latest.json; the archives are that release's assets.
 /update/latest.json  https://github.com/figlock/figlock/releases/latest/download/latest.json  302
 /download/*  https://github.com/figlock/figlock/releases/download/:splat  302
+
+# Store buttons on the site link here, so the real App Store and Google Play listing URLs are a two-line change.
+# Until the listings are public they open the install page's section for that platform.
+/get/app-store  /install/#iphone  302
+/get/google-play  /install/#android  302
