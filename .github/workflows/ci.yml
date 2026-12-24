@@ -276,11 +276,11 @@ jobs:
       - name: cargo-ndk, installed once in the runner's home (self-hosted Mac, FIG-438)
         if: runner.environment == 'self-hosted'
         run: cargo ndk --version 2>/dev/null | grep -q ' 4\.1\.2' || cargo install --locked cargo-ndk@4.1.2
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: corretto
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: "platforms;android-37.2 build-tools;36.0.0 ndk;28.2.13676358"
       - uses: gradle/actions/setup-gradle@v6
