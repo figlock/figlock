@@ -23,6 +23,8 @@ pub enum Error {
     Declined,
     /// Nobody answered in time.
     TimedOut,
+    /// The Mac is locked: a key that needs the Mac unlocked cannot be made until someone unlocks it.
+    Locked,
     /// The key blob or the peer point was refused, or the system failed.
     Failed,
 }
@@ -80,6 +82,7 @@ mod imp {
     const OK: i32 = 0;
     const UNAVAILABLE: i32 = 1;
     const DECLINED: i32 = 2;
+    const LOCKED: i32 = 6;
     /// More than any real CryptoKit key blob (about 430 bytes).
     const BLOB_CAP: usize = 4096;
 
@@ -105,6 +108,7 @@ mod imp {
         match code {
             UNAVAILABLE => Error::Unavailable,
             DECLINED => Error::Declined,
+            LOCKED => Error::Locked,
             _ => Error::Failed,
         }
     }
@@ -215,7 +219,14 @@ mod tests {
         if !available() {
             return;
         }
-        let a = create().unwrap();
+        // The key needs the Mac unlocked; the self-hosted CI Mac locks its screen when nobody is at it (FIG-448).
+        let a = match create() {
+            Err(Error::Locked) => {
+                eprintln!("skipped: the Mac is locked");
+                return;
+            }
+            made => made.unwrap(),
+        };
         assert_eq!(a.public[0], 4);
         assert_eq!(public_key(&a.blob).unwrap(), a.public);
         let b = create().unwrap();

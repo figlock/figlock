@@ -18,6 +18,7 @@ private let codeDeclined: Int32 = 2
 private let codeFailed: Int32 = 3
 private let codeBadInput: Int32 = 4
 private let codeTooSmall: Int32 = 5
+private let codeLocked: Int32 = 6
 
 private let pointLength = 65
 
@@ -59,7 +60,10 @@ public func figlock_se_create(
         point.copyBytes(to: publicKey, count: pointLength)
         return codeOk
     } catch {
-        return codeFailed
+        // The key is only for an unlocked Mac, so the chip refuses to make one while the Mac is locked.
+        let status = error as NSError
+        let locked = status.domain == NSOSStatusErrorDomain && status.code == Int(errSecInteractionNotAllowed)
+        return locked ? codeLocked : codeFailed
     }
 }
 
