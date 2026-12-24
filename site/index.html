@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FigLock - one private vault for iPhone, iPad, Mac and terminal</title>
-  <meta name="description" content="FigLock is a free, open-source password manager for iPhone, iPad, Mac and the command line. Your vault is encrypted and kept in your own cloud folder, and AI helpers can use a key only after you approve it.">
+  <title>FigLock - one private vault for iPhone, iPad, Android, Mac and terminal</title>
+  <meta name="description" content="FigLock is a free, open-source password manager for iPhone, iPad, Android, Mac and the command line on Mac and Linux. Your vault is encrypted and kept in your own cloud folder, and AI helpers can use a key only after you approve it.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#faf9f9">
   <link rel="canonical" href="https://figlock.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FigLock">
-  <meta property="og:title" content="FigLock - one private vault for iPhone, iPad, Mac and terminal">
-  <meta property="og:description" content="A free, open-source password manager for iPhone, iPad, Mac and the command line. Encrypted, kept in your own cloud folder, and AI helpers only use a key after you approve it.">
+  <meta property="og:title" content="FigLock - one private vault for iPhone, iPad, Android, Mac and terminal">
+  <meta property="og:description" content="A free, open-source password manager for iPhone, iPad, Android, Mac and the command line. Encrypted, kept in your own cloud folder, and AI helpers only use a key after you approve it.">
   <meta property="og:url" content="https://figlock.com/">
   <meta property="og:image" content="https://figlock.com/logo/figlock-social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="FigLock: one private vault for iPhone, iPad, Mac and terminal, with a lock icon and the FigLock wordmark.">
+  <meta property="og:image:alt" content="FigLock: one private vault for iPhone, iPad, Android, Mac and terminal, with a lock icon and the FigLock wordmark.">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="FigLock - one private vault for iPhone, iPad, Mac and terminal">
-  <meta name="twitter:description" content="A free, open-source password manager for iPhone, iPad, Mac and the command line. Encrypted, kept in your own cloud folder, and AI helpers only use a key after you approve it.">
+  <meta name="twitter:title" content="FigLock - one private vault for iPhone, iPad, Android, Mac and terminal">
+  <meta name="twitter:description" content="A free, open-source password manager for iPhone, iPad, Android, Mac and the command line. Encrypted, kept in your own cloud folder, and AI helpers only use a key after you approve it.">
   <meta name="twitter:image" content="https://figlock.com/logo/figlock-social-card.png">
-  <meta name="twitter:image:alt" content="FigLock: one private vault for iPhone, iPad, Mac and terminal, with a lock icon and the FigLock wordmark.">
+  <meta name="twitter:image:alt" content="FigLock: one private vault for iPhone, iPad, Android, Mac and terminal, with a lock icon and the FigLock wordmark.">
   <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tokens.css">
@@ -53,9 +53,9 @@
         "@id": "https://figlock.com/#software",
         "name": "FigLock",
         "applicationCategory": "SecurityApplication",
-        "operatingSystem": "macOS, iOS, iPadOS, Linux",
-        "softwareVersion": "0.7.0",
-        "description": "Password and secrets manager for Mac, iPhone, iPad and the command line, with an encrypted vault in a cloud folder you own and approved, time-boxed access for AI helpers. The iPhone and iPad apps are in beta.",
+        "operatingSystem": "macOS, iOS, iPadOS, Android, Linux",
+        "softwareVersion": "0.9.0",
+        "description": "Password and secrets manager for iPhone, iPad, Android, Mac and the command line on Mac and Linux, with an encrypted vault in a cloud folder you own and approved, time-boxed access for AI helpers.",
         "url": "https://figlock.com/",
         "publisher": {"@id": "https://figlock.com/#organization"},
         "downloadUrl": "https://figlock.com/install/",
@@ -115,11 +115,11 @@
     <section class="h-hero" aria-labelledby="hero-title">
       <div class="wrap h-hero-grid">
         <div class="h-hero-copy">
-          <p class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> Mac and terminal today, iPhone and iPad in beta</p>
+          <p class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> Now on iPhone, iPad, Android and Mac</p>
           <h1 id="hero-title">All your passwords. One private vault.</h1>
-          <p class="lede">FigLock keeps your logins, notes and keys on your iPhone, iPad and Mac. The vault is locked and kept in your own cloud folder, so nobody but you can read it.</p>
+          <p class="lede">FigLock keeps your logins, notes and keys on your iPhone, iPad, Android and Mac. The vault is locked and kept in your own cloud folder, so nobody but you can read it.</p>
           <div class="actions">
-            <a class="button button--primary" href="/download/v0.7.0/FigLock-0.7.0-universal.dmg">Download for Mac <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
+            <a class="button button--primary" href="/download/v0.9.0/FigLock-0.9.0-universal.dmg">Download for Mac <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
             <a class="button" href="/#apps">See all apps</a>
           </div>
           <p class="fineprint">Free and open source. No account to create.</p>
@@ -148,7 +148,7 @@
         <ul>
           <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Free and open source</li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg> Locked in storage you own</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-touch"/></svg> Opens with Face ID or Touch ID</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-touch"/></svg> Opens with Face ID, Touch ID or your fingerprint</li>
         </ul>
       </div>
     </section>
@@ -163,11 +163,12 @@
           <p>Add a login on your phone and it is on your Mac a moment later. Every device keeps its own locked copy, so it works offline too.</p>
         </div>
 
-        <div class="sync reveal" role="img" aria-label="Diagram: your Mac, iPad, iPhone and terminal each keep a locked copy of the vault and trade changes through a cloud folder you own.">
+        <div class="sync reveal" role="img" aria-label="Diagram: your Mac, iPad, iPhone, Android device and terminal each keep a locked copy of the vault and trade changes through a cloud folder you own.">
           <ul class="sync-devs" aria-hidden="true">
             <li><svg class="icon"><use href="#i-mac"/></svg><span>Mac</span></li>
             <li><svg class="icon"><use href="#i-tablet"/></svg><span>iPad</span></li>
             <li><svg class="icon"><use href="#i-phone"/></svg><span>iPhone</span></li>
+            <li><svg class="icon"><use href="#i-phone"/></svg><span>Android</span></li>
             <li><svg class="icon"><use href="#i-term"/></svg><span>Terminal</span></li>
           </ul>
           <div class="sync-rail" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -183,17 +184,33 @@
             <div class="app-art app-art--phone">
               <div class="dev dev-flat dev-flat--phone"><img class="theme-light" src="/img/iphone-vault-light.webp" width="1320" height="1900" loading="lazy" alt="The FigLock iPhone app listing logins and API tokens."><img class="theme-dark" src="/img/iphone-vault-dark.webp" width="1320" height="1900" loading="lazy" alt="The FigLock iPhone app listing logins and API tokens."></div>
             </div>
-            <header><h3>iPhone</h3><span class="pill pill--beta">In beta</span></header>
+            <header><h3>iPhone</h3><span class="pill pill--now">Available now</span></header>
             <p>Fill in passwords in apps and Safari, and open the vault with Face ID.</p>
-            <a class="button" href="mailto:support@figlock.com?subject=FigLock%20iPhone%20and%20iPad%20beta">Ask for beta access</a>
+            <a class="button button--primary" href="/get/app-store">Get it on the App Store</a>
           </li>
           <li class="app reveal">
             <div class="app-art app-art--wide">
               <div class="dev dev-flat dev-flat--ipad"><img class="theme-light" src="/img/ipad-vault-light.webp" width="2420" height="1668" loading="lazy" alt="The FigLock iPad app in landscape with folders, the item list and the selected item."><img class="theme-dark" src="/img/ipad-vault-dark.webp" width="2420" height="1668" loading="lazy" alt="The FigLock iPad app in landscape with folders, the item list and the selected item."></div>
             </div>
-            <header><h3>iPad</h3><span class="pill pill--beta">In beta</span></header>
+            <header><h3>iPad</h3><span class="pill pill--now">Available now</span></header>
             <p>A roomy three-column view with a keyboard, split screen and the same Face ID unlock.</p>
-            <a class="button" href="mailto:support@figlock.com?subject=FigLock%20iPhone%20and%20iPad%20beta">Ask for beta access</a>
+            <a class="button button--primary" href="/get/app-store">Get it on the App Store</a>
+          </li>
+          <li class="app reveal">
+            <div class="app-art app-art--phone">
+              <div class="dev dev-flat dev-flat--phone"><img class="theme-light" src="/img/android-vault-light.webp" width="1040" height="1497" loading="lazy" alt="The FigLock Android app listing logins, notes and documents."><img class="theme-dark" src="/img/android-vault-dark.webp" width="1040" height="1497" loading="lazy" alt="The FigLock Android app listing logins, notes and documents."></div>
+            </div>
+            <header><h3>Android phone</h3><span class="pill pill--now">Available now</span></header>
+            <p>Fill in passwords in Chrome and your apps, and open the vault with your fingerprint.</p>
+            <a class="button button--primary" href="/get/google-play">Get it on Google Play</a>
+          </li>
+          <li class="app reveal">
+            <div class="app-art app-art--wide">
+              <div class="dev dev-flat dev-flat--ipad"><img src="/img/android-tablet-health.webp" width="2560" height="1440" loading="lazy" alt="Password health in the FigLock Android tablet app, listing three passwords that are weak or reused."></div>
+            </div>
+            <header><h3>Android tablet</h3><span class="pill pill--now">Available now</span></header>
+            <p>The same vault on a bigger screen, with AutoFill and a password check-up.</p>
+            <a class="button button--primary" href="/get/google-play">Get it on Google Play</a>
           </li>
           <li class="app reveal">
             <div class="app-art app-art--wide">
@@ -201,7 +218,7 @@
             </div>
             <header><h3>Mac</h3><span class="pill pill--now">Available now</span></header>
             <p>The full app with Touch ID, a password check-up and the approval box for AI helpers.</p>
-            <a class="button button--primary" href="/download/v0.7.0/FigLock-0.7.0-universal.dmg">Download FigLock 0.7.0</a>
+            <a class="button button--primary" href="/download/v0.9.0/FigLock-0.9.0-universal.dmg">Download FigLock 0.9.0</a>
           </li>
           <li class="app reveal">
             <div class="app-art app-art--wide">
@@ -230,17 +247,17 @@
             <p class="eyebrow">Features</p>
             <h2 class="display" id="features-title">Everything you need, nothing you don't.</h2>
           </div>
-          <p>Most of it works the same on iPhone, iPad, Mac and in the terminal.</p>
+          <p>Most of it works the same on iPhone, iPad, Android, Mac and in the terminal.</p>
         </div>
         <ul class="cols cols--3 feat">
           <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><h3>Keep what matters</h3><p>Passwords, API keys, notes, SSH keys and files such as a passport scan. Add tags and your own fields.</p></li>
           <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><h3>Find it in a blink</h3><p>Search forgives typos, so "clodflare" still finds Cloudflare. Deleted by mistake? The trash brings it back.</p></li>
-          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-touch"/></svg><h3>Unlock your way</h3><p>Face ID, Touch ID, Apple Watch or your device password. FigLock locks itself when you step away.</p></li>
+          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-touch"/></svg><h3>Unlock your way</h3><p>Face ID, Touch ID, your fingerprint on Android, Apple Watch or your device password. FigLock locks itself when you step away.</p></li>
           <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><h3>Strong passwords, made for you</h3><p>The generator builds passwords and easy-to-type passphrases, and rates each one as you change it.</p></li>
           <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg><h3>Sync you control</h3><p>Use Google Drive, iCloud Drive or any synced folder. Turn it off any time and nothing is lost.</p></li>
           <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-life"/></svg><h3>A way back in</h3><p>A Secret Key and an optional Recovery Key mean a forgotten password is not the end of your vault.</p></li>
-          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><h3>Password check-up</h3><p>On the Mac, see which passwords are weak, reused or old. The breach check is optional and sends nothing readable.</p></li>
-          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><h3>AutoFill on iPhone and iPad</h3><p>Pick a login right from the keyboard in apps and Safari. It opens with Face ID and stays on your device.</p></li>
+          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><h3>Password check-up</h3><p>See which passwords are weak, reused or old. The breach check is optional and sends nothing readable.</p></li>
+          <li class="col reveal"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><h3>AutoFill everywhere</h3><p>Pick a login right as you sign in, in apps, Safari and Chrome. It opens with Face ID, Touch ID or your fingerprint.</p></li>
           <li class="col col--agent reveal"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg><h3>Safe for AI helpers</h3><p>Let a tool like Claude Code use a key after you approve it, without ever seeing it.</p></li>
         </ul>
 
@@ -261,7 +278,7 @@
           </figure>
         </div>
 
-        <p class="fineprint table-note">Coming later: an Android app, a browser extension, import and export screens in the apps, and live six-digit codes. We don't give dates.</p>
+        <p class="fineprint table-note">Coming later: a browser extension and live six-digit codes. We don't give dates.</p>
       </div>
     </section>
 
@@ -360,12 +377,14 @@
             <p class="eyebrow">Get FigLock</p>
             <h2 class="display" id="get-title">Pick your device.</h2>
           </div>
-          <p>The Mac app is a signed and notarized download. iPhone and iPad are in beta, so write to us for an invite.</p>
+          <p>Get the apps from the App Store and Google Play. The Mac app is a signed and notarized download.</p>
         </div>
-        <ul class="cards cards--4 get">
-          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg> Mac</h3><p>Apple silicon and Intel. Updates itself when you choose.</p><a class="button button--primary" href="/download/v0.7.0/FigLock-0.7.0-universal.dmg">Download 0.7.0</a></li>
-          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> iPhone</h3><p>iOS 18 or later, with AutoFill. In beta.</p><a class="button" href="mailto:support@figlock.com?subject=FigLock%20iPhone%20and%20iPad%20beta">Ask for beta access</a></li>
-          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-tablet"/></svg> iPad</h3><p>Made for the big screen and a keyboard. In beta.</p><a class="button" href="mailto:support@figlock.com?subject=FigLock%20iPhone%20and%20iPad%20beta">Ask for beta access</a></li>
+        <ul class="cards cards--3 get">
+          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg> Mac</h3><p>Apple silicon and Intel. Updates itself when you choose.</p><a class="button button--primary" href="/download/v0.9.0/FigLock-0.9.0-universal.dmg">Download 0.9.0</a></li>
+          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> iPhone</h3><p>iOS 18 or later, with AutoFill.</p><a class="button button--primary" href="/get/app-store">App Store</a></li>
+          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-tablet"/></svg> iPad</h3><p>Made for the big screen and a keyboard.</p><a class="button button--primary" href="/get/app-store">App Store</a></li>
+          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> Android phone</h3><p>Android 13 or later, with AutoFill.</p><a class="button button--primary" href="/get/google-play">Google Play</a></li>
+          <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-tablet"/></svg> Android tablet</h3><p>The same app, laid out for a bigger screen.</p><a class="button button--primary" href="/get/google-play">Google Play</a></li>
           <li class="card reveal"><h3><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg> Terminal</h3><p>Mac and Linux. One line with Homebrew:</p><pre class="code code--cmd"><code>brew install figlock/tap/figlock</code></pre></li>
         </ul>
         <div class="section-actions">
@@ -381,7 +400,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
           <div>
             <h2 id="status-title">An early release, said plainly</h2>
-            <p>FigLock is at version 0.7 and has had no outside security audit yet. Please don't keep your most important passwords in it until the audit is done. We'll say here when it is.</p>
+            <p>FigLock is at version 0.9 and has had no outside security audit yet. Please don't keep your most important passwords in it until the audit is done. We'll say here when it is.</p>
           </div>
         </div>
       </div>
