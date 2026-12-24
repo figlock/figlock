@@ -138,7 +138,7 @@ struct ForgotPasswordView: View {
         Screen(
             title: "Download your new Secret Key", step: "Step 3 of 4",
             subtitle:
-                "Your Secret Key changed. Keep the new Secret Key printed or offline."
+                "This is a new Secret Key. The old one no longer works, and your other devices will ask for this one. Your Recovery Key still works until you replace it in Settings. Keep the new Secret Key printed or offline."
         ) {
             if let url = model.kitURL {
                 KitShareButton(

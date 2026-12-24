@@ -95,6 +95,9 @@ final class ForgotPasswordUITests: XCTestCase {
         openForgot()
         enterKeyAndContinue(Self.recoveryKey)
         typeNewPassword()
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'This is a new Secret Key'")).firstMatch
+                .exists)
         app.buttons["Download Secret Key"].tap()
         // Close the share sheet; the kit was opened, so the next step is offered.
         let close = app.buttons["Close"].firstMatch
